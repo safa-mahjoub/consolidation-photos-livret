@@ -1,0 +1,218 @@
+<div class="wrap" id="app">
+  <header class="top">
+    <img class="logo" src="{{LOGO}}" width="{{LOGOW}}" height="{{LOGOH}}" alt="Binomial — expertise comptable et conseil en gestion">
+    <div class="titre"><h1 data-i18n="app.title"></h1><p data-i18n="app.sub"></p></div>
+    <div class="lang" role="group" id="lang">
+      <button type="button" data-lang="fr" lang="fr">Français</button><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="ar" lang="ar">العربية</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <a href="#guide" data-tab="guide"><span class="tn">1</span><span data-i18n="tab.guide"></span></a>
+    <a href="#simulation" data-tab="simulation"><span class="tn">2</span><span data-i18n="tab.sim"></span></a>
+    <a href="#rapport" data-tab="rapport"><span class="tn">3</span><span data-i18n="tab.report"></span></a>
+    <a href="#methode" data-tab="methode"><span class="tn">4</span><span data-i18n="tab.method"></span></a>
+  </nav>
+
+  <div class="pjbar" id="pjbar">
+    <label for="pj-select" data-i18n="pj.label"></label>
+    <select id="pj-select"></select>
+    <button type="button" id="pj-new" data-i18n="pj.new"></button>
+    <label class="btn" for="pj-file" data-i18n="pj.import"></label><input type="file" id="pj-file" accept=".json,application/json">
+    <button type="button" id="pj-exp" data-i18n="pj.export" hidden></button>
+    <button type="button" id="pj-del" data-i18n="pj.del" hidden></button>
+    <span class="small muted" id="pj-count"></span>
+    <span class="small" id="pj-msg" role="status" hidden></span>
+  </div>
+
+  <section class="tab" id="tab-guide"><div id="guide"></div></section>
+
+  <section class="tab" id="tab-simulation" hidden>
+    <div class="sim">
+      <div class="main">
+        <section class="card" id="step1">
+          <h2><span class="sn">1</span><span data-i18n="s1.h"></span><button type="button" class="i" data-m="compta">i</button></h2>
+          <div class="import">
+            <div class="drop" id="drop">
+              <strong data-i18n="s1.drop.t"></strong>
+              <span class="muted small" data-i18n="s1.drop.d"></span>
+              <div class="row">
+                <label class="btn primary" for="file" data-i18n="s1.choose"></label>
+                <input type="file" id="file" accept=".txt,.csv,.tsv,.fec,.xlsx,.xls,.ods,text/plain,text/csv">
+                <button type="button" id="btn-sample" data-i18n="s1.reload"></button>
+              </div>
+              <div id="import-error" class="error" hidden></div>
+            </div>
+            <div class="fileinfo" id="fileinfo"></div>
+          </div>
+          <div class="fields cols2">
+            <div class="field"><label for="p-chart"><span data-i18n="s1.chart"></span></label><select id="p-chart"></select><span class="hint" data-i18n="s1.chart.hint"></span></div>
+            <div class="field"><span class="lbl" data-i18n="s1.map.btn"></span>
+              <div class="row"><label class="btn" for="mapfile" data-i18n="s1.choose"></label><input type="file" id="mapfile" accept=".csv,.txt,text/plain,text/csv"><button type="button" id="btn-mapclear" data-i18n="s1.map.clear" hidden></button></div>
+              <span class="hint" id="map-status" hidden></span><span class="hint" data-i18n="s1.map.hint"></span></div>
+          </div>
+          <details class="sub" id="cols">
+            <summary data-i18n="s1.cols.h"></summary>
+            <p class="muted small" data-i18n="s1.cols.p"></p>
+            <div class="fields cols3" id="cols-form"></div>
+            <div class="scroll"><table class="preview" id="cols-preview"></table></div>
+            <div class="row"><button type="button" class="primary" id="btn-cols" data-i18n="x.apply"></button></div>
+          </details>
+        </section>
+
+        <section class="card" id="step2">
+          <h2><span class="sn">2</span><span data-i18n="s2.h"></span></h2>
+          <div class="fields cols2" id="params"></div>
+          <div class="pxbox" id="px-box" hidden></div>
+          <details class="sub" id="meth-card">
+            <summary><span data-i18n="ru.h"></span><button type="button" class="i" data-m="principes">i</button><span class="tag info" id="meth-tag"></span></summary>
+            <div id="meth"></div>
+          </details>
+        </section>
+
+        <section class="card" id="step3">
+          <h2><span class="sn">3</span><span data-i18n="s3.h"></span><span class="tag" id="todo-count"></span></h2>
+          <p class="muted small" data-i18n="s3.p"></p>
+          <h3 class="sep first"><span data-i18n="ds.h"></span><button type="button" class="i" data-m="compta">i</button></h3>
+          <p class="muted small" data-i18n="ds.p"></p>
+          <div id="dossiers"></div>
+          <h3 class="sep"><span data-i18n="ds.global"></span></h3>
+          <ul class="checks" id="checks"></ul>
+          <button type="button" class="link" id="btn-infos" hidden></button>
+          <h3 class="sep"><span data-i18n="c.h"></span></h3>
+          <p class="muted small" data-i18n="c.p"></p>
+          <details class="sub" id="stk-box" hidden>
+            <summary><span data-i18n="stk.h"></span><button type="button" class="i" data-m="stocks">i</button><span class="num end" id="stk-sum"></span></summary>
+            <p class="muted small" data-i18n="stk.p"></p>
+            <div id="stk-note"></div>
+            <div class="scroll"><table class="calc lic stk" id="stk-table"></table></div>
+            <div class="fields cols2"><div class="field"><label for="stk-base" data-i18n="stk.base"></label><select id="stk-base"><option value="cout" data-i18n="stk.base.cout"></option><option value="vente" data-i18n="stk.base.vente"></option></select><span class="hint" data-i18n="stk.base.hint"></span></div>
+            <div class="field"><label for="stk-just" data-i18n="stk.just"></label><input type="text" id="stk-just" maxlength="600"><span class="hint" data-i18n="stk.just.hint"></span></div></div>
+            <div class="row"><button type="button" id="btn-stk-reset" data-i18n="stk.reset"></button></div>
+          </details>
+          <div class="fields cols2" id="corrections"></div>
+          <details class="sub" id="loan-box" hidden>
+            <summary><span data-i18n="ln.h"></span><button type="button" class="i" data-m="dettes">i</button></summary>
+            <p class="muted small" data-i18n="ln.p"></p>
+            <div class="row"><label class="btn" for="loan-file" data-i18n="ln.file"></label><input type="file" id="loan-file" accept=".csv,.txt,.tsv,text/csv,text/plain"></div>
+            <label class="stack"><span class="small" data-i18n="ln.paste"></span><textarea id="loan-text" rows="4" spellcheck="false"></textarea></label>
+            <div class="row"><button type="button" id="btn-loan-paste" data-i18n="ln.read"></button></div>
+            <div id="loan-res"></div>
+          </details>
+        </section>
+
+        <section class="card" id="step4">
+          <h2><span class="sn">4</span><span data-i18n="s4.h"></span><button type="button" class="i" data-m="associes">i</button><button type="button" class="end" id="btn-add-assoc" data-i18n="a.add"></button></h2>
+          <p class="muted small" id="forme-note"></p>
+          <div class="scroll"><table class="assoc" id="assoc"></table></div>
+          <div class="paye"><label for="p-paye"><span data-i18n="pa.label"></span></label><input type="text" inputmode="decimal" class="amt" id="p-paye"><p class="hint" data-i18n="pa.hint"></p><p class="small" id="paye-info"></p></div>
+          <p class="muted small" data-i18n="a.liable.hint"></p>
+          <p class="small" id="ratio-info"></p>
+          <p class="small" id="fp-info"></p>
+          <details class="sub" id="fpz-panel">
+            <summary><span class="lbl" data-i18n="fp.h"></span><button type="button" class="i" data-m="prive">i</button><span class="num end" id="fpz-total"></span></summary>
+            <div class="fields cols2" id="fpz-fields"></div>
+            <h3 class="sep"><span data-i18n="ac.h"></span><button type="button" class="i" data-m="titres">i</button></h3>
+            <p class="muted small" data-i18n="ac.p"></p>
+            <div class="fields cols3" id="act-fields"></div>
+            <p class="small" id="act-res"></p>
+            <div class="row"><button type="button" id="btn-act" data-i18n="ac.add" hidden></button></div>
+          </details>
+        </section>
+
+        <details class="card fold" id="nis-card">
+          <summary><h2><span data-i18n="nis.h"></span><button type="button" class="i" data-m="seuil">i</button></h2></summary>
+          <p class="muted small" data-i18n="nis.p"></p>
+          <div id="nis"></div>
+        </details>
+
+        <details class="card fold" id="ind">
+          <summary><h2><span data-i18n="ind.h"></span><button type="button" class="i" data-m="licite">i</button></h2></summary>
+          <p class="muted small" data-i18n="ind.p"></p>
+          <div class="scroll"><table class="calc lic" id="licite"></table></div>
+        </details>
+
+        <details class="card fold" id="hist-card">
+          <summary><h2 data-i18n="hi.h"></h2></summary>
+          <p class="muted small" data-i18n="hi.p"></p>
+          <div id="hist"></div>
+        </details>
+        <details class="card fold" id="acc-card">
+          <summary><h2><span data-i18n="d.h"></span><button type="button" class="i" data-m="compta">i</button></h2></summary>
+          <p class="muted small" data-i18n="d.p"></p>
+          <div class="row"><button type="button" id="btn-reset" data-i18n="d.reset" hidden></button><button type="button" id="btn-copymap" data-i18n="d.copy"></button><span class="copied" id="copied-map" hidden data-i18n="x.copied"></span></div>
+          <p class="hint" data-i18n="d.copy.hint"></p>
+          <textarea class="fallback" id="map-fallback" hidden readonly></textarea>
+          <div id="accounts"></div>
+        </details>
+      </div>
+
+      <aside class="side" id="side" aria-live="polite">
+        <div class="result">
+          <button type="button" class="fia-badge" id="fia-badge"></button>
+          <p class="tag sample" id="res-sample" hidden></p>
+          <span class="co" id="res-company" hidden></span>
+          <h3 data-i18n="r.due"></h3>
+          <span class="big num" id="res-zakat">—</span>
+          <span class="muted small" id="res-sub"></span>
+          <dl>
+            <div><dt><span data-i18n="r.fz"></span><button type="button" class="i" data-m="formule">i</button></dt><dd><button type="button" class="num amtbtn" id="res-fz" aria-haspopup="dialog">—</button></dd><dd class="muted small" id="res-date"></dd><dd><button type="button" class="link small" id="fz-open" aria-haspopup="dialog" data-i18n="fz.open"></button></dd></div>
+            <div><dt><span data-i18n="r.nisab"></span><button type="button" class="i" data-m="seuil">i</button></dt><dd class="num" id="res-nisab">—</dd><dd id="res-seuil"></dd><dd><button type="button" class="link small" id="nis-open" data-i18n="nis.open"></button></dd></div>
+          </dl>
+          <div class="upd"><button type="button" id="btn-recalc" data-i18n="r.update"></button><span class="small" id="res-updated"></span></div>
+          <span class="hint" data-i18n="r.update.hint"></span>
+          <a class="btn primary rpbtn" href="#rapport" data-go="rapport" data-i18n="rp.open"></a>
+        </div>
+        <div class="calcbox" id="syn-box" hidden>
+          <b data-i18n="sy.h"></b>
+          <table class="calc" id="syn"></table>
+          <p class="hint" id="syn-note"></p>
+        </div>
+        <details class="calcbox" id="fia-box">
+          <summary><span data-i18n="fia.h"></span></summary>
+          <p class="small" id="fia-sub"></p>
+          <ul id="fia-list"></ul>
+        </details>
+        <details class="calcbox" id="calc-box" open>
+          <summary data-i18n="r.calc"></summary>
+          <div class="scroll"><table class="calc" id="calc"></table></div>
+          <div class="row"><button type="button" id="btn-copy" data-i18n="r.copy"></button><span class="copied" id="copied" hidden data-i18n="x.copied"></span></div>
+          <textarea class="fallback" id="copy-fallback" hidden readonly></textarea>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-rapport" hidden>
+    <div class="card rp-bar">
+      <div class="fields cols2">
+        <div class="field"><label for="rp-company" data-i18n="p.company"></label><input type="text" id="rp-company" autocomplete="organization" maxlength="120"></div>
+        <div class="field"><label for="rp-by" data-i18n="rp.by"></label><input type="text" id="rp-by" autocomplete="name" maxlength="120"><span class="hint" data-i18n="rp.by.hint"></span></div>
+      </div>
+      <div class="row"><button type="button" class="primary" id="btn-rp-pdf" data-i18n="rp.pdf" hidden></button><button type="button" id="btn-rp-xlsx" data-i18n="rp.xlsx" hidden></button><button type="button" id="btn-rp-save" data-i18n="rp.download" hidden></button><button type="button" id="btn-rp-copy" data-i18n="rp.copy"></button><span class="copied" id="rp-copied" hidden data-i18n="x.copied"></span><span class="copied" id="rp-saved" hidden data-i18n="rp.saved"></span></div>
+      <p class="hint" id="rp-save-hint" data-i18n="rp.download.hint" hidden></p>
+      <p class="error small" id="rp-error" hidden></p>
+      <textarea class="fallback" id="rp-fallback" hidden readonly></textarea>
+    </div>
+    <article class="report" id="report"></article>
+  </section>
+
+  <section class="tab" id="tab-methode" hidden><div id="method"></div></section>
+
+  <footer data-i18n="foot"></footer>
+</div>
+
+<div class="drawer-bg" id="drawer-bg" hidden></div>
+<aside class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+  <header><span class="eyebrow" data-i18n="x.method"></span><button type="button" class="x" id="drawer-close">×</button></header>
+  <h2 id="drawer-title"></h2>
+  <div class="prose" id="drawer-body"></div>
+  <button type="button" class="link" id="drawer-all" data-i18n="x.readall"></button>
+</aside>
+
+<dialog class="fzd" id="fz-dlg" aria-labelledby="fz-title">
+  <header><div><h2 id="fz-title" data-i18n="fz.h"></h2><p class="muted small" id="fz-date"></p></div><button type="button" class="x" id="fz-close">×</button></header>
+  <div class="fz-tot"><span class="num" id="fz-total"></span></div>
+  <p class="small muted" data-i18n="fz.p"></p>
+  <div id="fz-body"></div>
+</dialog>

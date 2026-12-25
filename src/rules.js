@@ -1,0 +1,62 @@
+/* ---------- Référentiel des règles religieuses (versionné) ----------
+   Tout ce qui relève d'un choix de méthode est ici, et nulle part ailleurs : les sujets paramétrables, leurs options, l'option retenue par défaut
+   (celle de la méthode de l'auteur suivie depuis l'origine), les références citées et les sujets sur lesquels les écoles ou les institutions divergent.
+   Modifier une règle = modifier ce fichier et incrémenter VERSION ; chaque rapport cite la version appliquée.
+
+   Références : seuls figurent des textes dont l'existence a été recoupée sur plusieurs sources (vérification de décembre 2026, par extraits : les
+   textes officiels AAOIFI sont réservés aux abonnés). Le champ « lu » dit ce qui a été lu dans un extrait ; « reserve » dit ce qui ne l'a pas été.
+   Aucun numéro de paragraphe n'est cité : ils n'ont pas pu être vérifiés sur les textes. */
+const RULES = (() => {
+  const VERSION = '2026.12-1', DATE = '2026-12-25';
+
+  const REFS = {
+    methode: { org: 'auteur', titre: 'ref.methode.t', lu: 'ref.methode.lu' },
+    aaoifi35: { org: 'AAOIFI', titre: 'Shari’ah Standard No. (35): Zakah', date: '2008', url: 'https://aaoifi.com/shariaa-standards/', lu: 'ref.aaoifi35.lu', reserve: 'ref.aaoifi35.res' },
+    fas39: { org: 'AAOIFI', titre: 'Financial Accounting Standard 39 — Financial Reporting for Zakah (remplace FAS 9 « Zakah »)', date: '2021', url: 'https://aaoifi.com/announcement/aaoifi-issues-financial-accounting-standard-fas-39-financial-reporting-for-zakah/?lang=en', lu: 'ref.fas39.lu' },
+    iifa1: { org: 'IIFA', titre: 'Résolution n° 1 (1/2) — Zakât des dettes', date: '1985', url: 'https://iifa-aifi.org/en/32192.html', lu: 'ref.iifa1.lu' },
+    iifa28: { org: 'IIFA', titre: 'Résolution n° 28 (3/4) — Zakât des actions de sociétés', date: '1988', url: 'https://iifa-aifi.org/en/32294.html', lu: 'ref.iifa28.lu' },
+    iifa121: { org: 'IIFA', titre: 'Résolution n° 121 (3/13) — Zakât des actions détenues pour leur revenu', date: '2001', url: 'https://iifa-aifi.org/en/32840.html', lu: 'ref.iifa121.lu' },
+    iifa143: { org: 'IIFA', titre: 'Résolution n° 143 (1/16) — Comptes bloqués, dépôts de garantie, indemnités de fin de service', date: '2005', url: 'https://iifa-aifi.org/en/32897.html', lu: 'ref.iifa143.lu', reserve: 'ref.iifa143.res' },
+    bayt: { org: 'Bayt al-Zakat', titre: 'Guide de calcul de la zakât des sociétés (دليل الإرشادات لحساب زكاة الشركات) et fatwas des Nadawât', date: '2019', url: 'https://www.zakathouse.org.kw/pdfencyclopedia/ershad2019.pdf', lu: 'ref.bayt.lu', reserve: 'ref.bayt.res' }
+  };
+
+  /* Sujets paramétrables. def : option de la méthode suivie par défaut ; div : sujet de divergence reconnu (texte dans ru.<id>.div) ; refs : textes cités. */
+  const TOPICS = [
+    { id: 'dettes', def: 'ct', opts: ['ct', 'aucune'], div: true, refs: ['methode', 'aaoifi35', 'bayt'] },
+    { id: 'provisions', def: 'deduire', opts: ['deduire', 'certaines'], div: false, refs: ['methode'] },
+    { id: 'douteuses', def: 'exclure', opts: ['exclure', 'inclure'], div: true, refs: ['methode', 'iifa1', 'aaoifi35'] },
+    { id: 'avances', def: 'exclure', opts: ['exclure', 'nature'], div: false, refs: ['methode', 'aaoifi35'] },
+    { id: 'participations', def: 'ratio', opts: ['ratio', 'transparence'], div: true, refs: ['methode', 'iifa28', 'iifa121'] },
+    { id: 'stocks', def: 'vente', opts: ['vente', 'cout'], div: true, refs: ['methode', 'aaoifi35'] },
+    { id: 'nisab', def: 'fin', opts: ['fin', 'debutfin', 'continu'], div: true, refs: ['methode'] },
+    { id: 'cca', def: 'prevu', opts: ['prevu', 'deduire', 'jamais'], div: false, refs: ['methode'] },
+    { id: 'interets', def: 'purifier', opts: ['purifier', 'neutre'], div: false, refs: ['methode', 'bayt'] },
+    { id: 'personne', def: 'associes', opts: ['associes', 'societe'], div: true, refs: ['methode', 'iifa28'] }
+  ];
+  const BY_ID = {}; for (const tp of TOPICS) BY_ID[tp.id] = tp;
+
+  /* Taux : année lunaire (référence), année civile (taux ajusté), ou taux saisi et justifié.
+     Conversion : 2,5 % × durée de l'année solaire / durée de l'année lunaire = 2,5 % × 365,25 / 354,37 = 2,5768 %. La méthode suivie arrondit à 2,578 % ;
+     AAOIFI retient 2,5775 % (FAS 9) ou « 2,577 % » (extrait lu de la norme n° 35). L'écart est de 0,01 % du taux. */
+  const TAUX = { lunaire: 0.025, solaire: 0.02578, aaoifi: 0.025775, jLunaire: 354.37, jSolaire: 365.25 };
+  const tauxConverti = () => TAUX.lunaire * TAUX.jSolaire / TAUX.jLunaire;
+
+  /* Seuil de matérialité des arbitrages : montant en monnaie des comptes, ou part de l'assiette provisoire. */
+  const MATERIALITE = { montant: 500, pct: 5 };
+
+  function methode(m) { const out = {}; for (const tp of TOPICS) out[tp.id] = m && tp.opts.includes(m[tp.id]) ? m[tp.id] : tp.def; return out; }
+  const estDefaut = m => TOPICS.every(tp => methode(m)[tp.id] === tp.def);
+  /* Ce que la méthode change dans le calcul lui-même. */
+  function parametres(m) { m = methode(m); return Object.assign({ sansDettes: m.dettes === 'aucune', sansInterets: m.interets === 'neutre', societe: m.personne === 'societe' }, m.stocks === 'cout' ? { complementStocks: 0 } : null); }   /* stocks au coût : aucun complément au prix de vente */
+  /* Catégorie par défaut d'un compte repéré par ses étiquettes, quand la méthode s'écarte du classement d'origine. */
+  function categorie(m, row) {
+    m = methode(m); const has = t => row.tags.indexOf(t) >= 0;
+    if (m.douteuses === 'inclure' && (has('douteux') || has('depcre'))) return 'CRE';          /* créances douteuses comptées, nettes de leur dépréciation */
+    if (m.cca === 'deduire' && has('cc') && row.side === 'C') return 'DCT';
+    if (m.cca === 'jamais' && has('cc') && row.side === 'C') return 'CP';
+    return null;
+  }
+
+  return { VERSION, DATE, REFS, TOPICS, BY_ID, TAUX, tauxConverti, MATERIALITE, methode, estDefaut, parametres, categorie };
+})();
+if (typeof module !== 'undefined') module.exports = RULES;

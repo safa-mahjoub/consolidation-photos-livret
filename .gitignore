@@ -1,0 +1,17 @@
+# Page assemblée par build/build.js
+zakat-entreprise.html
+zakat-entreprise-code-source.txt
+__pycache__/
+node_modules/
+.env*
+
+# Données de clients : ne jamais les enregistrer ici (dépôt public)
+/prive/
+/clients/
+projet-zakat-*.json
+rapport-zakat-*
+*-balance-*.csv
+*FEC20*.txt
+*.pdf
+*.xlsx
+*.docx

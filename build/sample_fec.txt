@@ -1,0 +1,451 @@
+JournalCode	JournalLib	EcritureNum	EcritureDate	CompteNum	CompteLib	CompAuxNum	CompAuxLib	PieceRef	PieceDate	EcritureLib	Debit	Credit	EcritureLet	DateLet	ValidDate	Montantdevise	Idevise
+AN	À-nouveaux	1	20250101	213100	Bâtiments - boutique			P0001	20250101	À nouveau au 01/01/2025	150000,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	215400	Matériel - appareils de réparation			P0001	20250101	À nouveau au 01/01/2025	6000,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	218200	Matériel de transport - véhicule			P0001	20250101	À nouveau au 01/01/2025	25000,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	218300	Matériel de bureau et informatique			P0001	20250101	À nouveau au 01/01/2025	12000,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	218400	Mobilier - meubles et étagères			P0001	20250101	À nouveau au 01/01/2025	8000,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	281310	Amortissements bâtiments			P0001	20250101	À nouveau au 01/01/2025	0,00	24000,00			20250101		
+AN	À-nouveaux	1	20250101	281540	Amortissements matériel			P0001	20250101	À nouveau au 01/01/2025	0,00	2400,00			20250101		
+AN	À-nouveaux	1	20250101	281820	Amortissements matériel de transport			P0001	20250101	À nouveau au 01/01/2025	0,00	5000,00			20250101		
+AN	À-nouveaux	1	20250101	281830	Amortissements matériel informatique			P0001	20250101	À nouveau au 01/01/2025	0,00	4000,00			20250101		
+AN	À-nouveaux	1	20250101	281840	Amortissements mobilier			P0001	20250101	À nouveau au 01/01/2025	0,00	1600,00			20250101		
+AN	À-nouveaux	1	20250101	370000	Stock téléphones portables			P0001	20250101	À nouveau au 01/01/2025	52000,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	370100	Stock accessoires			P0001	20250101	À nouveau au 01/01/2025	15000,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	370200	Stock emballages coûteux (coffrets vendus avec le produit)			P0001	20250101	À nouveau au 01/01/2025	800,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	326000	Emballages simples (sachets, cartons)			P0001	20250101	À nouveau au 01/01/2025	500,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	397000	Dépréciation des stocks - téléphones et accessoires obsolescents			P0001	20250101	À nouveau au 01/01/2025	0,00	5000,00			20250101		
+AN	À-nouveaux	1	20250101	411000	Clients	C001	Société Lumière	P0001	20250101	À nouveau au 01/01/2025	7000,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	411000	Clients	C002	Atelier Numérique	P0001	20250101	À nouveau au 01/01/2025	5000,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	512000	Banque			P0001	20250101	À nouveau au 01/01/2025	31000,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	512100	Banque - compte épargne			P0001	20250101	À nouveau au 01/01/2025	5000,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	530000	Caisse			P0001	20250101	À nouveau au 01/01/2025	1500,00	0,00			20250101		
+AN	À-nouveaux	1	20250101	164000	Emprunts auprès des établissements de crédit			P0001	20250101	À nouveau au 01/01/2025	0,00	70000,00			20250101		
+AN	À-nouveaux	1	20250101	401000	Fournisseurs	F001	Grossiste Mobile Distribution	P0001	20250101	À nouveau au 01/01/2025	0,00	6000,00			20250101		
+AN	À-nouveaux	1	20250101	401000	Fournisseurs	F002	Accessoires Import	P0001	20250101	À nouveau au 01/01/2025	0,00	3000,00			20250101		
+AN	À-nouveaux	1	20250101	444000	État - impôt sur les bénéfices			P0001	20250101	À nouveau au 01/01/2025	0,00	1200,00			20250101		
+AN	À-nouveaux	1	20250101	445510	TVA à décaisser			P0001	20250101	À nouveau au 01/01/2025	0,00	700,00			20250101		
+AN	À-nouveaux	1	20250101	101300	Capital souscrit appelé versé			P0001	20250101	À nouveau au 01/01/2025	0,00	100000,00			20250101		
+AN	À-nouveaux	1	20250101	106800	Autres réserves			P0001	20250101	À nouveau au 01/01/2025	0,00	95900,00			20250101		
+BQ	Banque	2	20250105	445510	TVA à décaisser			P0002	20250105	Règlement TVA	700,00	0,00			20250105		
+BQ	Banque	2	20250105	512000	Banque			P0002	20250105	Règlement TVA	0,00	700,00			20250105		
+AC	Achats	6	20250108	607000	Achats de marchandises			P0006	20250108	Factures d'achat marchandises 01/2025	15000,00	0,00			20250108		
+AC	Achats	6	20250108	445660	TVA déductible sur biens et services			P0006	20250108	Factures d'achat marchandises 01/2025	3000,00	0,00			20250108		
+AC	Achats	6	20250108	401000	Fournisseurs	F002	Accessoires Import	P0006	20250108	Factures d'achat marchandises 01/2025	0,00	18000,00			20250108		
+AC	Achats	7	20250110	606100	Électricité, eau			P0007	20250110	Électricité, télécom, assurance 01/2025	380,00	0,00			20250110		
+AC	Achats	7	20250110	626000	Frais postaux et télécommunications			P0007	20250110	Électricité, télécom, assurance 01/2025	120,00	0,00			20250110		
+AC	Achats	7	20250110	616000	Primes d'assurance			P0007	20250110	Électricité, télécom, assurance 01/2025	210,00	0,00			20250110		
+AC	Achats	7	20250110	445660	TVA déductible sur biens et services			P0007	20250110	Électricité, télécom, assurance 01/2025	100,00	0,00			20250110		
+AC	Achats	7	20250110	401000	Fournisseurs	F003	Énergie & Services	P0007	20250110	Électricité, télécom, assurance 01/2025	0,00	810,00			20250110		
+VT	Ventes	4	20250112	411000	Clients	C002	Atelier Numérique	P0004	20250112	Factures de vente du mois 01/2025	15120,00	0,00			20250112		
+VT	Ventes	4	20250112	530000	Caisse			P0004	20250112	Factures de vente du mois 01/2025	10080,00	0,00			20250112		
+VT	Ventes	4	20250112	707000	Ventes de marchandises			P0004	20250112	Factures de vente du mois 01/2025	0,00	19320,00			20250112		
+VT	Ventes	4	20250112	706000	Prestations de services - réparations			P0004	20250112	Factures de vente du mois 01/2025	0,00	1680,00			20250112		
+VT	Ventes	4	20250112	445710	TVA collectée			P0004	20250112	Factures de vente du mois 01/2025	0,00	4200,00			20250112		
+BQ	Banque	3	20250115	444000	État - impôt sur les bénéfices			P0003	20250115	Solde impôt sur les bénéfices 2024	1200,00	0,00			20250115		
+BQ	Banque	3	20250115	512000	Banque			P0003	20250115	Solde impôt sur les bénéfices 2024	0,00	1200,00			20250115		
+BQ	Banque	11	20250115	164000	Emprunts auprès des établissements de crédit			P0011	20250115	Échéance emprunt 01/2025	833,33	0,00			20250115		
+BQ	Banque	11	20250115	661100	Intérêts des emprunts			P0011	20250115	Échéance emprunt 01/2025	175,00	0,00			20250115		
+BQ	Banque	11	20250115	512000	Banque			P0011	20250115	Échéance emprunt 01/2025	0,00	1008,33			20250115		
+CA	Caisse	5	20250120	512000	Banque			P0005	20250120	Remise espèces en banque	10080,00	0,00			20250120		
+CA	Caisse	5	20250120	530000	Caisse			P0005	20250120	Remise espèces en banque	0,00	10080,00			20250120		
+BQ	Banque	8	20250128	401000	Fournisseurs	F003	Énergie & Services	P0008	20250128	Règlement Énergie & Services	810,00	0,00			20250128		
+BQ	Banque	8	20250128	512000	Banque			P0008	20250128	Règlement Énergie & Services	0,00	810,00			20250128		
+OD	Opérations diverses	9	20250128	641000	Rémunérations du personnel			P0009	20250128	Paie 01/2025	3200,00	0,00			20250128		
+OD	Opérations diverses	9	20250128	645000	Charges de sécurité sociale			P0009	20250128	Paie 01/2025	1300,00	0,00			20250128		
+OD	Opérations diverses	9	20250128	421000	Personnel - rémunérations dues			P0009	20250128	Paie 01/2025	0,00	2500,00			20250128		
+OD	Opérations diverses	9	20250128	431000	Sécurité sociale			P0009	20250128	Paie 01/2025	0,00	2000,00			20250128		
+BQ	Banque	10	20250130	421000	Personnel - rémunérations dues			P0010	20250130	Virement salaires et cotisations 01/2025	2500,00	0,00			20250130		
+BQ	Banque	10	20250130	431000	Sécurité sociale			P0010	20250130	Virement salaires et cotisations 01/2025	2000,00	0,00			20250130		
+BQ	Banque	10	20250130	512000	Banque			P0010	20250130	Virement salaires et cotisations 01/2025	0,00	4500,00			20250130		
+OD	Opérations diverses	12	20250130	445710	TVA collectée			P0012	20250130	Déclaration de TVA 01/2025	4200,00	0,00			20250130		
+OD	Opérations diverses	12	20250130	445660	TVA déductible sur biens et services			P0012	20250130	Déclaration de TVA 01/2025	0,00	3100,00			20250130		
+OD	Opérations diverses	12	20250130	445510	TVA à décaisser			P0012	20250130	Déclaration de TVA 01/2025	0,00	1100,00			20250130		
+BQ	Banque	13	20250205	445510	TVA à décaisser			P0013	20250205	Règlement TVA	1100,00	0,00			20250205		
+BQ	Banque	13	20250205	512000	Banque			P0013	20250205	Règlement TVA	0,00	1100,00			20250205		
+AC	Achats	16	20250208	607000	Achats de marchandises			P0016	20250208	Factures d'achat marchandises 02/2025	13500,00	0,00			20250208		
+AC	Achats	16	20250208	445660	TVA déductible sur biens et services			P0016	20250208	Factures d'achat marchandises 02/2025	2700,00	0,00			20250208		
+AC	Achats	16	20250208	401000	Fournisseurs	F001	Grossiste Mobile Distribution	P0016	20250208	Factures d'achat marchandises 02/2025	0,00	16200,00			20250208		
+AC	Achats	17	20250210	606100	Électricité, eau			P0017	20250210	Électricité, télécom, assurance 02/2025	380,00	0,00			20250210		
+AC	Achats	17	20250210	626000	Frais postaux et télécommunications			P0017	20250210	Électricité, télécom, assurance 02/2025	120,00	0,00			20250210		
+AC	Achats	17	20250210	616000	Primes d'assurance			P0017	20250210	Électricité, télécom, assurance 02/2025	210,00	0,00			20250210		
+AC	Achats	17	20250210	445660	TVA déductible sur biens et services			P0017	20250210	Électricité, télécom, assurance 02/2025	100,00	0,00			20250210		
+AC	Achats	17	20250210	401000	Fournisseurs	F003	Énergie & Services	P0017	20250210	Électricité, télécom, assurance 02/2025	0,00	810,00			20250210		
+VT	Ventes	14	20250212	411000	Clients	C003	Mairie de Villeneuve	P0014	20250212	Factures de vente du mois 02/2025	14040,00	0,00			20250212		
+VT	Ventes	14	20250212	530000	Caisse			P0014	20250212	Factures de vente du mois 02/2025	9360,00	0,00			20250212		
+VT	Ventes	14	20250212	707000	Ventes de marchandises			P0014	20250212	Factures de vente du mois 02/2025	0,00	17940,00			20250212		
+VT	Ventes	14	20250212	706000	Prestations de services - réparations			P0014	20250212	Factures de vente du mois 02/2025	0,00	1560,00			20250212		
+VT	Ventes	14	20250212	445710	TVA collectée			P0014	20250212	Factures de vente du mois 02/2025	0,00	3900,00			20250212		
+BQ	Banque	21	20250215	164000	Emprunts auprès des établissements de crédit			P0021	20250215	Échéance emprunt 02/2025	833,33	0,00			20250215		
+BQ	Banque	21	20250215	661100	Intérêts des emprunts			P0021	20250215	Échéance emprunt 02/2025	175,00	0,00			20250215		
+BQ	Banque	21	20250215	512000	Banque			P0021	20250215	Échéance emprunt 02/2025	0,00	1008,33			20250215		
+CA	Caisse	15	20250220	512000	Banque			P0015	20250220	Remise espèces en banque	9360,00	0,00			20250220		
+CA	Caisse	15	20250220	530000	Caisse			P0015	20250220	Remise espèces en banque	0,00	9360,00			20250220		
+BQ	Banque	18	20250228	401000	Fournisseurs	F003	Énergie & Services	P0018	20250228	Règlement Énergie & Services	810,00	0,00			20250228		
+BQ	Banque	18	20250228	512000	Banque			P0018	20250228	Règlement Énergie & Services	0,00	810,00			20250228		
+OD	Opérations diverses	19	20250228	641000	Rémunérations du personnel			P0019	20250228	Paie 02/2025	3200,00	0,00			20250228		
+OD	Opérations diverses	19	20250228	645000	Charges de sécurité sociale			P0019	20250228	Paie 02/2025	1300,00	0,00			20250228		
+OD	Opérations diverses	19	20250228	421000	Personnel - rémunérations dues			P0019	20250228	Paie 02/2025	0,00	2500,00			20250228		
+OD	Opérations diverses	19	20250228	431000	Sécurité sociale			P0019	20250228	Paie 02/2025	0,00	2000,00			20250228		
+BQ	Banque	20	20250228	421000	Personnel - rémunérations dues			P0020	20250228	Virement salaires et cotisations 02/2025	2500,00	0,00			20250228		
+BQ	Banque	20	20250228	431000	Sécurité sociale			P0020	20250228	Virement salaires et cotisations 02/2025	2000,00	0,00			20250228		
+BQ	Banque	20	20250228	512000	Banque			P0020	20250228	Virement salaires et cotisations 02/2025	0,00	4500,00			20250228		
+OD	Opérations diverses	22	20250228	445710	TVA collectée			P0022	20250228	Déclaration de TVA 02/2025	3900,00	0,00			20250228		
+OD	Opérations diverses	22	20250228	445660	TVA déductible sur biens et services			P0022	20250228	Déclaration de TVA 02/2025	0,00	2800,00			20250228		
+OD	Opérations diverses	22	20250228	445510	TVA à décaisser			P0022	20250228	Déclaration de TVA 02/2025	0,00	1100,00			20250228		
+BQ	Banque	23	20250305	445510	TVA à décaisser			P0023	20250305	Règlement TVA	1100,00	0,00			20250305		
+BQ	Banque	23	20250305	512000	Banque			P0023	20250305	Règlement TVA	0,00	1100,00			20250305		
+AC	Achats	26	20250308	607000	Achats de marchandises			P0026	20250308	Factures d'achat marchandises 03/2025	15500,00	0,00			20250308		
+AC	Achats	26	20250308	445660	TVA déductible sur biens et services			P0026	20250308	Factures d'achat marchandises 03/2025	3100,00	0,00			20250308		
+AC	Achats	26	20250308	401000	Fournisseurs	F002	Accessoires Import	P0026	20250308	Factures d'achat marchandises 03/2025	0,00	18600,00			20250308		
+AC	Achats	27	20250310	606100	Électricité, eau			P0027	20250310	Électricité, télécom, assurance 03/2025	380,00	0,00			20250310		
+AC	Achats	27	20250310	626000	Frais postaux et télécommunications			P0027	20250310	Électricité, télécom, assurance 03/2025	120,00	0,00			20250310		
+AC	Achats	27	20250310	616000	Primes d'assurance			P0027	20250310	Électricité, télécom, assurance 03/2025	210,00	0,00			20250310		
+AC	Achats	27	20250310	445660	TVA déductible sur biens et services			P0027	20250310	Électricité, télécom, assurance 03/2025	100,00	0,00			20250310		
+AC	Achats	27	20250310	401000	Fournisseurs	F003	Énergie & Services	P0027	20250310	Électricité, télécom, assurance 03/2025	0,00	810,00			20250310		
+VT	Ventes	24	20250312	411000	Clients	C001	Société Lumière	P0024	20250312	Factures de vente du mois 03/2025	15840,00	0,00			20250312		
+VT	Ventes	24	20250312	530000	Caisse			P0024	20250312	Factures de vente du mois 03/2025	10560,00	0,00			20250312		
+VT	Ventes	24	20250312	707000	Ventes de marchandises			P0024	20250312	Factures de vente du mois 03/2025	0,00	20240,00			20250312		
+VT	Ventes	24	20250312	706000	Prestations de services - réparations			P0024	20250312	Factures de vente du mois 03/2025	0,00	1760,00			20250312		
+VT	Ventes	24	20250312	445710	TVA collectée			P0024	20250312	Factures de vente du mois 03/2025	0,00	4400,00			20250312		
+BQ	Banque	31	20250315	164000	Emprunts auprès des établissements de crédit			P0031	20250315	Échéance emprunt 03/2025	833,33	0,00			20250315		
+BQ	Banque	31	20250315	661100	Intérêts des emprunts			P0031	20250315	Échéance emprunt 03/2025	175,00	0,00			20250315		
+BQ	Banque	31	20250315	512000	Banque			P0031	20250315	Échéance emprunt 03/2025	0,00	1008,33			20250315		
+CA	Caisse	25	20250320	512000	Banque			P0025	20250320	Remise espèces en banque	10560,00	0,00			20250320		
+CA	Caisse	25	20250320	530000	Caisse			P0025	20250320	Remise espèces en banque	0,00	10560,00			20250320		
+BQ	Banque	28	20250328	401000	Fournisseurs	F003	Énergie & Services	P0028	20250328	Règlement Énergie & Services	810,00	0,00			20250328		
+BQ	Banque	28	20250328	512000	Banque			P0028	20250328	Règlement Énergie & Services	0,00	810,00			20250328		
+OD	Opérations diverses	29	20250328	641000	Rémunérations du personnel			P0029	20250328	Paie 03/2025	3200,00	0,00			20250328		
+OD	Opérations diverses	29	20250328	645000	Charges de sécurité sociale			P0029	20250328	Paie 03/2025	1300,00	0,00			20250328		
+OD	Opérations diverses	29	20250328	421000	Personnel - rémunérations dues			P0029	20250328	Paie 03/2025	0,00	2500,00			20250328		
+OD	Opérations diverses	29	20250328	431000	Sécurité sociale			P0029	20250328	Paie 03/2025	0,00	2000,00			20250328		
+BQ	Banque	30	20250330	421000	Personnel - rémunérations dues			P0030	20250330	Virement salaires et cotisations 03/2025	2500,00	0,00			20250330		
+BQ	Banque	30	20250330	431000	Sécurité sociale			P0030	20250330	Virement salaires et cotisations 03/2025	2000,00	0,00			20250330		
+BQ	Banque	30	20250330	512000	Banque			P0030	20250330	Virement salaires et cotisations 03/2025	0,00	4500,00			20250330		
+OD	Opérations diverses	32	20250330	445710	TVA collectée			P0032	20250330	Déclaration de TVA 03/2025	4400,00	0,00			20250330		
+OD	Opérations diverses	32	20250330	445660	TVA déductible sur biens et services			P0032	20250330	Déclaration de TVA 03/2025	0,00	3200,00			20250330		
+OD	Opérations diverses	32	20250330	445510	TVA à décaisser			P0032	20250330	Déclaration de TVA 03/2025	0,00	1200,00			20250330		
+BQ	Banque	33	20250405	445510	TVA à décaisser			P0033	20250405	Règlement TVA	1200,00	0,00			20250405		
+BQ	Banque	33	20250405	512000	Banque			P0033	20250405	Règlement TVA	0,00	1200,00			20250405		
+AC	Achats	36	20250408	607000	Achats de marchandises			P0036	20250408	Factures d'achat marchandises 04/2025	16500,00	0,00			20250408		
+AC	Achats	36	20250408	445660	TVA déductible sur biens et services			P0036	20250408	Factures d'achat marchandises 04/2025	3300,00	0,00			20250408		
+AC	Achats	36	20250408	401000	Fournisseurs	F001	Grossiste Mobile Distribution	P0036	20250408	Factures d'achat marchandises 04/2025	0,00	19800,00			20250408		
+AC	Achats	37	20250410	606100	Électricité, eau			P0037	20250410	Électricité, télécom, assurance 04/2025	380,00	0,00			20250410		
+AC	Achats	37	20250410	626000	Frais postaux et télécommunications			P0037	20250410	Électricité, télécom, assurance 04/2025	120,00	0,00			20250410		
+AC	Achats	37	20250410	616000	Primes d'assurance			P0037	20250410	Électricité, télécom, assurance 04/2025	210,00	0,00			20250410		
+AC	Achats	37	20250410	445660	TVA déductible sur biens et services			P0037	20250410	Électricité, télécom, assurance 04/2025	100,00	0,00			20250410		
+AC	Achats	37	20250410	401000	Fournisseurs	F003	Énergie & Services	P0037	20250410	Électricité, télécom, assurance 04/2025	0,00	810,00			20250410		
+VT	Ventes	34	20250412	411000	Clients	C002	Atelier Numérique	P0034	20250412	Factures de vente du mois 04/2025	16920,00	0,00			20250412		
+VT	Ventes	34	20250412	530000	Caisse			P0034	20250412	Factures de vente du mois 04/2025	11280,00	0,00			20250412		
+VT	Ventes	34	20250412	707000	Ventes de marchandises			P0034	20250412	Factures de vente du mois 04/2025	0,00	21620,00			20250412		
+VT	Ventes	34	20250412	706000	Prestations de services - réparations			P0034	20250412	Factures de vente du mois 04/2025	0,00	1880,00			20250412		
+VT	Ventes	34	20250412	445710	TVA collectée			P0034	20250412	Factures de vente du mois 04/2025	0,00	4700,00			20250412		
+BQ	Banque	41	20250415	164000	Emprunts auprès des établissements de crédit			P0041	20250415	Échéance emprunt 04/2025	833,33	0,00			20250415		
+BQ	Banque	41	20250415	661100	Intérêts des emprunts			P0041	20250415	Échéance emprunt 04/2025	175,00	0,00			20250415		
+BQ	Banque	41	20250415	512000	Banque			P0041	20250415	Échéance emprunt 04/2025	0,00	1008,33			20250415		
+CA	Caisse	35	20250420	512000	Banque			P0035	20250420	Remise espèces en banque	11280,00	0,00			20250420		
+CA	Caisse	35	20250420	530000	Caisse			P0035	20250420	Remise espèces en banque	0,00	11280,00			20250420		
+BQ	Banque	38	20250428	401000	Fournisseurs	F003	Énergie & Services	P0038	20250428	Règlement Énergie & Services	810,00	0,00			20250428		
+BQ	Banque	38	20250428	512000	Banque			P0038	20250428	Règlement Énergie & Services	0,00	810,00			20250428		
+OD	Opérations diverses	39	20250428	641000	Rémunérations du personnel			P0039	20250428	Paie 04/2025	3200,00	0,00			20250428		
+OD	Opérations diverses	39	20250428	645000	Charges de sécurité sociale			P0039	20250428	Paie 04/2025	1300,00	0,00			20250428		
+OD	Opérations diverses	39	20250428	421000	Personnel - rémunérations dues			P0039	20250428	Paie 04/2025	0,00	2500,00			20250428		
+OD	Opérations diverses	39	20250428	431000	Sécurité sociale			P0039	20250428	Paie 04/2025	0,00	2000,00			20250428		
+BQ	Banque	40	20250430	421000	Personnel - rémunérations dues			P0040	20250430	Virement salaires et cotisations 04/2025	2500,00	0,00			20250430		
+BQ	Banque	40	20250430	431000	Sécurité sociale			P0040	20250430	Virement salaires et cotisations 04/2025	2000,00	0,00			20250430		
+BQ	Banque	40	20250430	512000	Banque			P0040	20250430	Virement salaires et cotisations 04/2025	0,00	4500,00			20250430		
+OD	Opérations diverses	42	20250430	445710	TVA collectée			P0042	20250430	Déclaration de TVA 04/2025	4700,00	0,00			20250430		
+OD	Opérations diverses	42	20250430	445660	TVA déductible sur biens et services			P0042	20250430	Déclaration de TVA 04/2025	0,00	3400,00			20250430		
+OD	Opérations diverses	42	20250430	445510	TVA à décaisser			P0042	20250430	Déclaration de TVA 04/2025	0,00	1300,00			20250430		
+BQ	Banque	43	20250505	445510	TVA à décaisser			P0043	20250505	Règlement TVA	1300,00	0,00			20250505		
+BQ	Banque	43	20250505	512000	Banque			P0043	20250505	Règlement TVA	0,00	1300,00			20250505		
+AC	Achats	46	20250508	607000	Achats de marchandises			P0046	20250508	Factures d'achat marchandises 05/2025	17000,00	0,00			20250508		
+AC	Achats	46	20250508	445660	TVA déductible sur biens et services			P0046	20250508	Factures d'achat marchandises 05/2025	3400,00	0,00			20250508		
+AC	Achats	46	20250508	401000	Fournisseurs	F002	Accessoires Import	P0046	20250508	Factures d'achat marchandises 05/2025	0,00	20400,00			20250508		
+AC	Achats	47	20250510	606100	Électricité, eau			P0047	20250510	Électricité, télécom, assurance 05/2025	380,00	0,00			20250510		
+AC	Achats	47	20250510	626000	Frais postaux et télécommunications			P0047	20250510	Électricité, télécom, assurance 05/2025	120,00	0,00			20250510		
+AC	Achats	47	20250510	616000	Primes d'assurance			P0047	20250510	Électricité, télécom, assurance 05/2025	210,00	0,00			20250510		
+AC	Achats	47	20250510	445660	TVA déductible sur biens et services			P0047	20250510	Électricité, télécom, assurance 05/2025	100,00	0,00			20250510		
+AC	Achats	47	20250510	401000	Fournisseurs	F003	Énergie & Services	P0047	20250510	Électricité, télécom, assurance 05/2025	0,00	810,00			20250510		
+VT	Ventes	44	20250512	411000	Clients	C003	Mairie de Villeneuve	P0044	20250512	Factures de vente du mois 05/2025	17280,00	0,00			20250512		
+VT	Ventes	44	20250512	530000	Caisse			P0044	20250512	Factures de vente du mois 05/2025	11520,00	0,00			20250512		
+VT	Ventes	44	20250512	707000	Ventes de marchandises			P0044	20250512	Factures de vente du mois 05/2025	0,00	22080,00			20250512		
+VT	Ventes	44	20250512	706000	Prestations de services - réparations			P0044	20250512	Factures de vente du mois 05/2025	0,00	1920,00			20250512		
+VT	Ventes	44	20250512	445710	TVA collectée			P0044	20250512	Factures de vente du mois 05/2025	0,00	4800,00			20250512		
+BQ	Banque	51	20250515	164000	Emprunts auprès des établissements de crédit			P0051	20250515	Échéance emprunt 05/2025	833,33	0,00			20250515		
+BQ	Banque	51	20250515	661100	Intérêts des emprunts			P0051	20250515	Échéance emprunt 05/2025	175,00	0,00			20250515		
+BQ	Banque	51	20250515	512000	Banque			P0051	20250515	Échéance emprunt 05/2025	0,00	1008,33			20250515		
+CA	Caisse	45	20250520	512000	Banque			P0045	20250520	Remise espèces en banque	11520,00	0,00			20250520		
+CA	Caisse	45	20250520	530000	Caisse			P0045	20250520	Remise espèces en banque	0,00	11520,00			20250520		
+BQ	Banque	48	20250528	401000	Fournisseurs	F003	Énergie & Services	P0048	20250528	Règlement Énergie & Services	810,00	0,00			20250528		
+BQ	Banque	48	20250528	512000	Banque			P0048	20250528	Règlement Énergie & Services	0,00	810,00			20250528		
+OD	Opérations diverses	49	20250528	641000	Rémunérations du personnel			P0049	20250528	Paie 05/2025	3200,00	0,00			20250528		
+OD	Opérations diverses	49	20250528	645000	Charges de sécurité sociale			P0049	20250528	Paie 05/2025	1300,00	0,00			20250528		
+OD	Opérations diverses	49	20250528	421000	Personnel - rémunérations dues			P0049	20250528	Paie 05/2025	0,00	2500,00			20250528		
+OD	Opérations diverses	49	20250528	431000	Sécurité sociale			P0049	20250528	Paie 05/2025	0,00	2000,00			20250528		
+BQ	Banque	50	20250530	421000	Personnel - rémunérations dues			P0050	20250530	Virement salaires et cotisations 05/2025	2500,00	0,00			20250530		
+BQ	Banque	50	20250530	431000	Sécurité sociale			P0050	20250530	Virement salaires et cotisations 05/2025	2000,00	0,00			20250530		
+BQ	Banque	50	20250530	512000	Banque			P0050	20250530	Virement salaires et cotisations 05/2025	0,00	4500,00			20250530		
+OD	Opérations diverses	52	20250530	445710	TVA collectée			P0052	20250530	Déclaration de TVA 05/2025	4800,00	0,00			20250530		
+OD	Opérations diverses	52	20250530	445660	TVA déductible sur biens et services			P0052	20250530	Déclaration de TVA 05/2025	0,00	3500,00			20250530		
+OD	Opérations diverses	52	20250530	445510	TVA à décaisser			P0052	20250530	Déclaration de TVA 05/2025	0,00	1300,00			20250530		
+BQ	Banque	53	20250605	445510	TVA à décaisser			P0053	20250605	Règlement TVA	1300,00	0,00			20250605		
+BQ	Banque	53	20250605	512000	Banque			P0053	20250605	Règlement TVA	0,00	1300,00			20250605		
+AC	Achats	56	20250608	607000	Achats de marchandises			P0056	20250608	Factures d'achat marchandises 06/2025	18500,00	0,00			20250608		
+AC	Achats	56	20250608	445660	TVA déductible sur biens et services			P0056	20250608	Factures d'achat marchandises 06/2025	3700,00	0,00			20250608		
+AC	Achats	56	20250608	401000	Fournisseurs	F001	Grossiste Mobile Distribution	P0056	20250608	Factures d'achat marchandises 06/2025	0,00	22200,00			20250608		
+AC	Achats	57	20250610	606100	Électricité, eau			P0057	20250610	Électricité, télécom, assurance 06/2025	380,00	0,00			20250610		
+AC	Achats	57	20250610	626000	Frais postaux et télécommunications			P0057	20250610	Électricité, télécom, assurance 06/2025	120,00	0,00			20250610		
+AC	Achats	57	20250610	616000	Primes d'assurance			P0057	20250610	Électricité, télécom, assurance 06/2025	210,00	0,00			20250610		
+AC	Achats	57	20250610	445660	TVA déductible sur biens et services			P0057	20250610	Électricité, télécom, assurance 06/2025	100,00	0,00			20250610		
+AC	Achats	57	20250610	401000	Fournisseurs	F003	Énergie & Services	P0057	20250610	Électricité, télécom, assurance 06/2025	0,00	810,00			20250610		
+VT	Ventes	54	20250612	411000	Clients	C001	Société Lumière	P0054	20250612	Factures de vente du mois 06/2025	18720,00	0,00			20250612		
+VT	Ventes	54	20250612	530000	Caisse			P0054	20250612	Factures de vente du mois 06/2025	12480,00	0,00			20250612		
+VT	Ventes	54	20250612	707000	Ventes de marchandises			P0054	20250612	Factures de vente du mois 06/2025	0,00	23920,00			20250612		
+VT	Ventes	54	20250612	706000	Prestations de services - réparations			P0054	20250612	Factures de vente du mois 06/2025	0,00	2080,00			20250612		
+VT	Ventes	54	20250612	445710	TVA collectée			P0054	20250612	Factures de vente du mois 06/2025	0,00	5200,00			20250612		
+BQ	Banque	61	20250615	164000	Emprunts auprès des établissements de crédit			P0061	20250615	Échéance emprunt 06/2025	833,33	0,00			20250615		
+BQ	Banque	61	20250615	661100	Intérêts des emprunts			P0061	20250615	Échéance emprunt 06/2025	175,00	0,00			20250615		
+BQ	Banque	61	20250615	512000	Banque			P0061	20250615	Échéance emprunt 06/2025	0,00	1008,33			20250615		
+CA	Caisse	55	20250620	512000	Banque			P0055	20250620	Remise espèces en banque	12480,00	0,00			20250620		
+CA	Caisse	55	20250620	530000	Caisse			P0055	20250620	Remise espèces en banque	0,00	12480,00			20250620		
+BQ	Banque	58	20250628	401000	Fournisseurs	F003	Énergie & Services	P0058	20250628	Règlement Énergie & Services	810,00	0,00			20250628		
+BQ	Banque	58	20250628	512000	Banque			P0058	20250628	Règlement Énergie & Services	0,00	810,00			20250628		
+OD	Opérations diverses	59	20250628	641000	Rémunérations du personnel			P0059	20250628	Paie 06/2025	3200,00	0,00			20250628		
+OD	Opérations diverses	59	20250628	645000	Charges de sécurité sociale			P0059	20250628	Paie 06/2025	1300,00	0,00			20250628		
+OD	Opérations diverses	59	20250628	421000	Personnel - rémunérations dues			P0059	20250628	Paie 06/2025	0,00	2500,00			20250628		
+OD	Opérations diverses	59	20250628	431000	Sécurité sociale			P0059	20250628	Paie 06/2025	0,00	2000,00			20250628		
+BQ	Banque	60	20250630	421000	Personnel - rémunérations dues			P0060	20250630	Virement salaires et cotisations 06/2025	2500,00	0,00			20250630		
+BQ	Banque	60	20250630	431000	Sécurité sociale			P0060	20250630	Virement salaires et cotisations 06/2025	2000,00	0,00			20250630		
+BQ	Banque	60	20250630	512000	Banque			P0060	20250630	Virement salaires et cotisations 06/2025	0,00	4500,00			20250630		
+OD	Opérations diverses	62	20250630	445710	TVA collectée			P0062	20250630	Déclaration de TVA 06/2025	5200,00	0,00			20250630		
+OD	Opérations diverses	62	20250630	445660	TVA déductible sur biens et services			P0062	20250630	Déclaration de TVA 06/2025	0,00	3800,00			20250630		
+OD	Opérations diverses	62	20250630	445510	TVA à décaisser			P0062	20250630	Déclaration de TVA 06/2025	0,00	1400,00			20250630		
+BQ	Banque	63	20250705	445510	TVA à décaisser			P0063	20250705	Règlement TVA	1400,00	0,00			20250705		
+BQ	Banque	63	20250705	512000	Banque			P0063	20250705	Règlement TVA	0,00	1400,00			20250705		
+AC	Achats	66	20250708	607000	Achats de marchandises			P0066	20250708	Factures d'achat marchandises 07/2025	14000,00	0,00			20250708		
+AC	Achats	66	20250708	445660	TVA déductible sur biens et services			P0066	20250708	Factures d'achat marchandises 07/2025	2800,00	0,00			20250708		
+AC	Achats	66	20250708	401000	Fournisseurs	F002	Accessoires Import	P0066	20250708	Factures d'achat marchandises 07/2025	0,00	16800,00			20250708		
+AC	Achats	67	20250710	606100	Électricité, eau			P0067	20250710	Électricité, télécom, assurance 07/2025	380,00	0,00			20250710		
+AC	Achats	67	20250710	626000	Frais postaux et télécommunications			P0067	20250710	Électricité, télécom, assurance 07/2025	120,00	0,00			20250710		
+AC	Achats	67	20250710	616000	Primes d'assurance			P0067	20250710	Électricité, télécom, assurance 07/2025	210,00	0,00			20250710		
+AC	Achats	67	20250710	445660	TVA déductible sur biens et services			P0067	20250710	Électricité, télécom, assurance 07/2025	100,00	0,00			20250710		
+AC	Achats	67	20250710	401000	Fournisseurs	F003	Énergie & Services	P0067	20250710	Électricité, télécom, assurance 07/2025	0,00	810,00			20250710		
+VT	Ventes	64	20250712	411000	Clients	C002	Atelier Numérique	P0064	20250712	Factures de vente du mois 07/2025	14400,00	0,00			20250712		
+VT	Ventes	64	20250712	530000	Caisse			P0064	20250712	Factures de vente du mois 07/2025	9600,00	0,00			20250712		
+VT	Ventes	64	20250712	707000	Ventes de marchandises			P0064	20250712	Factures de vente du mois 07/2025	0,00	18400,00			20250712		
+VT	Ventes	64	20250712	706000	Prestations de services - réparations			P0064	20250712	Factures de vente du mois 07/2025	0,00	1600,00			20250712		
+VT	Ventes	64	20250712	445710	TVA collectée			P0064	20250712	Factures de vente du mois 07/2025	0,00	4000,00			20250712		
+BQ	Banque	71	20250715	164000	Emprunts auprès des établissements de crédit			P0071	20250715	Échéance emprunt 07/2025	833,33	0,00			20250715		
+BQ	Banque	71	20250715	661100	Intérêts des emprunts			P0071	20250715	Échéance emprunt 07/2025	175,00	0,00			20250715		
+BQ	Banque	71	20250715	512000	Banque			P0071	20250715	Échéance emprunt 07/2025	0,00	1008,33			20250715		
+CA	Caisse	65	20250720	512000	Banque			P0065	20250720	Remise espèces en banque	9600,00	0,00			20250720		
+CA	Caisse	65	20250720	530000	Caisse			P0065	20250720	Remise espèces en banque	0,00	9600,00			20250720		
+BQ	Banque	68	20250728	401000	Fournisseurs	F003	Énergie & Services	P0068	20250728	Règlement Énergie & Services	810,00	0,00			20250728		
+BQ	Banque	68	20250728	512000	Banque			P0068	20250728	Règlement Énergie & Services	0,00	810,00			20250728		
+OD	Opérations diverses	69	20250728	641000	Rémunérations du personnel			P0069	20250728	Paie 07/2025	3200,00	0,00			20250728		
+OD	Opérations diverses	69	20250728	645000	Charges de sécurité sociale			P0069	20250728	Paie 07/2025	1300,00	0,00			20250728		
+OD	Opérations diverses	69	20250728	421000	Personnel - rémunérations dues			P0069	20250728	Paie 07/2025	0,00	2500,00			20250728		
+OD	Opérations diverses	69	20250728	431000	Sécurité sociale			P0069	20250728	Paie 07/2025	0,00	2000,00			20250728		
+BQ	Banque	70	20250730	421000	Personnel - rémunérations dues			P0070	20250730	Virement salaires et cotisations 07/2025	2500,00	0,00			20250730		
+BQ	Banque	70	20250730	431000	Sécurité sociale			P0070	20250730	Virement salaires et cotisations 07/2025	2000,00	0,00			20250730		
+BQ	Banque	70	20250730	512000	Banque			P0070	20250730	Virement salaires et cotisations 07/2025	0,00	4500,00			20250730		
+OD	Opérations diverses	72	20250730	445710	TVA collectée			P0072	20250730	Déclaration de TVA 07/2025	4000,00	0,00			20250730		
+OD	Opérations diverses	72	20250730	445660	TVA déductible sur biens et services			P0072	20250730	Déclaration de TVA 07/2025	0,00	2900,00			20250730		
+OD	Opérations diverses	72	20250730	445510	TVA à décaisser			P0072	20250730	Déclaration de TVA 07/2025	0,00	1100,00			20250730		
+BQ	Banque	73	20250805	445510	TVA à décaisser			P0073	20250805	Règlement TVA	1100,00	0,00			20250805		
+BQ	Banque	73	20250805	512000	Banque			P0073	20250805	Règlement TVA	0,00	1100,00			20250805		
+AC	Achats	76	20250808	607000	Achats de marchandises			P0076	20250808	Factures d'achat marchandises 08/2025	10500,00	0,00			20250808		
+AC	Achats	76	20250808	445660	TVA déductible sur biens et services			P0076	20250808	Factures d'achat marchandises 08/2025	2100,00	0,00			20250808		
+AC	Achats	76	20250808	401000	Fournisseurs	F001	Grossiste Mobile Distribution	P0076	20250808	Factures d'achat marchandises 08/2025	0,00	12600,00			20250808		
+AC	Achats	77	20250810	606100	Électricité, eau			P0077	20250810	Électricité, télécom, assurance 08/2025	380,00	0,00			20250810		
+AC	Achats	77	20250810	626000	Frais postaux et télécommunications			P0077	20250810	Électricité, télécom, assurance 08/2025	120,00	0,00			20250810		
+AC	Achats	77	20250810	616000	Primes d'assurance			P0077	20250810	Électricité, télécom, assurance 08/2025	210,00	0,00			20250810		
+AC	Achats	77	20250810	445660	TVA déductible sur biens et services			P0077	20250810	Électricité, télécom, assurance 08/2025	100,00	0,00			20250810		
+AC	Achats	77	20250810	401000	Fournisseurs	F003	Énergie & Services	P0077	20250810	Électricité, télécom, assurance 08/2025	0,00	810,00			20250810		
+VT	Ventes	74	20250812	411000	Clients	C003	Mairie de Villeneuve	P0074	20250812	Factures de vente du mois 08/2025	10800,00	0,00			20250812		
+VT	Ventes	74	20250812	530000	Caisse			P0074	20250812	Factures de vente du mois 08/2025	7200,00	0,00			20250812		
+VT	Ventes	74	20250812	707000	Ventes de marchandises			P0074	20250812	Factures de vente du mois 08/2025	0,00	13800,00			20250812		
+VT	Ventes	74	20250812	706000	Prestations de services - réparations			P0074	20250812	Factures de vente du mois 08/2025	0,00	1200,00			20250812		
+VT	Ventes	74	20250812	445710	TVA collectée			P0074	20250812	Factures de vente du mois 08/2025	0,00	3000,00			20250812		
+BQ	Banque	81	20250815	164000	Emprunts auprès des établissements de crédit			P0081	20250815	Échéance emprunt 08/2025	833,33	0,00			20250815		
+BQ	Banque	81	20250815	661100	Intérêts des emprunts			P0081	20250815	Échéance emprunt 08/2025	175,00	0,00			20250815		
+BQ	Banque	81	20250815	512000	Banque			P0081	20250815	Échéance emprunt 08/2025	0,00	1008,33			20250815		
+CA	Caisse	75	20250820	512000	Banque			P0075	20250820	Remise espèces en banque	7200,00	0,00			20250820		
+CA	Caisse	75	20250820	530000	Caisse			P0075	20250820	Remise espèces en banque	0,00	7200,00			20250820		
+BQ	Banque	78	20250828	401000	Fournisseurs	F003	Énergie & Services	P0078	20250828	Règlement Énergie & Services	810,00	0,00			20250828		
+BQ	Banque	78	20250828	512000	Banque			P0078	20250828	Règlement Énergie & Services	0,00	810,00			20250828		
+OD	Opérations diverses	79	20250828	641000	Rémunérations du personnel			P0079	20250828	Paie 08/2025	3200,00	0,00			20250828		
+OD	Opérations diverses	79	20250828	645000	Charges de sécurité sociale			P0079	20250828	Paie 08/2025	1300,00	0,00			20250828		
+OD	Opérations diverses	79	20250828	421000	Personnel - rémunérations dues			P0079	20250828	Paie 08/2025	0,00	2500,00			20250828		
+OD	Opérations diverses	79	20250828	431000	Sécurité sociale			P0079	20250828	Paie 08/2025	0,00	2000,00			20250828		
+BQ	Banque	80	20250830	421000	Personnel - rémunérations dues			P0080	20250830	Virement salaires et cotisations 08/2025	2500,00	0,00			20250830		
+BQ	Banque	80	20250830	431000	Sécurité sociale			P0080	20250830	Virement salaires et cotisations 08/2025	2000,00	0,00			20250830		
+BQ	Banque	80	20250830	512000	Banque			P0080	20250830	Virement salaires et cotisations 08/2025	0,00	4500,00			20250830		
+OD	Opérations diverses	82	20250830	445710	TVA collectée			P0082	20250830	Déclaration de TVA 08/2025	3000,00	0,00			20250830		
+OD	Opérations diverses	82	20250830	445660	TVA déductible sur biens et services			P0082	20250830	Déclaration de TVA 08/2025	0,00	2200,00			20250830		
+OD	Opérations diverses	82	20250830	445510	TVA à décaisser			P0082	20250830	Déclaration de TVA 08/2025	0,00	800,00			20250830		
+BQ	Banque	83	20250905	445510	TVA à décaisser			P0083	20250905	Règlement TVA	800,00	0,00			20250905		
+BQ	Banque	83	20250905	512000	Banque			P0083	20250905	Règlement TVA	0,00	800,00			20250905		
+AC	Achats	86	20250908	607000	Achats de marchandises			P0086	20250908	Factures d'achat marchandises 09/2025	17500,00	0,00			20250908		
+AC	Achats	86	20250908	445660	TVA déductible sur biens et services			P0086	20250908	Factures d'achat marchandises 09/2025	3500,00	0,00			20250908		
+AC	Achats	86	20250908	401000	Fournisseurs	F002	Accessoires Import	P0086	20250908	Factures d'achat marchandises 09/2025	0,00	21000,00			20250908		
+AC	Achats	87	20250910	606100	Électricité, eau			P0087	20250910	Électricité, télécom, assurance 09/2025	380,00	0,00			20250910		
+AC	Achats	87	20250910	626000	Frais postaux et télécommunications			P0087	20250910	Électricité, télécom, assurance 09/2025	120,00	0,00			20250910		
+AC	Achats	87	20250910	616000	Primes d'assurance			P0087	20250910	Électricité, télécom, assurance 09/2025	210,00	0,00			20250910		
+AC	Achats	87	20250910	445660	TVA déductible sur biens et services			P0087	20250910	Électricité, télécom, assurance 09/2025	100,00	0,00			20250910		
+AC	Achats	87	20250910	401000	Fournisseurs	F003	Énergie & Services	P0087	20250910	Électricité, télécom, assurance 09/2025	0,00	810,00			20250910		
+VT	Ventes	84	20250912	411000	Clients	C001	Société Lumière	P0084	20250912	Factures de vente du mois 09/2025	18000,00	0,00			20250912		
+VT	Ventes	84	20250912	530000	Caisse			P0084	20250912	Factures de vente du mois 09/2025	12000,00	0,00			20250912		
+VT	Ventes	84	20250912	707000	Ventes de marchandises			P0084	20250912	Factures de vente du mois 09/2025	0,00	23000,00			20250912		
+VT	Ventes	84	20250912	706000	Prestations de services - réparations			P0084	20250912	Factures de vente du mois 09/2025	0,00	2000,00			20250912		
+VT	Ventes	84	20250912	445710	TVA collectée			P0084	20250912	Factures de vente du mois 09/2025	0,00	5000,00			20250912		
+BQ	Banque	91	20250915	164000	Emprunts auprès des établissements de crédit			P0091	20250915	Échéance emprunt 09/2025	833,33	0,00			20250915		
+BQ	Banque	91	20250915	661100	Intérêts des emprunts			P0091	20250915	Échéance emprunt 09/2025	175,00	0,00			20250915		
+BQ	Banque	91	20250915	512000	Banque			P0091	20250915	Échéance emprunt 09/2025	0,00	1008,33			20250915		
+CA	Caisse	85	20250920	512000	Banque			P0085	20250920	Remise espèces en banque	12000,00	0,00			20250920		
+CA	Caisse	85	20250920	530000	Caisse			P0085	20250920	Remise espèces en banque	0,00	12000,00			20250920		
+BQ	Banque	88	20250928	401000	Fournisseurs	F003	Énergie & Services	P0088	20250928	Règlement Énergie & Services	810,00	0,00			20250928		
+BQ	Banque	88	20250928	512000	Banque			P0088	20250928	Règlement Énergie & Services	0,00	810,00			20250928		
+OD	Opérations diverses	89	20250928	641000	Rémunérations du personnel			P0089	20250928	Paie 09/2025	3200,00	0,00			20250928		
+OD	Opérations diverses	89	20250928	645000	Charges de sécurité sociale			P0089	20250928	Paie 09/2025	1300,00	0,00			20250928		
+OD	Opérations diverses	89	20250928	421000	Personnel - rémunérations dues			P0089	20250928	Paie 09/2025	0,00	2500,00			20250928		
+OD	Opérations diverses	89	20250928	431000	Sécurité sociale			P0089	20250928	Paie 09/2025	0,00	2000,00			20250928		
+BQ	Banque	90	20250930	421000	Personnel - rémunérations dues			P0090	20250930	Virement salaires et cotisations 09/2025	2500,00	0,00			20250930		
+BQ	Banque	90	20250930	431000	Sécurité sociale			P0090	20250930	Virement salaires et cotisations 09/2025	2000,00	0,00			20250930		
+BQ	Banque	90	20250930	512000	Banque			P0090	20250930	Virement salaires et cotisations 09/2025	0,00	4500,00			20250930		
+OD	Opérations diverses	92	20250930	445710	TVA collectée			P0092	20250930	Déclaration de TVA 09/2025	5000,00	0,00			20250930		
+OD	Opérations diverses	92	20250930	445660	TVA déductible sur biens et services			P0092	20250930	Déclaration de TVA 09/2025	0,00	3600,00			20250930		
+OD	Opérations diverses	92	20250930	445510	TVA à décaisser			P0092	20250930	Déclaration de TVA 09/2025	0,00	1400,00			20250930		
+BQ	Banque	93	20251005	445510	TVA à décaisser			P0093	20251005	Règlement TVA	1400,00	0,00			20251005		
+BQ	Banque	93	20251005	512000	Banque			P0093	20251005	Règlement TVA	0,00	1400,00			20251005		
+AC	Achats	96	20251008	607000	Achats de marchandises			P0096	20251008	Factures d'achat marchandises 10/2025	19000,00	0,00			20251008		
+AC	Achats	96	20251008	445660	TVA déductible sur biens et services			P0096	20251008	Factures d'achat marchandises 10/2025	3800,00	0,00			20251008		
+AC	Achats	96	20251008	401000	Fournisseurs	F001	Grossiste Mobile Distribution	P0096	20251008	Factures d'achat marchandises 10/2025	0,00	22800,00			20251008		
+AC	Achats	97	20251010	606100	Électricité, eau			P0097	20251010	Électricité, télécom, assurance 10/2025	380,00	0,00			20251010		
+AC	Achats	97	20251010	626000	Frais postaux et télécommunications			P0097	20251010	Électricité, télécom, assurance 10/2025	120,00	0,00			20251010		
+AC	Achats	97	20251010	616000	Primes d'assurance			P0097	20251010	Électricité, télécom, assurance 10/2025	210,00	0,00			20251010		
+AC	Achats	97	20251010	445660	TVA déductible sur biens et services			P0097	20251010	Électricité, télécom, assurance 10/2025	100,00	0,00			20251010		
+AC	Achats	97	20251010	401000	Fournisseurs	F003	Énergie & Services	P0097	20251010	Électricité, télécom, assurance 10/2025	0,00	810,00			20251010		
+VT	Ventes	94	20251012	411000	Clients	C002	Atelier Numérique	P0094	20251012	Factures de vente du mois 10/2025	19440,00	0,00			20251012		
+VT	Ventes	94	20251012	530000	Caisse			P0094	20251012	Factures de vente du mois 10/2025	12960,00	0,00			20251012		
+VT	Ventes	94	20251012	707000	Ventes de marchandises			P0094	20251012	Factures de vente du mois 10/2025	0,00	24840,00			20251012		
+VT	Ventes	94	20251012	706000	Prestations de services - réparations			P0094	20251012	Factures de vente du mois 10/2025	0,00	2160,00			20251012		
+VT	Ventes	94	20251012	445710	TVA collectée			P0094	20251012	Factures de vente du mois 10/2025	0,00	5400,00			20251012		
+BQ	Banque	101	20251015	164000	Emprunts auprès des établissements de crédit			P0101	20251015	Échéance emprunt 10/2025	833,33	0,00			20251015		
+BQ	Banque	101	20251015	661100	Intérêts des emprunts			P0101	20251015	Échéance emprunt 10/2025	175,00	0,00			20251015		
+BQ	Banque	101	20251015	512000	Banque			P0101	20251015	Échéance emprunt 10/2025	0,00	1008,33			20251015		
+CA	Caisse	95	20251020	512000	Banque			P0095	20251020	Remise espèces en banque	12960,00	0,00			20251020		
+CA	Caisse	95	20251020	530000	Caisse			P0095	20251020	Remise espèces en banque	0,00	12960,00			20251020		
+BQ	Banque	98	20251028	401000	Fournisseurs	F003	Énergie & Services	P0098	20251028	Règlement Énergie & Services	810,00	0,00			20251028		
+BQ	Banque	98	20251028	512000	Banque			P0098	20251028	Règlement Énergie & Services	0,00	810,00			20251028		
+OD	Opérations diverses	99	20251028	641000	Rémunérations du personnel			P0099	20251028	Paie 10/2025	3200,00	0,00			20251028		
+OD	Opérations diverses	99	20251028	645000	Charges de sécurité sociale			P0099	20251028	Paie 10/2025	1300,00	0,00			20251028		
+OD	Opérations diverses	99	20251028	421000	Personnel - rémunérations dues			P0099	20251028	Paie 10/2025	0,00	2500,00			20251028		
+OD	Opérations diverses	99	20251028	431000	Sécurité sociale			P0099	20251028	Paie 10/2025	0,00	2000,00			20251028		
+BQ	Banque	100	20251030	421000	Personnel - rémunérations dues			P0100	20251030	Virement salaires et cotisations 10/2025	2500,00	0,00			20251030		
+BQ	Banque	100	20251030	431000	Sécurité sociale			P0100	20251030	Virement salaires et cotisations 10/2025	2000,00	0,00			20251030		
+BQ	Banque	100	20251030	512000	Banque			P0100	20251030	Virement salaires et cotisations 10/2025	0,00	4500,00			20251030		
+OD	Opérations diverses	102	20251030	445710	TVA collectée			P0102	20251030	Déclaration de TVA 10/2025	5400,00	0,00			20251030		
+OD	Opérations diverses	102	20251030	445660	TVA déductible sur biens et services			P0102	20251030	Déclaration de TVA 10/2025	0,00	3900,00			20251030		
+OD	Opérations diverses	102	20251030	445510	TVA à décaisser			P0102	20251030	Déclaration de TVA 10/2025	0,00	1500,00			20251030		
+BQ	Banque	103	20251105	445510	TVA à décaisser			P0103	20251105	Règlement TVA	1500,00	0,00			20251105		
+BQ	Banque	103	20251105	512000	Banque			P0103	20251105	Règlement TVA	0,00	1500,00			20251105		
+AC	Achats	106	20251108	607000	Achats de marchandises			P0106	20251108	Factures d'achat marchandises 11/2025	22000,00	0,00			20251108		
+AC	Achats	106	20251108	445660	TVA déductible sur biens et services			P0106	20251108	Factures d'achat marchandises 11/2025	4400,00	0,00			20251108		
+AC	Achats	106	20251108	401000	Fournisseurs	F002	Accessoires Import	P0106	20251108	Factures d'achat marchandises 11/2025	0,00	26400,00			20251108		
+AC	Achats	107	20251110	606100	Électricité, eau			P0107	20251110	Électricité, télécom, assurance 11/2025	380,00	0,00			20251110		
+AC	Achats	107	20251110	626000	Frais postaux et télécommunications			P0107	20251110	Électricité, télécom, assurance 11/2025	120,00	0,00			20251110		
+AC	Achats	107	20251110	616000	Primes d'assurance			P0107	20251110	Électricité, télécom, assurance 11/2025	210,00	0,00			20251110		
+AC	Achats	107	20251110	445660	TVA déductible sur biens et services			P0107	20251110	Électricité, télécom, assurance 11/2025	100,00	0,00			20251110		
+AC	Achats	107	20251110	401000	Fournisseurs	F003	Énergie & Services	P0107	20251110	Électricité, télécom, assurance 11/2025	0,00	810,00			20251110		
+VT	Ventes	104	20251112	411000	Clients	C003	Mairie de Villeneuve	P0104	20251112	Factures de vente du mois 11/2025	22320,00	0,00			20251112		
+VT	Ventes	104	20251112	530000	Caisse			P0104	20251112	Factures de vente du mois 11/2025	14880,00	0,00			20251112		
+VT	Ventes	104	20251112	707000	Ventes de marchandises			P0104	20251112	Factures de vente du mois 11/2025	0,00	28520,00			20251112		
+VT	Ventes	104	20251112	706000	Prestations de services - réparations			P0104	20251112	Factures de vente du mois 11/2025	0,00	2480,00			20251112		
+VT	Ventes	104	20251112	445710	TVA collectée			P0104	20251112	Factures de vente du mois 11/2025	0,00	6200,00			20251112		
+BQ	Banque	111	20251115	164000	Emprunts auprès des établissements de crédit			P0111	20251115	Échéance emprunt 11/2025	833,33	0,00			20251115		
+BQ	Banque	111	20251115	661100	Intérêts des emprunts			P0111	20251115	Échéance emprunt 11/2025	175,00	0,00			20251115		
+BQ	Banque	111	20251115	512000	Banque			P0111	20251115	Échéance emprunt 11/2025	0,00	1008,33			20251115		
+CA	Caisse	105	20251120	512000	Banque			P0105	20251120	Remise espèces en banque	14880,00	0,00			20251120		
+CA	Caisse	105	20251120	530000	Caisse			P0105	20251120	Remise espèces en banque	0,00	14880,00			20251120		
+BQ	Banque	108	20251128	401000	Fournisseurs	F003	Énergie & Services	P0108	20251128	Règlement Énergie & Services	810,00	0,00			20251128		
+BQ	Banque	108	20251128	512000	Banque			P0108	20251128	Règlement Énergie & Services	0,00	810,00			20251128		
+OD	Opérations diverses	109	20251128	641000	Rémunérations du personnel			P0109	20251128	Paie 11/2025	3200,00	0,00			20251128		
+OD	Opérations diverses	109	20251128	645000	Charges de sécurité sociale			P0109	20251128	Paie 11/2025	1300,00	0,00			20251128		
+OD	Opérations diverses	109	20251128	421000	Personnel - rémunérations dues			P0109	20251128	Paie 11/2025	0,00	2500,00			20251128		
+OD	Opérations diverses	109	20251128	431000	Sécurité sociale			P0109	20251128	Paie 11/2025	0,00	2000,00			20251128		
+BQ	Banque	110	20251130	421000	Personnel - rémunérations dues			P0110	20251130	Virement salaires et cotisations 11/2025	2500,00	0,00			20251130		
+BQ	Banque	110	20251130	431000	Sécurité sociale			P0110	20251130	Virement salaires et cotisations 11/2025	2000,00	0,00			20251130		
+BQ	Banque	110	20251130	512000	Banque			P0110	20251130	Virement salaires et cotisations 11/2025	0,00	4500,00			20251130		
+OD	Opérations diverses	112	20251130	445710	TVA collectée			P0112	20251130	Déclaration de TVA 11/2025	6200,00	0,00			20251130		
+OD	Opérations diverses	112	20251130	445660	TVA déductible sur biens et services			P0112	20251130	Déclaration de TVA 11/2025	0,00	4500,00			20251130		
+OD	Opérations diverses	112	20251130	445510	TVA à décaisser			P0112	20251130	Déclaration de TVA 11/2025	0,00	1700,00			20251130		
+BQ	Banque	113	20251205	445510	TVA à décaisser			P0113	20251205	Règlement TVA	1700,00	0,00			20251205		
+BQ	Banque	113	20251205	512000	Banque			P0113	20251205	Règlement TVA	0,00	1700,00			20251205		
+AC	Achats	116	20251208	607000	Achats de marchandises			P0116	20251208	Factures d'achat marchandises 12/2025	27000,00	0,00			20251208		
+AC	Achats	116	20251208	445660	TVA déductible sur biens et services			P0116	20251208	Factures d'achat marchandises 12/2025	5400,00	0,00			20251208		
+AC	Achats	116	20251208	401000	Fournisseurs	F001	Grossiste Mobile Distribution	P0116	20251208	Factures d'achat marchandises 12/2025	0,00	32400,00			20251208		
+AC	Achats	117	20251210	606100	Électricité, eau			P0117	20251210	Électricité, télécom, assurance 12/2025	380,00	0,00			20251210		
+AC	Achats	117	20251210	626000	Frais postaux et télécommunications			P0117	20251210	Électricité, télécom, assurance 12/2025	120,00	0,00			20251210		
+AC	Achats	117	20251210	616000	Primes d'assurance			P0117	20251210	Électricité, télécom, assurance 12/2025	210,00	0,00			20251210		
+AC	Achats	117	20251210	445660	TVA déductible sur biens et services			P0117	20251210	Électricité, télécom, assurance 12/2025	100,00	0,00			20251210		
+AC	Achats	117	20251210	401000	Fournisseurs	F003	Énergie & Services	P0117	20251210	Électricité, télécom, assurance 12/2025	0,00	810,00			20251210		
+VT	Ventes	114	20251212	411000	Clients	C001	Société Lumière	P0114	20251212	Factures de vente du mois 12/2025	27360,00	0,00			20251212		
+VT	Ventes	114	20251212	530000	Caisse			P0114	20251212	Factures de vente du mois 12/2025	18240,00	0,00			20251212		
+VT	Ventes	114	20251212	707000	Ventes de marchandises			P0114	20251212	Factures de vente du mois 12/2025	0,00	34960,00			20251212		
+VT	Ventes	114	20251212	706000	Prestations de services - réparations			P0114	20251212	Factures de vente du mois 12/2025	0,00	3040,00			20251212		
+VT	Ventes	114	20251212	445710	TVA collectée			P0114	20251212	Factures de vente du mois 12/2025	0,00	7600,00			20251212		
+BQ	Banque	121	20251215	164000	Emprunts auprès des établissements de crédit			P0121	20251215	Échéance emprunt 12/2025	833,33	0,00			20251215		
+BQ	Banque	121	20251215	661100	Intérêts des emprunts			P0121	20251215	Échéance emprunt 12/2025	175,00	0,00			20251215		
+BQ	Banque	121	20251215	512000	Banque			P0121	20251215	Échéance emprunt 12/2025	0,00	1008,33			20251215		
+CA	Caisse	115	20251220	512000	Banque			P0115	20251220	Remise espèces en banque	18240,00	0,00			20251220		
+CA	Caisse	115	20251220	530000	Caisse			P0115	20251220	Remise espèces en banque	0,00	18240,00			20251220		
+BQ	Banque	123	20251220	445510	TVA à décaisser			P0123	20251220	Acompte TVA décembre	1600,00	0,00			20251220		
+BQ	Banque	123	20251220	512000	Banque			P0123	20251220	Acompte TVA décembre	0,00	1600,00			20251220		
+BQ	Banque	124	20251222	164000	Emprunts auprès des établissements de crédit			P0124	20251222	Remboursement anticipé partiel emprunt	0,04	0,00			20251222		
+BQ	Banque	124	20251222	512000	Banque			P0124	20251222	Remboursement anticipé partiel emprunt	0,00	0,04			20251222		
+BQ	Banque	125	20251223	512000	Banque			P0125	20251223	Encaissements Société Lumière	76920,00	0,00			20251223		
+BQ	Banque	125	20251223	411000	Clients	C001	Société Lumière	P0125	20251223	Encaissements Société Lumière	0,00	76920,00			20251223		
+BQ	Banque	126	20251223	512000	Banque			P0126	20251223	Encaissements Atelier Numérique	64880,00	0,00			20251223		
+BQ	Banque	126	20251223	411000	Clients	C002	Atelier Numérique	P0126	20251223	Encaissements Atelier Numérique	0,00	64880,00			20251223		
+BQ	Banque	127	20251223	512000	Banque			P0127	20251223	Encaissements Mairie de Villeneuve	64440,00	0,00			20251223		
+BQ	Banque	127	20251223	411000	Clients	C003	Mairie de Villeneuve	P0127	20251223	Encaissements Mairie de Villeneuve	0,00	64440,00			20251223		
+BQ	Banque	128	20251224	401000	Fournisseurs	F001	Grossiste Mobile Distribution	P0128	20251224	Règlements Grossiste Mobile Distribution	127850,00	0,00			20251224		
+BQ	Banque	128	20251224	512000	Banque			P0128	20251224	Règlements Grossiste Mobile Distribution	0,00	127850,00			20251224		
+BQ	Banque	129	20251224	401000	Fournisseurs	F002	Accessoires Import	P0129	20251224	Règlements Accessoires Import	121700,00	0,00			20251224		
+BQ	Banque	129	20251224	512000	Banque			P0129	20251224	Règlements Accessoires Import	0,00	121700,00			20251224		
+BQ	Banque	118	20251228	401000	Fournisseurs	F003	Énergie & Services	P0118	20251228	Règlement Énergie & Services	810,00	0,00			20251228		
+BQ	Banque	118	20251228	512000	Banque			P0118	20251228	Règlement Énergie & Services	0,00	810,00			20251228		
+OD	Opérations diverses	119	20251228	641000	Rémunérations du personnel			P0119	20251228	Paie 12/2025	3200,00	0,00			20251228		
+OD	Opérations diverses	119	20251228	645000	Charges de sécurité sociale			P0119	20251228	Paie 12/2025	1300,00	0,00			20251228		
+OD	Opérations diverses	119	20251228	421000	Personnel - rémunérations dues			P0119	20251228	Paie 12/2025	0,00	2500,00			20251228		
+OD	Opérations diverses	119	20251228	431000	Sécurité sociale			P0119	20251228	Paie 12/2025	0,00	2000,00			20251228		
+BQ	Banque	120	20251230	421000	Personnel - rémunérations dues			P0120	20251230	Virement salaires et cotisations 12/2025	2500,00	0,00			20251230		
+BQ	Banque	120	20251230	431000	Sécurité sociale			P0120	20251230	Virement salaires et cotisations 12/2025	2000,00	0,00			20251230		
+BQ	Banque	120	20251230	512000	Banque			P0120	20251230	Virement salaires et cotisations 12/2025	0,00	4500,00			20251230		
+OD	Opérations diverses	122	20251230	445710	TVA collectée			P0122	20251230	Déclaration de TVA 12/2025	7600,00	0,00			20251230		
+OD	Opérations diverses	122	20251230	445660	TVA déductible sur biens et services			P0122	20251230	Déclaration de TVA 12/2025	0,00	5500,00			20251230		
+OD	Opérations diverses	122	20251230	445510	TVA à décaisser			P0122	20251230	Déclaration de TVA 12/2025	0,00	2100,00			20251230		
+OD	Opérations diverses	130	20251231	613500	Locations mobilières			P0130	20251231	Factures non parvenues	500,00	0,00			20251231		
+OD	Opérations diverses	130	20251231	606100	Électricité, eau			P0130	20251231	Factures non parvenues	300,00	0,00			20251231		
+OD	Opérations diverses	130	20251231	408100	Fournisseurs - factures non parvenues			P0130	20251231	Factures non parvenues	0,00	800,00			20251231		
+OD	Opérations diverses	131	20251231	661600	Intérêts bancaires			P0131	20251231	Intérêts courus à payer sur cartes de crédit	350,00	0,00			20251231		
+OD	Opérations diverses	131	20251231	518600	Intérêts courus à payer (cartes de crédit)			P0131	20251231	Intérêts courus à payer sur cartes de crédit	0,00	350,00			20251231		
+OD	Opérations diverses	132	20251231	681120	Dotations aux amortissements			P0132	20251231	Dotations aux amortissements 2025	14000,00	0,00			20251231		
+OD	Opérations diverses	132	20251231	281310	Amortissements bâtiments			P0132	20251231	Dotations aux amortissements 2025	0,00	6000,00			20251231		
+OD	Opérations diverses	132	20251231	281540	Amortissements matériel			P0132	20251231	Dotations aux amortissements 2025	0,00	600,00			20251231		
+OD	Opérations diverses	132	20251231	281820	Amortissements matériel de transport			P0132	20251231	Dotations aux amortissements 2025	0,00	5000,00			20251231		
+OD	Opérations diverses	132	20251231	281830	Amortissements matériel informatique			P0132	20251231	Dotations aux amortissements 2025	0,00	2000,00			20251231		
+OD	Opérations diverses	132	20251231	281840	Amortissements mobilier			P0132	20251231	Dotations aux amortissements 2025	0,00	400,00			20251231		
+OD	Opérations diverses	133	20251231	370000	Stock téléphones portables			P0133	20251231	Variation du stock de marchandises	8000,00	0,00			20251231		
+OD	Opérations diverses	133	20251231	370100	Stock accessoires			P0133	20251231	Variation du stock de marchandises	4000,00	0,00			20251231		
+OD	Opérations diverses	133	20251231	370200	Stock emballages coûteux (coffrets vendus avec le produit)			P0133	20251231	Variation du stock de marchandises	200,00	0,00			20251231		
+OD	Opérations diverses	133	20251231	603700	Variation des stocks de marchandises			P0133	20251231	Variation du stock de marchandises	0,00	12200,00			20251231		
+OD	Opérations diverses	134	20251231	326000	Emballages simples (sachets, cartons)			P0134	20251231	Variation du stock d'emballages	100,00	0,00			20251231		
+OD	Opérations diverses	134	20251231	603260	Variation des stocks d'emballages			P0134	20251231	Variation du stock d'emballages	0,00	100,00			20251231		
+OD	Opérations diverses	135	20251231	681730	Dotations aux dépréciations des stocks			P0135	20251231	Dépréciation des stocks obsolescents	3000,00	0,00			20251231		
+OD	Opérations diverses	135	20251231	397000	Dépréciation des stocks - téléphones et accessoires obsolescents			P0135	20251231	Dépréciation des stocks obsolescents	0,00	3000,00			20251231		
+OD	Opérations diverses	136	20251231	695000	Impôt sur les bénéfices			P0136	20251231	Impôt sur les bénéfices 2025	1000,00	0,00			20251231		
+OD	Opérations diverses	136	20251231	444000	État - impôt sur les bénéfices			P0136	20251231	Impôt sur les bénéfices 2025	0,00	1000,00			20251231		
+BQ	Banque	137	20251231	512000	Banque			P0137	20251231	Apport en capital	13870,00	0,00			20251231		
+BQ	Banque	137	20251231	101300	Capital souscrit appelé versé			P0137	20251231	Apport en capital	0,00	13870,00			20251231		

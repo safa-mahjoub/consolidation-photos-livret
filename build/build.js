@@ -1,0 +1,33 @@
+const fs = require('fs'), p = f => fs.readFileSync(__dirname + '/../' + f, 'utf8');
+const sample = p('build/sample_fec.txt');
+if (/<\/script/i.test(sample)) throw new Error('sample');
+const [lw, lh] = p('build/logo.size').trim().split(' ');
+const i18n = {}; for (const l of ['fr', 'en', 'ar']) i18n[l] = JSON.parse(p(`i18n/${l}.json`));
+const draft = process.argv.includes('--draft');            /* brouillon : les textes pas encore traduits s'affichent en français */
+for (const l of ['en', 'ar']) for (const k in i18n.fr) if (!(k in i18n[l])) { if (!draft) throw new Error(`clé manquante ${l} : ${k}`); i18n[l][k] = i18n.fr[k]; }
+/* la partie cabinet et le rapport vivent dans la même portée que l'interface : ils y sont insérés à l'assemblage */
+const ui = p('src/ui.js').replace('/*{{PRO}}*/', () => p('src/pro.js')).replace('/*{{REPORT}}*/', () => p('src/report.js'));
+if (/\{\{(PRO|REPORT)\}\}/.test(ui)) throw new Error('insertion');
+const body = p('src/body.html').replace('{{LOGO}}', p('build/logo.b64')).replace('{{LOGOW}}', lw).replace('{{LOGOH}}', lh);
+const html = `<title>Zakât d’entreprise</title>
+<meta name="claude:search" content="Calculateur de la zakât d’une entreprise à partir de sa comptabilité (FEC, balance, grand livre). On importe le fichier, on tranche les arbitrages compte par compte, puis on édite un rapport en PDF ou en Excel. Outil de cabinet comptable en français, anglais et arabe, avec seuil (nisab), suivi de l’année lunaire, fiabilité du calcul et méthodologie. Zakat calculator for companies.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+${p('src/style.css')}</style>
+${body}
+<script type="text/plain" id="sample-fec">
+${sample}</script>
+<script>
+const I18N = ${JSON.stringify(i18n).replace(/</g, '\\u003c')};
+const PX_REF = ${p('build/px_ref.json').trim()};
+${p('src/fec.js')}
+${p('src/zakat.js')}
+${p('src/rules.js')}
+${p('src/analyse.js')}
+${p('src/arbitrage.js')}
+${p('src/xlsx.js')}
+${ui}</script>
+`;
+fs.writeFileSync(__dirname + '/../zakat-entreprise.html', html);
+console.log('zakat-entreprise.html', html.length, 'octets');
