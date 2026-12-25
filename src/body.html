@@ -216,3 +216,13 @@
   <p class="small muted" data-i18n="fz.p"></p>
   <div id="fz-body"></div>
 </dialog>
+<dialog class="fzd lvd" id="lv-dlg" aria-labelledby="lv-title">
+  <header><div><h2 id="lv-title"></h2></div><button type="button" class="x" id="lv-close">×</button></header>
+  <div class="lv-bar"><select id="lv-toc"></select>
+    <span class="lv-nav"><button type="button" id="lv-prev">‹</button><input type="number" id="lv-page" min="1" inputmode="numeric"><span id="lv-n"></span><button type="button" id="lv-next">›</button></span>
+    <span class="lv-nav"><button type="button" id="lv-out">−</button><button type="button" id="lv-in">+</button></span>
+    <form id="lv-find" role="search"><input type="search" id="lv-q"><button type="submit" data-i18n="lv.go"></button></form></div>
+  <p class="small muted" id="lv-msg" role="status"></p>
+  <ul id="lv-res" hidden></ul>
+  <div id="lv-view" tabindex="0"></div>
+</dialog>

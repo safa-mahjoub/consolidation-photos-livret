@@ -19,10 +19,14 @@ Un cas de non-régression s’appuie sur un dossier client confidentiel, absent 
 
 | Dossier | Rôle |
 |---|---|
-| `src/` | Lecture des fichiers (`fec.js`), calcul (`zakat.js`), règles de la méthode (`rules.js`), analyse des comptes (`analyse.js`), arbitrages (`arbitrage.js`), interface (`ui.js`, `pro.js`, `body.html`, `style.css`), rapport (`report.js`), Excel (`xlsx.js`) |
+| `src/` | Lecture des fichiers (`fec.js`), calcul (`zakat.js`), règles de la méthode (`rules.js`), analyse des comptes (`analyse.js`), arbitrages (`arbitrage.js`), interface (`ui.js`, `pro.js`, `body.html`, `style.css`), lecteur du livre (`livre.js`), rapport (`report.js`), Excel (`xlsx.js`) |
 | `i18n/` | Textes en français, anglais et arabe |
 | `build/` | Assemblage de la page, logo, comptabilité d’exemple fictive, cours de référence de l’or et de l’argent |
 | `test/` | Tests automatiques |
+
+## Le livre
+
+L’onglet Méthodologie permet à chacun d’ajouter son exemplaire du « Livre de la zakât » en PDF. Il reste dans son navigateur : l’ouvrage est protégé par le droit d’auteur et n’est ni dans le dépôt, ni dans la page.
 
 ## Confidentialité
 

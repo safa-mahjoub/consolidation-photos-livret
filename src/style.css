@@ -331,3 +331,18 @@ dialog.fzd .x { border: 0; background: none; font-size: 1.5rem; line-height: 1; 
 #fz-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; } #fz-body h3 { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 4px; border-bottom: 2px solid var(--gold); } #fz-body h4 { margin: 12px 0 2px; font-size: .86rem; }
 table.fz { width: 100%; } table.fz td:first-child { overflow-wrap: anywhere; } table.fz button.link { font-size: .9rem; text-decoration-color: var(--line-strong); }
 table.fz td.amt { width: 1%; white-space: nowrap; }
+
+/* Le livre */
+.lv-add { position: relative; cursor: pointer; } .lv-add input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; } .lv-add:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+#m-livre .error:empty { display: none; }
+.lv-refs { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: .88rem; } .lv-refs button { text-align: start; }
+dialog.lvd { width: min(920px, calc(100vw - 16px)); height: calc(100dvh - 24px); max-height: none; overflow: hidden; } dialog.lvd[open] { display: flex; flex-direction: column; }
+.lv-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding-bottom: 6px; } .lv-bar select { flex: 1 1 200px; min-width: 0; max-width: 100%; }
+.lv-nav { display: inline-flex; align-items: center; gap: 4px; direction: ltr; } .lv-nav button { min-width: 40px; min-height: 36px; } .lv-nav input { width: 68px; }
+#lv-find { display: flex; gap: 4px; flex: 1 1 200px; min-width: 0; } #lv-find input { flex: 1; min-width: 0; }
+.lv-bar input { font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 8px; min-height: 36px; }
+#lv-msg { margin: 0; } #lv-msg:empty { display: none; }
+#lv-res { list-style: none; margin: 6px 0; padding: 0; max-height: 24%; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; flex: none; }
+#lv-res button { display: flex; gap: 10px; width: 100%; border: 0; border-radius: 0; background: none; text-align: start; font-weight: 400; font-size: .85rem; padding: 6px 10px; color: var(--ink); } #lv-res button:hover { background: var(--total); } #lv-res b { min-width: 28px; }
+#lv-view { flex: 1; min-height: 0; overflow: auto; background: var(--total); border-radius: 6px; direction: ltr; }
+.lv-pg { position: relative; margin: 0 auto; background: #fff; } .lv-pg canvas { display: block; width: 100%; height: auto; } .lv-hl { position: absolute; background: rgba(255, 200, 0, .35); pointer-events: none; }
