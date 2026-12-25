@@ -113,6 +113,8 @@ const fecDe = ecr => { const JL = { AN: 'A nouveaux', BQ: 'Banque', VT: 'Ventes'
   /* évolution quotidienne */
   const catOf = ARB.categoriseur({}, 'pcg', null, {}), s = A.serie(ds, cut, catOf, p, pr), h = A.hawl(s, 5100);
   eq(s.ouverture, 5000, 'Assiette à l’ouverture'); eq(s.fin, res0.fczCorrigee, 'La série quotidienne aboutit à l’assiette du calcul');
+  const somme = c => Math.round(Object.values(c).reduce((x, y) => x + y, 0) * 100) / 100;
+  ok(somme(s.catsOuv) === s.ouverture && s.mois.length > 1 && s.mois.every(m => somme(m.cats) === m.fz), 'Détail mensuel : la somme des catégories redonne l’assiette de chaque date (' + s.mois.length + ' mois)');
   ok(h.premier === 20250105 && h.sous.length >= 1 && !h.continu, 'Ḥawl : premier franchissement le 05/01, passage sous le seuil détecté → ' + JSON.stringify(h.sous.map(x => [x.du, x.au])));
   ok(h.anniversaire === A.dj(A.jd(h.reprise) + 354), 'Date anniversaire lunaire = reprise + 354 jours');
   const v = A.variations(s, c => c); ok(v.length >= 1 && v.every(x => Math.abs(x.pct) > 0.3) && v[0].comptes.length > 0, 'Variations mensuelles de plus de 30 % détectées, avec les comptes en cause (' + v.map(x => x.m).join(', ') + ')');

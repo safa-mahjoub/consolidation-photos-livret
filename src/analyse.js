@@ -289,8 +289,8 @@ const ANALYSE = (() => {
      mois et la contribution de chaque compte à chaque fin de mois. Valeurs comptables, sans les corrections saisies. */
   function serie(ds, cutoff, catOf, p, pr) {
     if (ds.kind !== 'journal' || !ds.dmin || !cutoff) return null;
-    const bal = new Map(), wc = new Map(), es = ds.entries;
-    const w = (e, side) => { const k = e.c + '|' + side; let v = wc.get(k); if (v === undefined) { const cat = catOf(e.c, e.cl, e.ty, side); v = cat === 'RES' ? 0 : Z.poids(cat, p); wc.set(k, v); } return v; };
+    const bal = new Map(), wc = new Map(), cc = new Map(), es = ds.entries;
+    const w = (e, side) => { const k = e.c + '|' + side; let v = wc.get(k); if (v === undefined) { const cat = catOf(e.c, e.cl, e.ty, side); v = cat === 'RES' ? 0 : Z.poids(cat, p); wc.set(k, v); cc.set(k, cat); } return v; };
     const val = (e, b) => b === 0 ? 0 : w(e, b > 0 ? 'D' : 'C') * b;
     let fz = 0;
     const apply = e => { const k = e.c + '\u0001' + e.a, b0 = bal.get(k) || 0, b1 = b0 + cents(e.db) - cents(e.cr), dv = val(e, b1) - val(e, b0); bal.set(k, b1); fz += dv; return dv; };
@@ -301,9 +301,11 @@ const ANALYSE = (() => {
     for (const e of an) apply(e);
     const r2 = x => Math.round(x) / 100, ym = d => Math.floor(d / 100);
     const pts = [], mois = [], comptes = () => { const m = new Map(); for (const [k, b] of bal) { if (!b) continue; const c = k.split('\u0001')[0], v = val({ c, cl: '', ty: '' }, b); if (v) m.set(c, (m.get(c) || 0) + v); } return m; };
-    const ouverture = an.length ? r2(fz) : null;
+    /* même assiette, ventilée par catégorie (dettes en négatif) : la somme des catégories redonne l'assiette de la date */
+    const cats = () => { const m = {}; for (const [k, b] of bal) { if (!b) continue; const c = k.split('\u0001')[0], v = val({ c, cl: '', ty: '' }, b); if (v) { const q = cc.get(c + '|' + (b > 0 ? 'D' : 'C')); m[q] = (m[q] || 0) + v; } } for (const q in m) m[q] = r2(m[q]); return m; };
+    const ouverture = an.length ? r2(fz) : null, catsOuv = cats();
     let cur = { m: ym(ds.dmin), od: 0, clo: 0 }, i = 0, snapOuv = comptes();
-    const finMois = () => { mois.push({ m: cur.m, fz: r2(fz), od: r2(cur.od), clo: r2(cur.clo), comptes: comptes() }); };
+    const finMois = () => { mois.push({ m: cur.m, fz: r2(fz), od: r2(cur.od), clo: r2(cur.clo), comptes: comptes(), cats: cats() }); };
     while (i < reste.length) {
       const d = reste[i].d;
       while (ym(d) > cur.m) { finMois(); cur = { m: cur.m % 100 === 12 ? cur.m + 89 : cur.m + 1, od: 0, clo: 0 }; }
@@ -312,7 +314,7 @@ const ANALYSE = (() => {
     }
     while (ym(cutoff) > cur.m) { finMois(); cur = { m: cur.m % 100 === 12 ? cur.m + 89 : cur.m + 1, od: 0, clo: 0 }; }
     finMois();
-    return { ouverture, snapOuv, pts, mois, fin: r2(fz), debut: ds.dmin, cutoff };
+    return { ouverture, snapOuv, catsOuv, pts, mois, fin: r2(fz), debut: ds.dmin, cutoff };
   }
   /* Position par rapport au seuil, jour par jour : premier franchissement, passages sous le seuil, nombre de jours au-dessus, point le plus bas. */
   function hawl(s, seuil) {

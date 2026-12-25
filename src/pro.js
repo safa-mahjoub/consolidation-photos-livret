@@ -196,7 +196,7 @@
     labelInfos(el);
   }
   /* mention courte de l'origine du prix, pour le rapport */
-  const pxNote = () => { const pi = pxInfo(); return pi.src === 'live' ? ' — ' + t('p.px.src', { date: fmtDate(pi.date) }) : pi.src === 'anterieur' ? ' — ' + t('p.px.srcprev', { date: fmtDate(pi.date) }) : pi.src === 'autredate' ? ' — ' + t('p.px.srcref', { date: fmtDate(pi.date) }) : pi.src === 'manuel' ? ' — ' + t('px.src.manuel') : ''; };
+  const pxNote = () => { const pi = pxInfo(); return pi.src === 'live' ? ' — ' + t('p.px.src', { date: fmtDate(pi.date) }) : pi.src === 'anterieur' ? ' — ' + t('p.px.srcprev', { date: fmtDate(pi.date) }) : pi.src === 'autredate' ? ' — ' + t('p.px.srcref', { date: fmtDate(pi.date) }) : pi.src === 'manuel' ? ' — ' + t('px.src.manuel') : pi.src === 'exemple' ? ' — ' + t('px.src.exemple') : ''; };
 
   /* ----- Méthode religieuse : un choix par sujet, lu dans le référentiel ----- */
   const refName = id => { const r = RULES.REFS[id]; return r.org === 'auteur' ? t(r.titre) : r.org + ', ' + r.titre + (r.date ? ' (' + r.date + ')' : ''); };
@@ -437,9 +437,9 @@
     const hw = hawlData(); if (!hw || !hw.s) return { msg: t('nis.y.balance') };
     const s = hw.s, h = hw.h, M = RULES.methode(S.meth), seuil = S.res.nisab, tag = ok => ({ cls: ok ? 'ok' : '', label: t(ok ? 'nis.y.above' : 'nis.y.below') });
     const rows = [];
-    if (s.ouverture != null) rows.push({ label: t('nis.y.open', { date: fmtDate(s.debut) }), v: s.ouverture });
-    for (const m of s.mois.slice(0, -1).slice(-23)) rows.push({ label: t('nis.y.month', { m: moisFmt(m.m) }), v: m.fz, m: m.m });
-    rows.push({ label: t('nis.y.end', { date: fmtDate(S.cutoff) }), v: S.res.fczCorrigee, fin: true });
+    if (s.ouverture != null) rows.push({ label: t('nis.y.open', { date: fmtDate(s.debut) }), v: s.ouverture, cats: s.catsOuv });
+    for (const m of s.mois.slice(0, -1).slice(-23)) rows.push({ label: t('nis.y.month', { m: moisFmt(m.m) }), v: m.fz, m: m.m, cats: m.cats });
+    rows.push({ label: t('nis.y.end', { date: fmtDate(S.cutoff) }), v: S.res.fczCorrigee, fin: true, cats: Object.fromEntries(ZAKAT.composition(S.rows, S.res).groupes.map(g => [g.id, g.total])) });
     for (const r of rows) { r.st = seuil > 0 ? tag(r.v > 0 && r.v >= seuil) : { cls: 'info', label: t('nis.st.na') }; r.flag = hw.v.some(x => x.m === r.m); }
     const out = { rows, hw, kpis: [], limits: [t('hw.lim.dates'), t('hw.lim.seuil'), t('hw.lim.valeurs')], vars: hw.v.map(x => ({ x, title: t('hw.v.t', { m: moisFmt(x.m), de: money(x.de), a: money(x.a), pct: (x.pct > 0 ? '+' : '–') + pct(Math.abs(x.pct), 1) }),
       warn: x.cloture ? t('hw.v.clo', { pct: pct(Math.min(1, Math.abs(x.partClo)), 0) }) : x.diverses ? t('hw.v.od', { pct: pct(Math.min(1, Math.abs(x.partOD)), 0) }) : '' })) };
@@ -483,13 +483,36 @@
     const mx = pts.reduce((a, p, i) => p.v > pts[a].v ? i : a, 0); if (mx !== li && Math.abs(X(mx) - X(li)) > 90) g += tx(Math.max(x0 + 40, Math.min(x1 - 40, X(mx))), Y(pts[mx].v) - 10, money0(pts[mx].v), 'middle', { fill: C.ink });
     return g + '</svg>';
   }
+  /* colonnes utiles du détail par catégorie : celles qui portent un montant à au moins une date */
+  const HW_CATS = ['LIQ', 'CRE', 'STK', 'TIT', 'TLT', 'DCT', 'INTERETS'];
+  const hawlCats = view => HW_CATS.filter(c => view.rows.some(x => x.cats && x.cats[c]));
+  const catVal = (x, c) => { const v = (x.cats && x.cats[c]) || 0; return !v ? '—' : v < 0 ? sgn(v) : money(v); };
+  /* Graphique du rapport : chaque catégorie s'ajoute à la précédente (les dettes se retranchent), la dernière barre est la fortune comparée au seuil. */
+  function compoChart(groupes, total, seuil) {
+    const C = { ink: '#183742', mut: '#556b74', grid: '#e2e6e3', nis: '#9a7416', plus: '#1a6aa6', moins: '#b4532f' };
+    const L = []; let cum = 0; for (const g of groupes) { const a = cum; cum = ZAKAT.r2(cum + g.total); L.push({ n: fzNom(g.id), a, b: cum, v: g.total }); }
+    L.push({ n: t('nis.bar.fz'), a: 0, b: total, v: total, fin: true });
+    const W = 720, x0 = 190, x1 = 606, T = 34, RH = 32, BH = 18, H = T + L.length * RH + 6, vals = L.flatMap(q => [q.a, q.b]).concat(seuil > 0 ? [seuil] : [], [0]);
+    const lo = Math.min(...vals), hi = Math.max(...vals), X = v => x0 + (x1 - x0) * (hi === lo ? 0 : (v - lo) / (hi - lo));
+    const tx = (x, y, s, a, b, sz) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" font-size="${sz || 12}" fill="${C.ink}"${b ? ' font-weight="600"' : ''}>${esc(s)}</text>`;
+    let g = `<svg class="hw-chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(t('sc.aria'))}" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" direction="ltr">`;
+    g += `<line x1="${X(0).toFixed(1)}" x2="${X(0).toFixed(1)}" y1="${T - 4}" y2="${H}" stroke="${C.mut}" stroke-width="1"/>`;
+    L.forEach((q, i) => { const y = T + i * RH, a = Math.min(X(q.a), X(q.b)), w = Math.max(1.5, Math.abs(X(q.b) - X(q.a)));
+      if (q.fin) g += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="${C.grid}" stroke-width="1"/>`;
+      g += tx(x0 - 10, y + 19, q.n, 'end', q.fin) + `<rect x="${a.toFixed(1)}" y="${y + 6}" width="${w.toFixed(1)}" height="${BH}" rx="2" fill="${q.fin ? C.ink : q.v < 0 ? C.moins : C.plus}"/>` + tx(W - 2, y + 19, q.v < 0 ? sgn(q.v) : money(q.v), 'end', q.fin); });
+    if (seuil > 0) { const xs = X(seuil), droite = xs > (x0 + x1) / 2; g += `<line x1="${xs.toFixed(1)}" x2="${xs.toFixed(1)}" y1="20" y2="${H}" stroke="${C.nis}" stroke-width="2" stroke-dasharray="6 4"/>` + tx(droite ? xs + 4 : xs - 4, 14, t('sc.nisab', { amount: money(seuil) }), droite ? 'end' : 'start', true); }
+    return g + '</svg>';
+  }
   function hawlHTML(view, lit) {
     const tg = x => `<span class="tag ${x.cls}">${esc(x.label)}</span>`, th = (k, c) => `<th${c ? ' class="amt"' : ''}>${esc(t(k))}</th>`;
     if (view.msg) return `<p class="small muted">${esc(view.msg)}</p>`;
     let h = `<p class="nis-v"><span>${esc(view.concl)}</span></p>` + (view.ecole ? `<p class="small">${esc(view.ecole)}</p>` : '');
     if (view.kpis.length) h += `<div class="scroll"><table class="calc lic nis-t"><tbody>${view.kpis.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="amt">${esc(v)}</td></tr>`).join('')}</tbody></table></div>`;
     const ch = hawlChart(view, lit); if (ch) h += `<figure class="hw-fig">${ch}<figcaption class="hint">${esc(t('hw.c.cap'))}</figcaption></figure>`;
-    h += `<div class="scroll"><table class="calc lic nis-y"><thead><tr>${th('nis.y.col.date')}${th('nis.y.col.fz', 1)}${th('nis.y.col.pos')}</tr></thead><tbody>` +
+    const cs = lit ? hawlCats(view) : [];
+    if (lit) h += `<h4>${esc(t('sc.m.h'))}</h4><p class="small">${esc(t('sc.m.p'))}</p><div class="scroll"><table class="wide sc-m"><tr>${th('nis.y.col.date')}${cs.map(c => `<th class="n">${esc(t('sc.c.' + c))}</th>`).join('')}<th class="n">${esc(t('sc.c.fz'))}</th>${th('nis.y.col.pos')}</tr>` +
+      view.rows.map(x => `<tr${x.fin ? ' class="tot"' : ''}><td>${esc(x.label)}</td>${cs.map(c => `<td class="n">${catVal(x, c)}</td>`).join('')}<td class="n"><b>${money(x.v)}</b></td><td>${tg(x.st)}</td></tr>`).join('') + `</table></div>`;
+    else h += `<div class="scroll"><table class="calc lic nis-y"><thead><tr>${th('nis.y.col.date')}${th('nis.y.col.fz', 1)}${th('nis.y.col.pos')}</tr></thead><tbody>` +
       view.rows.map(x => `<tr${x.fin ? ' class="end"' : ''}><td>${esc(x.label)}${x.flag ? ` <span class="tag warn">${esc(t('hw.flag'))}</span>` : ''}</td><td class="amt num">${money(x.v)}</td><td>${tg(x.st)}</td></tr>`).join('') + `</tbody></table></div>`;
     if (view.vars.length) h += `<h4>${esc(t('hw.v.h'))}</h4>` + view.vars.map(v => `<div class="hw-var"><p><b>${esc(v.title)}</b></p>${v.warn ? `<p class="error small">${esc(v.warn)}</p>` : ''}<div class="scroll"><table class="calc lic"><thead><tr>${th('rp.col.account')}${th('hw.v.avant', 1)}${th('hw.v.apres', 1)}${th('hw.v.delta', 1)}${th('hw.v.ctl')}</tr></thead><tbody>` +
       v.x.comptes.map(c => `<tr><td><span class="num">${esc(c.compte)}</span> <bdi>${esc(c.lib || '')}</bdi></td><td class="amt num">${money(c.avant)}</td><td class="amt num">${money(c.apres)}</td><td class="amt num">${sgn(c.delta)}</td><td class="small">${esc(t('ctl.' + c.ctl))}</td></tr>`).join('') + `</tbody></table></div></div>`).join('');

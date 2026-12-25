@@ -28,9 +28,9 @@
 .report tr.todo td:first-child{border-inline-start:3px solid var(--bad)}.report tr.reco td:first-child{border-inline-start:3px solid var(--warn)}.report a{color:inherit;overflow-wrap:anywhere}
 .rp-warn{background:var(--warn-bg);color:var(--warn);padding:8px 12px;border-radius:8px;font-size:.9rem}.rp-list{margin:0;padding-inline-start:1.2em;display:grid;gap:4px;font-size:.9rem}
 .rp-formula{font-family:var(--mono);font-size:.85rem;background:var(--info-bg);padding:8px 12px;border-radius:8px}.rp-foot{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line-strong);padding-top:12px}
-.rp-sec > *{min-width:0}.report .lic{min-width:0;width:100%}.report .lic td:last-child{white-space:normal}.report .hw-var td:first-child{white-space:normal}.report .hw-var th{white-space:normal}.report .hw-var td:last-child{min-width:130px;font-size:.8rem}.report .hw-var td,.report .hw-var th{padding-inline:5px}.report .hw-chart{display:block;width:100%;max-width:100%;height:auto}.report .hw-fig{display:grid;gap:4px}.report .hint,.report .small{font-size:.82rem;color:var(--muted)}.report .tag{display:inline-block;font-size:.7rem;font-weight:600;padding:1px 6px;border-radius:99px;background:var(--warn-bg);color:var(--warn)}
+.rp-sec > *{min-width:0}.report .lic{min-width:0;width:100%}.report .lic td:last-child{white-space:normal}.report .hw-var td:first-child{white-space:normal}.report .hw-var th{white-space:normal}.report .hw-var td:last-child{min-width:130px;font-size:.8rem}.report .hw-var td,.report .hw-var th{padding-inline:5px}.report .hw-chart{display:block;background:#fff;border-radius:8px;width:100%;max-width:100%;height:auto}.report .hw-fig{display:grid;gap:4px}.report .hint,.report .small{font-size:.82rem;color:var(--muted)}.report .tag{display:inline-block;font-size:.7rem;font-weight:600;padding:1px 6px;border-radius:99px;background:var(--warn-bg);color:var(--warn)}
 .report .tag.ok{background:var(--ok-bg);color:var(--ok)}.report .tag.info{background:var(--info-bg);color:var(--muted)}.report .error{background:var(--warn-bg);color:var(--warn);padding:6px 10px;border-radius:8px}.report .lim{margin:0;padding-inline-start:1.2em}.report .nis-v{font-weight:600}
-.report table.calc{font-size:.86rem}.report table.calc .amt{text-align:end}.report .num{font-family:var(--mono);font-variant-numeric:tabular-nums}`;
+.report table.sc-m{font-size:.74rem}.report table.sc-m td{overflow-wrap:normal}.report table.sc-m td,.report table.sc-m th{padding-inline:4px}.report table.calc{font-size:.86rem}.report table.calc .amt{text-align:end}.report .num{font-family:var(--mono);font-variant-numeric:tabular-nums}`;
   const RP_VARS = '--surface:#fff;--ink:#183742;--muted:#556b74;--line:#e2e6e3;--line-strong:#b9c5c8;--gold:#dcb253;--total:#bed6ed;--final:#dcb253;--final-ink:#183742;--warn:#6b4f00;--warn-bg:#f6e6ba;--ok:#17694a;--ok-bg:#e0f1e8;--bad:#8c2f1b;--bad-bg:#f8e1da;--info-bg:#e4eef8;--logo-bg:transparent;--logo-pad:0;--series:#1a6aa6;--nis-line:#9a7416';
   /* feuille hors écran qui sert à fabriquer le PDF : thème clair, largeur fixe, pas d'espacement de lettres (il casserait les ligatures arabes) */
   const PDF_W = 760, PDF_CSS = `.pdf-host{${RP_VARS};position:fixed;left:-12000px;top:0;width:${PDF_W}px;background:#fff;color:#183742;font:15px/1.5 var(--font)}.pdf-host .report{border:0;border-radius:0;padding:0;max-width:none}.pdf-host *{letter-spacing:0!important}.pdf-host .rp-scroll,.pdf-host .scroll{overflow:visible}`;
@@ -66,7 +66,8 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     /* 1 — synthèse dirigeant */
     const res = fia.controles.filter(c => c.st === 'block' || c.st === 'warn').map(c => t('fc.' + c.id + '.t') + ' — ' + fiaText(c));
     sec(t('rp.s.summary'), [
-      { kpis: [[t('r.due'), money(r.zakatDue), 1], [t('r.fz'), money(r.fczCorrigee)], [t('r.nisab'), np ? t('r.nogold') : money(r.nisab) + ' — ' + t(r.auDessus ? 'r.above' : 'r.below')], [t('rp.k.rate'), tauxLabel()],
+      { kpis: [[t('r.due'), money(r.zakatDue), 1], [t('r.fz'), money(r.fczCorrigee)], [t('sc.per'), j ? t('sc.per.v', { du: fmtDate(f.dmin), au: fmtDate(S.cutoff) }) : t('sc.per.b', { date: fmtDate(S.cutoff) })],
+        [t(silver ? 'sc.px.ag' : 'sc.px.or'), np ? t('r.nogold') : money(silver ? p.prixArgent : p.prixOr) + pxNote()], [t('r.nisab'), np ? t('r.nogold') : money(r.nisab) + ' — ' + t(r.auDessus ? 'r.above' : 'r.below')], [t('rp.k.rate'), tauxLabel()],
         [t('rp.k.date'), fmtDate(S.cutoff) + (h ? ' · ' + h : '')], [t('rp.k.status'), t('fs.' + fia.statut)], [t('rp.k.open'), numf(nR + nO + todo)]] },
       { p: $('res-sub').textContent },
       syn && syn.ouverts ? { p: t('rp.range', { min: money(syn.zMin), max: money(syn.zMax), n: syn.ouverts }) } : null,
@@ -120,13 +121,32 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
 
     /* 4 — seuil et année lunaire */
     const nd = nisabData(), hv = hawlView();
-    const pxr = pxRows();
+    const pxr = pxRows(), CP = ZAKAT.composition(S.rows, r), nega = v => v < 0 ? sgn(v) : money(v);
+    /* période : ce que couvre le fichier, puis ce qui est suivi jusqu'à la date du calcul */
+    const per = j ? [[t('sc.per.file'), t('sc.per.v', { du: fmtDate(f.dmin), au: fmtDate(f.dmax) })], [t('sc.per.suivi'), t('sc.per.v', { du: fmtDate(f.dmin), au: fmtDate(S.cutoff) }) + ' — ' + t('sc.per.j', { n: ANALYSE.jours(f.dmin, S.cutoff) + 1 })]] : [[t('sc.per.file'), t('sc.per.b', { date: fmtDate(S.cutoff) })]];
+    per.push([t('rp.k.date'), fmtDate(S.cutoff) + (h ? ' · ' + h : '')]); if (p.moisActivite) per.push([t('p.months'), numf(p.moisActivite)]);
+    /* comptes de la fortune comparée au seuil : les plus gros de chaque catégorie, le reste regroupé sur une ligne (tous sont en annexe) */
+    const MAXC = 10, cr = [], cc = [];
+    for (const g of CP.groupes) {
+      cr.push([fzNom(g.id), '', nega(g.total)]); cc.push('tot');
+      const ls = g.lignes.slice().sort((a, b) => Math.abs(b.montant) - Math.abs(a.montant)), vus = ls.length > MAXC + 1 ? ls.slice(0, MAXC) : ls, reste = ls.slice(vus.length);
+      for (const l of vus) { const e = fzEtat(l.row); cr.push([l.row.compte, (l.row.lib || '—') + (e ? ' — ' + e : ''), nega(l.montant)]); cc.push(''); }
+      if (reste.length) { cr.push(['', t('sc.rest', { n: reste.length }), nega(ZAKAT.r2(reste.reduce((s, l) => s + l.montant, 0)))]); cc.push(''); }
+      for (const a of g.ajouts) { cr.push(['', fzAjout(a), sgn(a.montant)]); cc.push(''); }
+    }
+    cr.push([t('l.fzc'), '', money(CP.total)]); cc.push('fin');
     sec(t('rp.s.nisab'), [
-      { h4: t('px.h') }, pxr.length ? { kv: pxr } : { p: t('nis.noprice') }, { p: t('px.note'), cls: 'small' },
-      nd.msg ? null : { p: nd.tag.label + '. ' + nd.text + (nd.near ? ' ' + nd.near : '') },
+      { h4: t('sc.per.h') }, { kv: per }, j ? null : { p: t('nis.y.balance'), cls: 'small' },
+      { h4: t(silver ? 'sc.px.ag' : 'sc.px.or') }, pxr.length ? { kv: pxr } : { p: t('nis.noprice') }, { p: t('px.note'), cls: 'small' },
+      { h4: t('sc.h') }, nd.msg ? null : { p: nd.tag.label + '. ' + nd.text + (nd.near ? ' ' + nd.near : '') },
+      CP.groupes.length ? { html: `<figure class="hw-fig">${compoChart(CP.groupes, CP.total, r.nisab)}<figcaption class="hint">${esc(t('sc.cap'))}</figcaption></figure>`, text: [] } : null,
+      nd.msg ? null : { kv: nd.kpis.map(([k, d, v]) => [k, v + (d ? ' — ' + d : '')]) },
+      { h4: t('sc.d.h') }, CP.groupes.length ? { head: [T(t('rp.col.account')), T(t('rp.col.label')), N(t('sc.d.amt'))], rows: cr, rowCls: cc } : { p: t('fz.none') },
+      { p: t('sc.d.p', { n: CP.hors.length }), cls: 'small' },
+      nd.msg ? null : { h4: t('nis.m.h') },
       nd.msg ? null : { head: [T(t('nis.m.col.metal')), N(t('nis.m.col.w')), N(t('nis.m.col.px')), N(t('nis.m.col.seuil')), T(t('nis.m.col.st'))], rows: nd.metals.map(m => [m.name + (m.used ? ' — ' + t('nis.m.used') : ''), m.w, m.px, m.seuil, m.st.label]) },
       nd.msg ? null : { p: [nd.diff, nd.parity, t('nis.m.note')].filter(Boolean).join(' '), cls: 'small' },
-      { h4: t('nis.y.h') }, { html: hawlHTML(hv, true), text: hawlText(hv) }
+      j ? { h4: t('nis.y.h') } : null, j ? { html: hawlHTML(hv, true), text: hawlText(hv) } : null
     ], true);
 
     /* 5 — répartition entre associés */
@@ -172,7 +192,8 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     if (v.msg) return [v.msg];
     const L = [v.concl]; if (v.ecole) L.push(v.ecole);
     v.kpis.forEach(([k, x]) => L.push(k + ' : ' + x));
-    v.rows.forEach(x => L.push('- ' + x.label + ' : ' + money0(x.v) + ' — ' + x.st.label + (x.flag ? ' (' + t('hw.flag') + ')' : '')));
+    const cs = hawlCats(v);
+    v.rows.forEach(x => L.push('- ' + x.label + ' : ' + money0(x.v) + ' — ' + x.st.label + (x.flag ? ' (' + t('hw.flag') + ')' : '') + ' [' + cs.map(c => t('sc.c.' + c) + ' ' + catVal(x, c)).join(' ; ') + ']'));
     v.vars.forEach(x => { L.push(x.title); if (x.warn) L.push(x.warn); x.x.comptes.forEach(c => L.push('  · ' + c.compte + ' ' + c.lib + ' : ' + sgn(c.delta) + ' — ' + t('ctl.' + c.ctl))); });
     L.push(t('hw.lim.h') + ' :'); v.limits.forEach(x => L.push('- ' + x));
     return L;

@@ -523,18 +523,20 @@
     labelInfos($('calc'));
   }
   /* ----- Composition de la fortune zakatable : ouverte depuis le montant ----- */
+  /* composition de la fortune : libellé d'une correction, et état d'un compte (arbitrage encore attendu, sinon décision prise). Sert au panneau et au rapport. */
+  const FZ_AJ = { valeurTIT: 'rc.tit', creancesPerdues: 'rc.depcre', stockCorr: 'rc.stockreel', complementStocks: 'rc.stock', stocksInvendus: 'rc.invendus', valeurTLT: 'fz.tlt', partCT: 'rc.ct', interetsCourus: 'fz.intcourus', interetsAutres: 'rc.intpaid', interetsRecus: 'rc.intrec' };
+  const fzAjout = a => a.id === 'ratioTLT' ? t('fz.ratio', { pct: pctf(S.res.p.ratioTitresLT * 100, 1) }) : t(FZ_AJ[a.id]);
+  const fzEtat = x => { const e = x.via ? S.ap.etats.get(x.via) : null; return e && (e.st === 'todo' || e.st === 'reco') ? t('ds.' + e.st) : x.partie || x.modifie || (e && e.src === 'user') ? rowOrigin(x) : ''; };
+  const fzNom = id => id === 'INTERETS' ? t('fz.int') : t('cat.' + id);
   function renderFz() {
     const r = S.res, C = ZAKAT.composition(S.rows, r), neg = v => v < 0 ? sgn(v) : money(v);
     const lien = x => { const d = S.dos.find(q => q.id === x.via || q.key === x.key.split('#')[0]); return d ? 'dos:' + d.id : 'acc:' + x.compte; };
     const cpt = (x, v, why) => `<tr><td><button type="button" class="link" data-go="${esc(lien(x))}"><b class="num">${esc(x.compte)}</b> <bdi>${esc(x.lib || '—')}</bdi></button>${why ? `<span class="src">${esc(why)}</span>` : ''}</td><td class="amt num">${v}</td></tr>`;
-    const AJ = { valeurTIT: 'rc.tit', creancesPerdues: 'rc.depcre', stockCorr: 'rc.stockreel', complementStocks: 'rc.stock', stocksInvendus: 'rc.invendus', valeurTLT: 'fz.tlt', partCT: 'rc.ct', interetsCourus: 'fz.intcourus', interetsAutres: 'rc.intpaid', interetsRecus: 'rc.intrec' };
-    const aj = a => `<tr class="aj"><td>${esc(a.id === 'ratioTLT' ? t('fz.ratio', { pct: pctf(r.p.ratioTitresLT * 100, 1) }) : t(AJ[a.id]))}<span class="src">${esc(t(a.id === 'interetsCourus' || a.id === 'ratioTLT' ? 'fz.rule' : 'l.src.entered'))}</span></td><td class="amt num">${sgn(a.montant)}</td></tr>`;
-    /* sous un compte retenu : l'arbitrage encore attendu, sinon la décision prise s'il y en a une */
-    const why = x => { const e = x.via ? S.ap.etats.get(x.via) : null; return e && (e.st === 'todo' || e.st === 'reco') ? t('ds.' + e.st) : x.partie || x.modifie || (e && e.src === 'user') ? rowOrigin(x) : ''; };
-    const par = (a, b) => Math.abs(b.montant) - Math.abs(a.montant);
+    const aj = a => `<tr class="aj"><td>${esc(fzAjout(a))}<span class="src">${esc(t(a.id === 'interetsCourus' || a.id === 'ratioTLT' ? 'fz.rule' : 'l.src.entered'))}</span></td><td class="amt num">${sgn(a.montant)}</td></tr>`;
+    const why = fzEtat, par = (a, b) => Math.abs(b.montant) - Math.abs(a.montant);
     $('fz-date').textContent = t('r.at', { date: fmtDate(S.cutoff) }) + ' · ' + (S.sample ? t('r.sample') : $('p-company').value.trim() || S.name || '');
     $('fz-total').textContent = money(r.fczCorrigee);
-    $('fz-body').innerHTML = C.groupes.map(g => `<section><h3><span>${esc(g.id === 'INTERETS' ? t('fz.int') : t('cat.' + g.id))}</span><span class="num">${neg(g.total)}</span></h3><table class="calc fz">${g.lignes.sort(par).map(l => cpt(l.row, neg(l.montant), why(l.row))).join('')}${g.ajouts.map(aj).join('')}</table></section>`).join('') +
+    $('fz-body').innerHTML = C.groupes.map(g => `<section><h3><span>${esc(fzNom(g.id))}</span><span class="num">${neg(g.total)}</span></h3><table class="calc fz">${g.lignes.sort(par).map(l => cpt(l.row, neg(l.montant), why(l.row))).join('')}${g.ajouts.map(aj).join('')}</table></section>`).join('') +
       (C.groupes.length ? `<table class="calc fz"><tr class="tot"><td>${esc(t('l.fzc'))}</td><td class="amt num">${money(C.total)}</td></tr></table>` : `<p class="small">${esc(t('fz.none'))}</p>`) +
       (C.hors.length ? `<details class="sub"><summary><span>${esc(t('fz.out', { n: C.hors.length }))}</span></summary><p class="small muted">${esc(t('fz.out.p'))}</p>${ZAKAT.ORDER.map(c => { const L = C.hors.filter(x => x.cat === c); return !L.length ? '' : `<h4>${esc(t('cat.' + c))}</h4><table class="calc fz">${L.sort(par).map(x => cpt(x, neg(x.montant), ZAKAT.CATS[c].zak ? t('fz.nodebt') : rowOrigin(x))).join('')}</table>`; }).join('')}</details>` : '');
   }
