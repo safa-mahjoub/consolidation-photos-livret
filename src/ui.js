@@ -810,6 +810,7 @@
 
 /*{{PRO}}*/
 /*{{REPORT}}*/
+/*{{CLIENT}}*/
 /*{{LIVRE}}*/
 /*{{DOSSIERS}}*/
   /* ----- Détail par compte ----- */
@@ -897,9 +898,10 @@
     const sync = (key, ids) => ids.forEach(id => { const el = $(id); el.value = S[key]; el.addEventListener('input', e => { S[key] = e.target.value; store.set(key, S[key]); ids.forEach(o => { if (o !== id) $(o).value = S[key]; }); renderCompany(); if (S.tab === 'rapport') renderReport(); }); });
     sync('company', ['p-company', 'rp-company']); sync('by', ['rp-by']); renderCompany();
     const flash = id => { $(id).hidden = false; setTimeout(() => { $(id).hidden = true; }, 2500); };
-    $('btn-rp-copy').addEventListener('click', () => copyText(reportText(reportModel()), 'rp-copied', 'rp-fallback'));
+    $('btn-rp-copy').addEventListener('click', () => copyText(rpClient() ? clientText(clientModel()) : reportText(reportModel()), 'rp-copied', 'rp-fallback'));
     /* enregistrement du rapport : seulement là où la page a reçu la capacité « downloads » */
     let dl = null;
+    document.querySelectorAll('input[name=rp-mode]').forEach(i => { i.checked = (i.value === 'client') === rpClient(); i.addEventListener('change', () => { S.rpMode = i.value; store.set('rpmode', i.value); renderReport(); }); });
     const showSave = on => { $('btn-rp-save').hidden = !on; $('btn-rp-pdf').hidden = !on; $('btn-rp-xlsx').hidden = !on; $('rp-save-hint').hidden = !on; };
     try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dl = d; PJ.dl = d; if (d) { showSave(true); renderProjects(); } }, () => {}); } catch (e) {}
     const saveFail = e => { const err = $('rp-error'), code = e && e.code; if (code === 'declined') return; err.textContent = t(code === 'rate_limited' ? 'rp.wait' : 'rp.nosave'); err.hidden = false; if (code !== 'rate_limited' && code !== 'bad_request') showSave(false); };
@@ -907,7 +909,7 @@
       const b = $('btn-rp-pdf'), err = $('rp-error'); if (!dl || b.disabled) return;
       err.hidden = true; b.disabled = true; b.textContent = t('rp.pdf.busy');
       let data = null;
-      try { data = await reportPdf(); } catch (e) { err.textContent = t('rp.pdf.fail'); err.hidden = false; }
+      try { data = await (rpClient() ? clientPdf() : reportPdf()); } catch (e) { err.textContent = t('rp.pdf.fail'); err.hidden = false; }
       b.disabled = false; b.textContent = t('rp.pdf');
       if (data) dl.save({ filename: reportFilename('pdf'), data }).then(() => flash('rp-saved'), saveFail);
     });
@@ -919,7 +921,7 @@
     $('btn-rp-save').addEventListener('click', () => {
       if (!dl) return;
       const err = $('rp-error'); err.hidden = true;
-      dl.save({ filename: reportFilename(), data: reportFile() }).then(() => flash('rp-saved'), saveFail);
+      dl.save({ filename: reportFilename(), data: rpClient() ? clientFile() : reportFile() }).then(() => flash('rp-saved'), saveFail);
     });
     $('p-date').addEventListener('change', e => {
       const d = FEC.date(e.target.value), j = S.kind === 'journal';
@@ -1029,7 +1031,7 @@
   $('btn-copymap').addEventListener('click', () => copyText(mappingText(), 'copied-map', 'map-fallback'));
 
   /* ----- Démarrage ----- */
-  { const st = document.createElement('style'); st.textContent = RP_CSS + PDF_CSS; document.head.appendChild(st); }
+  { const st = document.createElement('style'); st.textContent = RP_CSS + PDF_CSS + CL_CSS + CLP_CSS; document.head.appendChild(st); }
   setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindDossiers(); applyStatic(); renderGuide(); renderMethod();
   let restored = false;
   PJ.id = store.get('active') || newId();
@@ -1051,5 +1053,5 @@
   })();
   try { if (window.matchMedia('(max-width: 980px)').matches) $('calc-box').open = false; } catch (e) {}
   goTab(TABS.includes(location.hash.replace('#', '')) ? location.hash.replace('#', '') : 'guide', true);
-  window.__zakat = S; window.__zakatTest = { reportModel, reportHTML, reportText, reportFile, reportPdf, reportXlsx, reportFilename, checks, hawlView, pxInfo, decide, undecide, refresh };
+  window.__zakat = S; window.__zakatTest = { clientModel, clientText, clientFile, clientPages, reportModel, reportHTML, reportText, reportFile, reportPdf, reportXlsx, reportFilename, checks, hawlView, pxInfo, decide, undecide, refresh };
 })();

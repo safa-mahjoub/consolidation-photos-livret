@@ -368,3 +368,5 @@ dialog.lvd { width: min(920px, calc(100vw - 16px)); height: calc(100dvh - 24px);
 .pn-vue .fia-badge { white-space: nowrap; } .pn-vue td:first-child { min-width: 180px; } .pn-vue button.link { text-align: start; }
 @media (max-width: 560px) { .pn-c { grid-template-columns: auto minmax(0, 1fr); } .pn-c .tag { grid-column: 2; justify-self: start; } .pn-list li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 @media (max-width: 520px) { .tabs { gap: 3px; } .tabs a { padding: 8px 2px; font-size: .68rem; } }
+.rp-mode { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; } .rp-mode legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.rp-mode label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; cursor: pointer; } .rp-mode label:has(:checked) { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); } .rp-mode label > span { display: grid; }

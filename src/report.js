@@ -300,8 +300,9 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
       return doc.output('arraybuffer');
     } finally { host.remove(); }
   }
-  const reportFilename = ext => { const slug = (S.company.trim() || 'entreprise').replace(/[\\/:*?"<>|.\s]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'entreprise'; return `rapport-zakat-${slug}-${iso(S.cutoff)}.${ext || 'html'}`; };
-  function renderReport() { if (S.ds && S.res && S.fia) $('report').innerHTML = reportHTML(reportModel()); }
+  const rpClient = () => (S.rpMode || store.get('rpmode')) !== 'detail';
+  const reportFilename = ext => { const slug = (S.company.trim() || 'entreprise').replace(/[\\/:*?"<>|.\s]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'entreprise'; return `rapport-zakat-${rpClient() || ext === 'xlsx' ? '' : 'detaille-'}${slug}-${iso(S.cutoff)}.${ext || 'html'}`; };
+  function renderReport() { if (S.ds && S.res && S.fia) { const el = $('report'), c = rpClient(); el.className = c ? 'cl' : 'report'; el.innerHTML = c ? clientHTML(clientModel()) : reportHTML(reportModel()); } }
   function renderCompany() { const c = $('res-company'); c.textContent = S.company.trim(); c.hidden = !S.company.trim(); }
 
   /* Export Excel du détail des calculs : mêmes chiffres que le rapport, en vrais nombres. */

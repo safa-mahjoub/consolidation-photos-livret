@@ -19,10 +19,14 @@ Un cas de non-régression s’appuie sur un dossier client confidentiel, absent 
 
 | Dossier | Rôle |
 |---|---|
-| `src/` | Lecture des fichiers (`fec.js`), calcul (`zakat.js`), règles de la méthode (`rules.js`), analyse des comptes (`analyse.js`), arbitrages (`arbitrage.js`), interface (`ui.js`, `pro.js`, `body.html`, `style.css`), lecteur du livre (`livre.js`), rapport (`report.js`), Excel (`xlsx.js`) |
+| `src/` | Lecture des fichiers (`fec.js`), calcul (`zakat.js`), règles de la méthode (`rules.js`), analyse des comptes (`analyse.js`), arbitrages (`arbitrage.js`), interface (`ui.js`, `pro.js`, `body.html`, `style.css`), lecteur du livre (`livre.js`), rapport détaillé (`report.js`), rapport client (`client.js`), Excel (`xlsx.js`), lecture de Pennylane (`pennylane.js`, `dossiers.js`) |
 | `i18n/` | Textes en français, anglais et arabe |
 | `build/` | Assemblage de la page, logo, comptabilité d’exemple fictive, cours de référence de l’or et de l’argent |
 | `test/` | Tests automatiques |
+
+## Pennylane
+
+L’onglet Dossiers lit les écritures, la balance et les associés des dossiers cochés, par le connecteur Pennylane du compte claude.ai de la personne qui utilise la page. Il ne fait que lire, et seulement après un clic.
 
 ## Le livre
 
