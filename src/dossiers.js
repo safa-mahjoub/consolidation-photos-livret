@@ -78,7 +78,7 @@
     if (ds.bad) throw pnErr('incomplet');
     ds.dmax = ch.cutoff;                                    /* la période lue va jusqu'à la date demandée, même sans écriture ce jour-là */
     const ctl = PENNYLANE.rapprocher(L.items, bal, ch.fy.start), nom = String(co.name || c.nom), cree = PENNYLANE.d8(co.creation_date);
-    return { ds, as, nom, siren: String(co.siret || c.siren || '').replace(/\s/g, ''), forme: String(co.legal_form || c.forme || ''), cutoff: ch.cutoff,
+    return { ds, as, nom, siren: String(co.siret || c.siren || '').replace(/\s/g, ''), forme: String(co.legal_form || c.forme || ''), activite: String(co.activity || '').trim().slice(0, 160), cutoff: ch.cutoff,
       premier: !an && !!cree && cree >= PENNYLANE.jour(deb.start, -31), pays: String(co.country || 'FR'),
       pl: { v: 1, id: c.id, at: nowIso(), du: deb.start, au: ch.cutoff, fin: ch.fy.finish, clos: ch.fy.closed, chaine: deb !== ch.fy, an, n: ds.lines, ctl: ctl.st, nDiff: ctl.n || 0, diffs: ctl.diffs, cash: !!co.accounting_method && co.accounting_method !== 'accrual',
         as: { st: as.st, n: as.list.length, pm: as.pm || 0, somme: as.somme || 0, autre: as.autre || 0, change: !!as.change, demembre: !!as.demembre, garde: false }, sig: '' } };
@@ -95,6 +95,9 @@
     if (!ex) { setCompany(D.nom); S.id = D.siren.slice(0, 14); if (/individuel/i.test(D.forme)) S.forme = 'ind'; }
     S.associes = f.list; S.pl = D.pl; S.pl.as.garde = f.garde; S.pl.sig = PENNYLANE.signature(f.garde ? D.as.list : S.associes);
     if (D.premier && !S.firstYear) { S.firstYear = true; }
+    /* activité lue dans Pennylane ; celle que l'utilisateur a saisie ou choisie est gardée */
+    if (D.activite && S.metier.src !== 'user') setMetier({ lib: D.activite, type: ZAKAT.typeActivite(D.activite), src: 'pennylane' });
+    S.pl.act = D.activite;
     S.rapproche = D.pl.ctl === 'ok';
     log('import', [ex ? 'pn.log.maj' : 'pn.log'], '', numf(D.pl.n), { just: t('pn.ctl.' + D.pl.ctl, { n: D.pl.nDiff }) });
     refresh(true); setInputs(); renderAssoc();
@@ -138,6 +141,7 @@
     const p = S.pl; if (!p) return [];
     const a = p.as || {}, N = [[p.ctl === 'ok' ? 'ok' : 'warn', t('pn.ctl.' + (['ok', 'ecart'].includes(p.ctl) ? p.ctl : 'indispo'), { n: numf(p.nDiff || 0) })]];
     for (const d of (p.ctl === 'ecart' && Array.isArray(p.diffs) ? p.diffs : []).slice(0, 5)) N.push(['warn', t('pn.diff', { acc: String(d[0]), a: money(+d[1] || 0), b: money(+d[2] || 0) })]);
+    if ('act' in p) N.push(p.act ? ['ok', t('pn.act', { x: p.act })] : ['warn', t('pn.act.vide')]);
     if (p.chaine) N.push(['info', t('pn.chaine', { date: fmtDate(p.du) })]);
     if (!p.an) N.push([S.firstYear ? 'info' : 'warn', t(S.firstYear ? 'pn.premier' : 'pn.noan')]);
     if (!p.clos) N.push(['warn', t('pn.ouvert')]);
@@ -204,7 +208,7 @@
     const L = PJ.list.slice().sort((a, b) => (a.company || a.file || '').localeCompare(b.company || b.file || '', 'fr', { sensitivity: 'base', numeric: true }) || a.cutoff - b.cutoff), th = (k, c) => `<th${c ? ' class="num"' : ''}>${esc(t(k))}</th>`;
     const m = (x, cur) => { if (x == null || !Number.isFinite(+x)) return '—'; let s; try { s = new Intl.NumberFormat(LOC[S.lang], { style: 'currency', currency: cur || S.cur, currencyDisplay: 'narrowSymbol' }).format(+x); } catch (e) { s = nf.format(+x); } return `<bdi>${esc(s)}</bdi>`; };
     el.innerHTML = `<h2>${esc(t('pn.vue.h'))}</h2>` + (L.length ? `<p class="small muted">${esc(t('pn.vue.p'))}</p><div class="scroll"><table class="calc lic pn-vue"><thead><tr>${th('pn.v.client')}${th('pn.v.date')}${th('pn.v.fz', 1)}${th('pn.v.nis', 1)}${th('pn.v.z', 1)}${th('pn.v.st')}${th('pn.v.n', 1)}</tr></thead><tbody>` +
-      L.map(p => { const r = p.sum, st = r && ['vert', 'orange', 'rouge'].includes(r.st) ? r.st : ''; return `<tr><td><button type="button" class="link" data-pj="${esc(p.id)}"${PN.run ? ' disabled' : ''}><bdi>${esc(p.company || p.file || t('pj.noname'))}</bdi></button>${p.state && p.state.pl ? ' <span class="tag info">Pennylane</span>' : ''}</td><td class="num">${fmtDate(p.cutoff)}</td>` +
+      L.map(p => { const r = p.sum, st = r && ['vert', 'orange', 'rouge'].includes(r.st) ? r.st : ''; return `<tr><td><button type="button" class="link" data-pj="${esc(p.id)}"${PN.run ? ' disabled' : ''}><bdi>${esc(p.company || p.file || t('pj.noname'))}</bdi></button>${p.state && p.state.pl ? ' <span class="tag info">Pennylane</span>' : ''}${p.state && p.state.metier && p.state.metier.lib ? `<br><span class="small muted"><bdi>${esc(p.state.metier.lib)}</bdi></span>` : ''}</td><td class="num">${fmtDate(p.cutoff)}</td>` +
         `<td class="num">${r ? m(r.fz, r.cur) : '—'}</td><td class="num">${r ? m(r.nis, r.cur) : '—'}</td><td class="num"><b>${r ? m(r.z, r.cur) : '—'}</b></td><td>${st ? `<span class="fia-badge ${st}">${esc(t('fs.' + st))}</span>` : esc(t('pn.v.ouvrir'))}${r && !r.as ? `<br><span class="small">${esc(t('pn.v.assoc'))}</span>` : ''}</td><td class="num">${r ? numf(+r.n || 0) : '—'}</td></tr>`; }).join('') + '</tbody></table></div>' : `<p class="small muted">${esc(t('pn.vue.vide'))}</p>`);
   }
   function bindDossiers() {

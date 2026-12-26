@@ -22,7 +22,7 @@
   try { S.needs = JSON.parse(store.get('needs') || '{}') || {}; } catch (e) { S.needs = {}; }
   /* version cabinet : méthode par sujet, seuils de matérialité, décisions par dossier, journal des décisions, contrôles confirmés, origine du prix */
   const proReset = () => Object.assign(S, { pl: null, meth: {}, mat: Object.assign({}, RULES.MATERIALITE), dec: {}, hist: [], rapproche: false, anomVues: false, pxm: {}, pxRefOk: false, paye: 0, loan: null, loanErr: false,
-    tauxPerso: false, tauxJust: '', dosOpen: new Set(), dosAuto: false, dos: [], anom: [], anomAll: [], stk: {}, rows: [], hw: null, dosKey: null });
+    tauxPerso: false, tauxJust: '', dosOpen: new Set(), dosAuto: false, dos: [], anom: [], anomAll: [], stk: {}, metier: { lib: '', type: '', src: '' }, valo: null, rows: [], hw: null, dosKey: null });
   proReset();
 
   /* ----- Langue et formats ----- */
@@ -80,6 +80,8 @@
   function buildFields() {
     $('params').innerHTML =
       F('p-company', 'p.company', { html: '<input type="text" id="p-company" autocomplete="organization" maxlength="120">', hint: 'p.company.hint' }) +
+      F('p-metier', 'p.metier', { html: '<input type="text" id="p-metier" autocomplete="off" maxlength="160">', dyn: 'h-metier' }) +
+      F('p-mtype', 'p.mtype', { m: 'stocks', html: '<select id="p-mtype"></select>', dyn: 'h-mtype' }) +
       F('p-date', '', { lid: 'l-date', m: 'taux', html: '<input type="date" id="p-date">', dyn: 'p-hijri' }) +
       F('p-taux', 'p.rate', { m: 'taux', html: '<select id="p-taux"></select>', hint: 'p.rate.hint' }) +
       F('p-tauxp', 'p.ratep', { hint: 'p.ratep.hint' }) + F('p-tauxj', 'p.ratej', { html: '<input type="text" id="p-tauxj" maxlength="300">', hint: 'p.ratej.hint' }) +
@@ -314,7 +316,7 @@
       : Object.assign({ journals: new Map(), entries: pk.R.map(g => Object.assign(base(g), { j: '', l: '' })) }, pk.m); };
   const stateObj = () => ({ v: 2, ts: Date.now(), company: S.company, cur: S.cur, name: S.name, id: S.id, chart: S.chart, custom: S.custom ? [...S.custom.values()] : null, overrides: S.overrides, arb: S.arb, cutoff: S.cutoff, cloture: S.cloture, tauxAuto: S.tauxAuto,
     gold: S.gold, silver: S.silver, p: S.p, forme: S.forme, associes: S.associes, rc: S.rc, firstYear: S.firstYear, chartSeen: S.chartSeen, tab: S.tab,
-    meth: S.meth, mat: S.mat, dec: S.dec, hist: S.hist, rapproche: S.rapproche, anomVues: S.anomVues, pxm: S.pxm, pxRefOk: S.pxRefOk, paye: S.paye, loan: S.loan, tauxPerso: S.tauxPerso, tauxJust: S.tauxJust, stk: S.stk, pl: S.pl, rules: RULES.VERSION });
+    meth: S.meth, mat: S.mat, dec: S.dec, hist: S.hist, rapproche: S.rapproche, anomVues: S.anomVues, pxm: S.pxm, pxRefOk: S.pxRefOk, paye: S.paye, loan: S.loan, tauxPerso: S.tauxPerso, tauxJust: S.tauxJust, stk: S.stk, metier: S.metier, pl: S.pl, rules: RULES.VERSION });
   const readSession = () => {                 /* ancien emplacement : un seul fichier */
     try { const b = sess.get('data'); if (!b) return null; let state = null; try { state = JSON.parse(sess.get('state')); } catch (e) {} return { state, data: JSON.parse(b) }; } catch (e) { return null; }
   };
@@ -337,7 +339,7 @@
       if (st.rc) S.rc = st.rc; S.firstYear = !!st.firstYear; S.chartSeen = !!st.chartSeen; S.showInfos = null; S.fpzWho = 0; S.cls = null; S.restoredTab = st.tab;
       /* dossiers enregistrés avant la version cabinet : ces champs manquent, ils prennent leur valeur de départ */
       proReset(); Object.assign(S, { meth: st.meth || {}, mat: Object.assign({}, RULES.MATERIALITE, st.mat || {}), dec: st.dec || {}, hist: Array.isArray(st.hist) ? st.hist : [], rapproche: !!st.rapproche, anomVues: !!st.anomVues,
-        pxm: st.pxm || {}, pxRefOk: !!st.pxRefOk, paye: st.paye || 0, loan: st.loan || null, tauxPerso: !!st.tauxPerso, tauxJust: st.tauxJust || '', stk: st.stk || {}, pl: st.pl && typeof st.pl === 'object' ? st.pl : null });
+        pxm: st.pxm || {}, pxRefOk: !!st.pxRefOk, paye: st.paye || 0, loan: st.loan || null, tauxPerso: !!st.tauxPerso, tauxJust: st.tauxJust || '', stk: st.stk || {}, metier: litMetier(st.metier), pl: st.pl && typeof st.pl === 'object' ? st.pl : null });
       refresh(true); setInputs(); renderAssoc(); renderCols(); renderMeth(); loadPx(true);
       if (S.custom) { $('btn-mapclear').hidden = false; const ms = $('map-status'); ms.hidden = false; ms.textContent = t('s1.map.ok', { n: S.custom.size }); }
       return true;
@@ -376,6 +378,7 @@
     S.associes = sample ? [{ nom: '', pct: 40, fpz: 3000, concerne: true }, { nom: '', pct: 60, fpz: 6000, concerne: true }] : [{ nom: '', pct: 100, fpz: 0, concerne: true }];
     S.forme = sample ? 'ind' : 'cap'; S.fpzWho = 0;
     refresh(true);
+    if (!sample && !empty && !S.restoring && deduit() === 'revente') S.metier = { lib: '', type: 'revente', src: 'comptes' };      /* à confirmer par l'utilisateur */
     S.p.interetsRecus = S.det.interetsRecus;
     /* le fichier importé devient un projet enregistré dans le navigateur ; l'exemple et l'état vide ne sont pas enregistrés */
     if (sample || empty) S.packed = null; else { S.packed = packData(ds); S.kept = null; }
@@ -446,7 +449,8 @@
     $('p-tauxp').value = S.tauxPerso ? new Intl.NumberFormat(S.lang === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: 4 }).format(S.p.taux * 100) : ''; $('p-tauxj').value = S.tauxJust; $('p-paye').value = fmtIn(S.paye);
     $('p-mois').value = S.p.moisActivite ? String(S.p.moisActivite) : '';
     $('p-or').value = fmtIn(S.p.prixOr); $('p-ag').value = fmtIn(S.p.prixArgent); $('p-base').value = S.p.baseNisab; $('p-cur').value = S.cur;
-    $('p-forme').value = S.forme; $('p-chart').value = S.chart;
+    $('p-forme').value = S.forme; $('p-chart').value = S.chart; if (document.activeElement !== $('p-metier')) $('p-metier').value = S.metier.lib;
+    $('p-mtype').innerHTML = ['', ...ZAKAT.TYPES].map(k => `<option value="${k}">${esc(t('mt.' + (k || 'vide')))}</option>`).join(''); $('p-mtype').value = S.metier.type;
     $('p-stock').value = fmtIn(S.p.complementStocks); $('p-ct').value = fmtIn(S.p.partCT); $('p-perdues').value = fmtIn(S.p.creancesPerdues); $('p-invendus').value = fmtIn(S.p.stocksInvendus);
     $('p-intpay').value = fmtIn(S.p.interetsAutres); $('p-intrec').value = fmtIn(S.p.interetsRecus);
     $('p-ratio').value = String(Math.round(S.p.ratioTitresLT * 100));
@@ -504,7 +508,7 @@
     rows.push(['+', t('l.cre'), cnt('CRE'), tt.CRE, '', 'creances']);
     rows.push(['+', t('l.stk'), cnt('STK'), tt.STK, '', 'stocks']);
     if (Math.abs(r.stockCorr) >= 0.005) rows.push([r.stockCorr > 0 ? '+' : '–', t('l.stkcorr'), t('l.src.entered'), Math.abs(r.stockCorr), '', 'stocks']);
-    if (p.complementStocks) rows.push(['+', t('l.stkadj'), t('l.src.entered'), p.complementStocks, '', 'stocks']);
+    if (p.complementStocks) rows.push(['+', t('l.stkadj'), S.arb.stockRule ? t('l.src.marge', { pct: pct(S.valo.taux, 2) }) : t('l.src.entered'), p.complementStocks, '', 'stocks']);
     rows.push(['=', t('l.ac'), '', r.actifsCirculants, 'tot']);
     if (p.creancesPerdues) rows.push(['–', t('l.lost'), t('l.src.entered'), p.creancesPerdues, '', 'creances']);
     if (p.stocksInvendus) rows.push(['–', t('l.unsold'), t('l.src.entered'), p.stocksInvendus, '', 'stocks']);
@@ -547,7 +551,11 @@
   function renderHints() {
     renderPx();
     const d = S.det, p = S.p, show = (id, on) => { $('f-' + id).hidden = !on; };
-    $('h-stock').textContent = d.stockVente > 0 ? t(stkActif() ? 'h.stock.corr' : 'h.stock.have', { amount: money(d.stockVente) }) + (d.coef && d.complementStocks > 0 ? ' ' + t('h.stock.est', { coef: numf(d.coef), est: money(d.complementStocks) }) : '') : t('h.stock.none');
+    $('h-stock').textContent = d.stockVente > 0 ? t(stkActif() ? 'h.stock.corr' : 'h.stock.have', { amount: money(d.stockVente) }) + (RULES.methode(S.meth).stocks === 'vente' ? ' ' + valoTxt() : '') : t('h.stock.none');
+    if (S.arb.stockRule && document.activeElement !== $('p-stock')) $('p-stock').value = fmtIn(p.complementStocks);
+    if (document.activeElement !== $('p-metier')) $('p-metier').value = S.metier.lib; $('p-mtype').value = S.metier.type;
+    $('h-metier').textContent = S.empty ? '' : t('p.metier.' + (S.metier.src === 'pennylane' ? 'pl' : S.pl ? 'plno' : 'hint'));
+    $('h-mtype').textContent = S.empty ? '' : (S.metier.src === 'comptes' ? t('p.mtype.comptes') + ' ' : '') + (S.metier.type ? t('p.mtype.' + S.metier.type) : t('p.mtype.vide'));
     $('h-ct').textContent = d.emprunts > 0 ? t('h.ct.have', { amount: money(d.emprunts) }) + (d.partCT > 0 ? ' ' + t('h.ct.est', { est: money(d.partCT) }) : '') : t('h.ct.none');
     $('h-intpay').textContent = d.interetsCharges > 0 ? t('h.intpay.have', { amount: money(d.interetsCharges), net: money(d.interetsPayes) }) : t('h.intpay.none');
     $('h-intrec').textContent = d.interetsRecus > 0 ? t('h.intrec.have', { amount: money(d.interetsRecus) }) : t('h.intrec.none');
@@ -597,7 +605,8 @@
       if (!on) return;
       const key = AMT[id][0], val = p[key], has = key === 'valeurTIT' ? val != null : val > 0;
       const sel = has ? 'yes' : A[id] || (defNo ? 'no' : null);
-      add(has ? 'done' : sel === 'no' ? (A[id] ? 'done' : 'def') : 'todo', id, m, body, { arb: 1, opts: O(id, ['yes', 'no']), sel, field: sel === 'yes' ? { key, val } : null, act: id === 'stock' && !stkActif() ? ['stk', t('stk.open')] : null });
+      const regle = id === 'stock' && A.stockRule && S.valo.taux > 0 ? (S.valo.alertes.length ? 'todo' : 'def') : null;      /* traitement appliqué d'office : à confirmer si la marge est fragile */
+      add(regle || (has ? 'done' : sel === 'no' ? (A[id] ? 'done' : 'def') : 'todo'), id, m, body, { arb: 1, opts: O(id, ['yes', 'no']), sel, field: sel === 'yes' ? { key, val } : null, act: id === 'stock' && !stkActif() ? ['stk', t('stk.open')] : null });
     };
     /* retraitement par reclassement : traitement de la méthode, ou l'autre */
     const recl = (id, vars) => {
@@ -617,9 +626,16 @@
       else if (pi.src === 'manuel' && !pi.just) add('todo', 'goldjust', 'seuil', b('goldjust', { price: px }));
       else if (pi.src === 'anterieur') add('info', 'goldprev', 'seuil', b('goldprev', { date: fmtDate(pi.date), want })); }
     const Mt = RULES.methode(S.meth);
+    if (!S.sample && !A.stock && Mt.stocks === 'vente') {
+      const M = S.metier, ch = { arb: 1, opts: O('metier', ZAKAT.TYPES) }, vm = { sales: money(d.ventesM) };
+      if (A.metier) { if (d.stockMarch > 0) add('done', 'metier', 'stocks', b('metier', { x: metierTxt() }), Object.assign(ch, { sel: M.type })); }
+      else if (M.src === 'comptes') add('todo', 'metier', 'stocks', t('k.metier.comptes', vm), Object.assign(ch, { sel: M.type }));
+      else if (!M.type && d.stockMarch > 0) add('todo', 'metier', 'stocks', t('k.metier.vide'), Object.assign(ch, { sel: null }));
+      else if (M.type === 'autre' && deduit()) add('todo', 'metier', 'stocks', t('k.metier.ecart', Object.assign({ x: metierTxt() }, vm)), Object.assign(ch, { sel: M.type }));
+    }
     if (stkActif()) { const q = stkData(); add('done', 'stockreel', 'stocks', b('stockreel', { book: money(q.livre), real: money(q.reel), gap: sgn(q.corr) || money(0) }), { act: ['stk', t('stk.open')] }); }
     if (d.stockVente > 0 && Mt.stocks === 'cout') add('info', 'stockcout', 'stocks', b('stockcout', { amount: money(d.stockVente) }));
-    amount(d.stockVente > 0 && Mt.stocks === 'vente', 'stock', 'stocks', b('stock', { amount: money(d.stockVente) }) + (d.coef && d.complementStocks > 0 ? ' ' + t('k.stock.est', { coef: numf(d.coef), est: money(d.complementStocks) }) : ''));
+    amount(d.stockVente > 0 && Mt.stocks === 'vente', 'stock', 'stocks', b('stock', { amount: money(d.stockVente) }) + (valoTxt() ? ' ' + valoTxt() : '') + (A.stockRule && S.valo.taux > 0 ? ' ' + t('k.stock.regle') : ''));
     amount(d.emprunts > 0, 'ct', 'dettes', b('ct', { amount: money(d.emprunts) }) + (d.partCT > 0 ? ' ' + t('k.ct.est', { est: money(d.partCT) }) : ''));
     if (d.partCTIsolee > 0) add('info', 'ctiso', 'dettes', b('ctiso', { amount: money(d.partCTIsolee) }));
     amount(d.interetsPayes > 0, 'intpaid', 'interets', b('intpaid', { amount: money(d.interetsCharges), net: money(d.interetsPayes) }));
@@ -659,6 +675,7 @@
     const p = S.p, A = S.arb, d = S.det; let recalc = false, focus = null;
     { const ok = id === 'lunar' || id === 'solar' ? 'rate' : id === 'shortdone' ? 'short' : id, c = checks().find(x => x.id === id), o = c && c.opts && c.opts.find(x => x.v === v);
       log('point', ['k.' + id + '.t'], c ? decision(c) : '', o ? o.label : ['o.' + ok + '.' + v]); }
+    if (id === 'metier') { choisirMetier(v); return; }
     if (id === 'lunar' || id === 'solar') { p.taux = v === 'lun' ? LUN : SOL; S.tauxAuto = false; A.rate = v; }
     else if (id === 'short' || id === 'shortdone') { A.short = v; if (v === 'no') p.moisActivite = null; else if (!p.moisActivite) p.moisActivite = moisEntre(S.ds.dmin, S.cutoff); }
     else if (id === 'tlt') { A.tlt = v; if (v === 'no') { p.valeurTLT = null; p.ratioTitresLT = ZAKAT.DEFAULTS.ratioTitresLT; } else focus = '#p-vtlt'; }
@@ -668,7 +685,7 @@
       if (v === 'no' && on) { p.interetsRecus = Math.max(0, ZAKAT.r2(p.interetsRecus - d.plusValuesTitres)); delete A.gains; }
     }
     else if (AMT[id]) {
-      const key = AMT[id][0]; A[id] = v; if (id === 'stock') delete A.stockAuto;
+      const key = AMT[id][0]; A[id] = v; if (id === 'stock') { delete A.stockAuto; delete A.stockRule; }
       if (v === 'no') p[key] = key === 'valeurTIT' ? null : 0;
       else { if (!p[key]) { const e = AMT[id][1](d); if (e > 0) p[key] = e; } focus = `#checks input[data-arbkey="${key}"]`; }
     }
@@ -936,6 +953,12 @@
       if (!S.tauxPerso) { S.p.taux = parseFloat(e.target.value); S.arb.rate = S.p.taux === LUN ? 'lun' : 'sol'; }
       log('taux', ['p.rate'], de, S.tauxPerso ? ['p.rate.custom'] : tauxLabel()); setInputs(); refresh();
     });
+    /* activité : le type se déduit du libellé tant que l'utilisateur ne l'a pas choisi lui-même */
+    { let de = ''; const suite = () => { S.arb.metier = 'ok'; refresh(); };
+      $('p-metier').addEventListener('focus', () => { de = metierTxt(); });
+      $('p-metier').addEventListener('input', e => { const lib = e.target.value, ty = S.metier.choisi ? '' : ZAKAT.typeActivite(lib); S.metier = litMetier({ lib, type: ty || S.metier.type, src: 'user', choisi: S.metier.choisi }); suite(); });
+      $('p-metier').addEventListener('change', () => { const a = metierTxt(); if (a !== de) log('correction', ['p.metier'], de, a); de = a; saveState(); renderHist(); });
+      $('p-mtype').addEventListener('change', e => choisirMetier(e.target.value)); }
     $('p-mois').addEventListener('input', e => { const m = amt(e.target.value); S.p.moisActivite = m > 0 && m < 12 ? m : null; refresh(); });
     $('p-base').addEventListener('change', e => { S.p.baseNisab = e.target.value; refresh(); });
     $('p-forme').addEventListener('change', e => { S.forme = e.target.value; renderForme(); });
@@ -960,7 +983,7 @@
       let avant = null; $(id).addEventListener('focus', () => { avant = S.p[key]; });
       $(id).addEventListener('change', () => { if (avant !== S.p[key]) log('correction', [lbl], avant == null ? '—' : money(avant), S.p[key] == null ? '—' : money(S.p[key])); avant = S.p[key]; saveState(); });
     }
-    bind('p-stock', 'complementStocks', () => { delete S.arb.stockAuto; }); bind('p-ct', 'partCT'); bind('p-perdues', 'creancesPerdues'); bind('p-invendus', 'stocksInvendus'); bind('p-intpay', 'interetsAutres'); bind('p-intrec', 'interetsRecus');
+    bind('p-stock', 'complementStocks', () => { delete S.arb.stockAuto; stockSaisi(); }); bind('p-ct', 'partCT'); bind('p-perdues', 'creancesPerdues'); bind('p-invendus', 'stocksInvendus'); bind('p-intpay', 'interetsAutres'); bind('p-intrec', 'interetsRecus');
     $('p-ratio').addEventListener('input', e => { S.p.ratioTitresLT = Math.min(1, Math.max(0, amt(e.target.value) / 100)); refresh(); });
     const bindOpt = (id, key) => $(id).addEventListener('input', e => { S.p[key] = e.target.value.trim() === '' ? null : Math.max(0, amt(e.target.value)); refresh(); });
     bindOpt('p-vtit', 'valeurTIT'); bindOpt('p-vtlt', 'valeurTLT');
@@ -998,7 +1021,7 @@
   $('checks').addEventListener('input', e => {
     const el = e.target.closest('input[data-arbkey]'); if (!el) return;
     const k = el.dataset.arbkey, v = el.value.trim();
-    S.p[k] = k === 'valeurTIT' && v === '' ? null : Math.max(0, amt(v)); S.arb[el.dataset.arbid] = 'yes'; if (k === 'complementStocks') delete S.arb.stockAuto;
+    S.p[k] = k === 'valeurTIT' && v === '' ? null : Math.max(0, amt(v)); S.arb[el.dataset.arbid] = 'yes'; if (k === 'complementStocks') { delete S.arb.stockAuto; stockSaisi(); }
     S.typing = el; setInputs(); refresh(); S.typing = null;
   });
   $('btn-infos').addEventListener('click', () => { S.showInfos = true; renderChecks(); });

@@ -7,7 +7,7 @@
    textes officiels AAOIFI sont réservés aux abonnés). Le champ « lu » dit ce qui a été lu dans un extrait ; « reserve » dit ce qui ne l'a pas été.
    Aucun numéro de paragraphe n'est cité : ils n'ont pas pu être vérifiés sur les textes. */
 const RULES = (() => {
-  const VERSION = '2026.12-1', DATE = '2026-12-25';
+  const VERSION = '2026.12-2', DATE = '2026-12-26';
 
   const REFS = {
     methode: { org: 'auteur', titre: 'ref.methode.t', lu: 'ref.methode.lu' },

@@ -21,6 +21,29 @@
   const toutVente = () => { const k = stkActif(); return !!k && k.base === 'vente' && !!S.det && S.det.stockVente < 0.005; };
   const materiel = x => x >= S.mat.montant || (S.base0 > 0 && x >= Math.abs(S.base0) * S.mat.pct / 100);
 
+  /* ----- Activité et valeur de vente du stock -----
+     Achat-revente : le stock de marchandises est compté d'office à sa valeur de vente, estimée avec la marge. Une décision ou un montant saisi par
+     l'utilisateur l'emporte toujours. Un projet enregistré sans activité garde ses chiffres. */
+  const litMetier = m => ({ lib: String((m && m.lib) || '').slice(0, 160), type: m && ZAKAT.TYPES.includes(m.type) ? m.type : '', src: m && ['pennylane', 'comptes', 'user'].includes(m.src) ? m.src : '', choisi: !!(m && m.choisi) });
+  const deduit = () => S.det && S.det.stockMarch > 0 && S.det.ca > 0 && S.det.ventesM > S.det.ca / 2 ? 'revente' : '';
+  const metierTxt = () => [S.metier.lib.trim(), S.metier.type ? t('mt.' + S.metier.type) : ''].filter(Boolean).join(' — ');
+  function regleStock() {
+    const A = S.arb, on = S.metier.type === 'revente' && !S.sample && !S.empty && RULES.methode(S.meth).stocks === 'vente';
+    S.valo = ZAKAT.valeurVente(S.det, { premier: S.firstYear, varAttendue: S.chart === 'pcg' && !S.custom });
+    if (A.stock || !on) { if (A.stockRule) { delete A.stockRule; if (!A.stock) S.p.complementStocks = 0; } return; }
+    if (!A.stockRule && S.p.complementStocks > 0) return;                  /* montant saisi à la main dans une version précédente */
+    A.stockRule = true; delete A.stockAuto; S.p.complementStocks = S.valo.complement;
+  }
+  /* complément saisi à la main : il l'emporte sur l'estimation ; champ vidé : retour à l'estimation */
+  const stockSaisi = () => { if (S.p.complementStocks > 0) { S.arb.stock = 'yes'; delete S.arb.stockRule; } else if (S.metier.type === 'revente') { delete S.arb.stock; S.arb.stockRule = true; } };
+  /* le calcul de la valeur de vente, en toutes lettres, puis ses points faibles */
+  function valoTxt() {
+    const v = S.valo, d = S.det; if (!v || !(v.achat > 0)) return '';
+    return (v.taux > 0 ? t('vv.calc', { taux: pct(v.taux, 2), ventes: money(d.ventesM), cout: money(d.coutM), achat: money(v.achat), val: money(v.valeur), est: money(v.complement) }) : '') + v.alertes.map(a => ' ' + t('vv.' + a, { amount: money(d.stockVente - v.achat) })).join('');
+  }
+  function setMetier(x) { S.metier = litMetier(Object.assign({}, S.metier, x)); }
+  function choisirMetier(type) { const de = metierTxt(); setMetier({ type, src: 'user', choisi: !!type }); if (type) S.arb.metier = 'ok'; else delete S.arb.metier; log('correction', ['p.mtype'], de, metierTxt()); refresh(); }
+
   /* ----- Chaîne de calcul : soldes → classement selon la méthode → profils des comptes → dossiers → décisions appliquées → calcul ----- */
   function pipeline(recalc) {
     const j = S.kind === 'journal';
@@ -31,7 +54,7 @@
       S.pr = ANALYSE.profils(S.ds, j ? S.cutoff : Infinity, S.cloture);
       S.dosKey = null;
     }
-    S.det = ZAKAT.detect(S.cls, stkActif());
+    S.det = ZAKAT.detect(S.cls, stkActif()); regleStock();
     const P = methP(), dk = JSON.stringify([RULES.methode(S.meth), S.mat, P.ratioTitresLT]);
     if (S.dosKey !== dk) {
       S.base0 = ZAKAT.compute(S.cls.rows, Object.assign({}, P, ZERO_CORR)).fczCorrigee;
@@ -48,7 +71,7 @@
   /* hypothèses chiffrées encore ouvertes (hors dossiers) : elles élargissent l'enveloppe mini / maxi */
   function hyps(L) {
     const d = S.det, out = [], todo = id => L.some(c => c.id === id && c.st === 'todo');
-    if (todo('stock') && d.coef && d.complementStocks > 0) out.push({ id: 'stock', min: 0, max: d.complementStocks });
+    if (todo('stock') && d.coef && d.complementStocks > 0) out.push(S.arb.stockRule ? { id: 'stock', min: -d.complementStocks, max: 0 } : { id: 'stock', min: 0, max: d.complementStocks });
     if (todo('ct') && d.partCT > 0) out.push({ id: 'ct', min: -d.partCT, max: 0 });
     if (todo('depcre') && d.depCreances > 0) out.push({ id: 'depcre', min: -d.depCreances, max: 0 });
     return out;
@@ -371,7 +394,7 @@
     $('stk-note').innerHTML = N.map(x => `<p class="small note">${x}</p>`).join('');
   }
   /* complément repris de l'estimation (et non saisi à la main) : il est réestimé quand le stock ou la date change */
-  const compSuit = () => !!S.arb.stockAuto || (S.p.complementStocks > 0 && !!S.det && Math.abs(S.p.complementStocks - S.det.complementStocks) < 0.01);
+  const compSuit = () => !S.arb.stockRule && (!!S.arb.stockAuto || (S.p.complementStocks > 0 && !!S.det && Math.abs(S.p.complementStocks - S.det.complementStocks) < 0.01));
   function compReestime() { const c = stkActif(), d = ZAKAT.detect(S.cls, c); S.arb.stockAuto = true; if (c && c.base === 'vente' && d.stockVente < 0.005) return; S.p.complementStocks = Math.max(0, d.complementStocks); $('p-stock').value = fmtIn(S.p.complementStocks); }
   /* modifie la correction du jour ; un complément repris de l'estimation suit le nouveau stock */
   function stkChange(fn) {

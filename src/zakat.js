@@ -32,12 +32,12 @@ const ZAKAT = (() => {
       31=STK#matiere 32=NZ#fourniture 321=STK#matiere 326=NZ#emballage 33=STK#vente 34=NZ#services 35=STK#vente 37=STK#vente+march 38=STK#transit 39=STK#depstock 392=NZ 3921=STK#depstock 393=STK#depstock+vente 394=NZ 395=STK#depstock+vente 397=STK#depstock+vente+march
       40=CRE/DCT 4091=NZ#avv 41=CRE/DCT 416=NZ#douteux 4191=NZ#avr 42=CRE/DCT 43=CRE/DCT 44=CRE/DCT 45=CRE/DLT#cc 456=NZ 457=CRE/NZ#div 46=CRE/DCT 47=NZ#attente 48=NZ#attente 486=CRE#regula 487=DCT#regulp 49=CRE 491=NZ#depcre
       50=TIT 506=CRE#oblig 52=TIT#jeton 59=TIT 51=LIQ/DCT#banque 518=CRE/INT#intcourus 519=DCT#banque 53=LIQ 54=LIQ 58=LIQ
-      6=RES 7=RES 8=NZ 9=NZ 607=RES#achat 6087=RES#achat 6097=RES#achat 6037=RES#achat 707=RES#ventem 7097=RES#ventem 661=RES#intch 762=RES#prodfin 763=RES#intrec+prodfin 764=RES#intrec+prodfin 767=RES#gain+prodfin 768=RES#intrec+prodfin`,
+      6=RES 7=RES 8=NZ 9=NZ 607=RES#achat 6087=RES#achat 6097=RES#achat 6037=RES#achat+varm 707=RES#ventem 7097=RES#ventem 661=RES#intch 762=RES#prodfin 763=RES#intrec+prodfin 764=RES#intrec+prodfin 767=RES#gain+prodfin 768=RES#intrec+prodfin`,
     ohada: `1=CP 16=DLT#emprunt 166=INT#intcourus 17=DLT#emprunt 18=DLT#emprunt 19=CP#prov 2=IMM 26=TLT 27=IMF 271=CRE#pret+creint 272=CRE#pret 273=CRE#pret 274=TLT 275=IMF#depot 296=TLT 297=IMF
       31=STK#vente+march 32=STK#matiere 33=NZ#fourniture 335=NZ#emballage 34=STK#vente 35=NZ#services 36=STK#vente 37=STK#vente 38=STK#transit 39=STK#depstock 391=STK#depstock+vente+march 393=NZ 394=STK#depstock+vente 395=NZ 396=STK#depstock+vente 397=STK#depstock+vente
       40=CRE/DCT 4091=NZ#avv 41=CRE/DCT 416=NZ#douteux 4191=NZ#avr 42=CRE/DCT 43=CRE/DCT 44=CRE/DCT 45=CRE/DCT 46=CRE/DLT#cc 461=NZ 465=CRE/NZ#div 47=CRE/DCT 476=CRE#regula 477=DCT#regulp 478=NZ#attente 479=NZ#attente 48=CRE/DCT 49=CRE 491=NZ#depcre 499=CP#prov
       50=TIT 506=CRE#oblig 51=LIQ 52=LIQ/DCT#banque 53=LIQ/DCT#banque 54=TIT#jeton 55=LIQ 56=DCT#banque 57=LIQ 58=LIQ 59=TIT
-      6=RES 7=RES 8=RES 9=NZ 601=RES#achat 6031=RES#achat 701=RES#ventem 67=RES#intch 771=RES#intrec+prodfin 774=RES#intrec+prodfin 777=RES#gain+prodfin`,
+      6=RES 7=RES 8=RES 9=NZ 601=RES#achat 6031=RES#achat+varm 701=RES#ventem 67=RES#intch 771=RES#intrec+prodfin 774=RES#intrec+prodfin 777=RES#gain+prodfin`,
     ma: `1=CP 14=DLT#emprunt 15=CP#prov 16=NZ 17=NZ 2=IMM 24=IMF 241=CRE#pret+creint 248=IMF#depot 25=TLT 27=NZ 294=IMF 295=TLT
       31=STK 311=STK#vente+march 312=STK#matiere 3122=NZ#fourniture 3123=NZ#emballage 313=STK#vente 314=STK#vente 315=STK#vente
       34=CRE/DCT 3411=NZ#avv 3424=NZ#douteux 3491=CRE#regula 35=TIT 3504=CRE#oblig 37=NZ 39=CRE 391=STK#depstock 3911=STK#depstock+vente+march 3913=STK#depstock+vente 3914=STK#depstock+vente 3915=STK#depstock+vente 3942=NZ#depcre 395=TIT
@@ -52,7 +52,7 @@ const ZAKAT = (() => {
       31=STK#matiere 32=NZ#fourniture 326=NZ#emballage 33=STK#vente 34=NZ#services 35=STK#vente 37=STK#vente+march 39=STK#depstock 392=NZ 393=STK#depstock+vente 394=NZ 395=STK#depstock+vente 397=STK#depstock+vente+march
       40=CRE/DCT 4091=NZ#avv 41=CRE/DCT 416=NZ#douteux 4191=NZ#avr 42=CRE/DCT 43=CRE/DCT 44=CRE/DLT#cc 45=CRE/DCT 46=NZ#attente 47=CRE/DCT 471=CRE#regula 472=DCT#regulp 48=CP#prov 49=CRE 491=NZ#depcre
       50=DCT#banque 505=DCT#partct 508=INT#intcourus 51=CRE#pret+creint 52=TIT 53=LIQ/DCT#banque 54=LIQ 55=LIQ 58=LIQ 59=TIT
-      6=RES 7=RES 607=RES#achat 6037=RES#achat 707=RES#ventem 651=RES#intch 753=RES#intrec+prodfin 754=RES#prodfin 757=RES#gain+prodfin`,
+      6=RES 7=RES 607=RES#achat 6037=RES#achat+varm 707=RES#ventem 651=RES#intch 753=RES#intrec+prodfin 754=RES#prodfin 757=RES#gain+prodfin`,
     be: `1=CP 16=CP#prov 17=DLT#emprunt 2=IMM 28=IMF 280=TLT 281=CRE#pret+creint 282=TLT 283=CRE#pret+creint 284=TLT 285=CRE#pret+creint 288=IMF#depot 29=CRE
       30=STK#matiere 309=STK#depstock 31=NZ#fourniture 32=STK#vente 329=STK#depstock+vente 33=STK#vente 339=STK#depstock+vente 34=STK#vente+march 349=STK#depstock+vente+march 35=STK#vente 359=STK#depstock+vente 36=NZ#avv 37=NZ#services
       40=CRE/DCT 406=NZ#avv 407=NZ#douteux 409=NZ#depcre 41=CRE/DCT 417=NZ#douteux 418=IMF#depot 419=NZ#depcre 42=DCT#partct 43=DCT#banque 44=CRE/DCT 45=CRE/DCT 46=NZ#avr 47=CRE/NZ#div 48=CRE/DCT 49=CRE/DCT 490=CRE#regula 493=DCT#regulp 499=NZ#attente
@@ -195,7 +195,9 @@ const ZAKAT = (() => {
     const intCourus = rows.reduce((t, r) => t + (r.cat === 'INT' ? r.montant : 0), 0);
     const interetsCharges = r2(Math.max(0, plsum('intch')));
     const inc = rows.filter(r => r.inconnu);
+    const ca = r2(-pl.reduce((s, r) => s + (/^70/.test(r.compte) ? r.solde : 0), 0)), aVar = pl.some(r => has(r, 'varm'));
     return {
+      ventesM: r2(ventes), coutM: r2(cout), ca, varM: aVar ? r2(plsum('varm')) : null, stockLivre: tag('march', 'STK'),
       coef, stockMarch, complementStocks: coef && coef > 1 ? r2(stockMarch * (coef - 1)) : 0,
       interetsRecus: r2(Math.max(0, -plsum('intrec'))), plusValuesTitres: r2(Math.max(0, -plsum('gain'))),
       emprunts, partCT: r2(Math.max(0, Math.min(remb, emprunts))), partCTIsolee: -tag('partct', 'DCT'),
@@ -207,6 +209,34 @@ const ZAKAT = (() => {
       provisions: -tag('prov'), jetons: tag('jeton', 'TIT'), titresCT: sum(r => r.cat === 'TIT'), titresLT: sum(r => r.cat === 'TLT'), immoFin: sum(r => r.cat === 'IMF'),
       inconnus: inc.length, inconnusMontant: r2(inc.reduce((t, r) => t + Math.abs(r.solde), 0))
     };
+  }
+
+  /* ----- Activité et valeur de vente des marchandises -----
+     La comptabilité porte toujours les stocks au prix d'achat. Pour l'achat-revente, la valeur de vente est estimée avec la marge de la période :
+     stock au prix d'achat / (1 − taux de marge brute), le taux étant (ventes − coût des marchandises vendues) / ventes, variation de stock comprise. */
+  const TYPES = ['revente', 'production', 'autre'];
+  /* libellé d'activité (nomenclature française) → type ; '' si le libellé est vide */
+  function typeActivite(lib) {
+    const s = String(lib || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2019`]/g, "'").trim(); if (!s) return '';
+    if (/intermediaire|centrales? d'achat|agents? commercia/.test(s)) return 'autre';
+    if (/^(autres? )?(commerces?|ventes?|negoce|supermarches?|hypermarches?|superettes?|grands? magasins?|magasins?)\b|\bcommerces? de (gros|detail)\b|achat.{0,12}revente|\bnegoce\b/.test(s)) return 'revente';
+    if (/restaura(tion|nt)|traiteur|cafeteria|debits? de boissons|fabrication|\bproduction\b|transformation|boulangerie|patisserie|charcuterie|industri|confection|imprimerie|\bculture\b|elevage/.test(s)) return 'production';
+    return 'autre';
+  }
+  /* alertes : rate (marge non calculable), neg (marge nulle ou négative), haut (marge très élevée), ouv (stock d'ouverture nul), var (variation de stock absente), pf (produits finis non couverts) */
+  function valeurVente(d, x) {
+    x = x || {}; const achat = d.stockMarch, A = [];
+    if (!(achat > 0.004)) return { achat: 0, taux: null, valeur: 0, complement: 0, alertes: A };
+    const taux = d.ventesM > 0.004 && d.coutM > 0.004 ? 1 - d.coutM / d.ventesM : null, ok = taux != null && taux > 0;
+    if (taux == null) A.push('rate'); else if (taux <= 0) A.push('neg');
+    if (ok) {
+      if (taux > 0.7) A.push('haut');
+      if (d.varM == null) { if (x.varAttendue) A.push('var'); }
+      else if (!x.premier && Math.abs(d.varM + d.stockLivre) < 1) A.push('ouv');      /* la variation de l'exercice est égale au stock final : il n'y avait pas de stock au départ */
+    }
+    if (d.stockVente - achat > 0.01) A.push('pf');
+    const complement = ok ? r2(achat * taux / (1 - taux)) : 0;
+    return { achat, taux, valeur: r2(achat + complement), complement, alertes: A };
   }
 
   const TAUX_LUNAIRE = 0.025, TAUX_SOLAIRE = 0.02578;        /* 2,5 % x 365,25 / 354,25 = 2,5776 %, arrondi à 2,578 %  */
@@ -359,7 +389,7 @@ const ZAKAT = (() => {
     return { groupes, hors, total: (groupes.reduce((s, g) => s + cents(g.total), 0) || 0) / 100 };
   }
 
-  return { CATS, ORDER, CHOICES, CHART_IDS, ruleFor, classify, detect, stocks, stockSaisi, compute, composition, totalBilan, licite, fpz, metal, ratioTitres, valeurComptableAction, actions, fondsPropres,
+  return { TYPES, typeActivite, valeurVente, CATS, ORDER, CHOICES, CHART_IDS, ruleFor, classify, detect, stocks, stockSaisi, compute, composition, totalBilan, licite, fpz, metal, ratioTitres, valeurComptableAction, actions, fondsPropres,
            nisabAnalyse, nisabCas, poids, zakatPour, cents, fois, generic, norm, estActif, TAUX_LUNAIRE, TAUX_SOLAIRE, DEFAULTS, NISAB_GRAMMES, NISAB_ARGENT, r2 };
 })();
 if (typeof module !== 'undefined') module.exports = ZAKAT;
