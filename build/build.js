@@ -21,6 +21,7 @@ ${sample}</script>
 <script>
 const I18N = ${JSON.stringify(i18n).replace(/</g, '\\u003c')};
 const PX_REF = ${p('build/px_ref.json').trim()};
+const PX_HIST = ${p('build/px_hist.json').trim()};
 ${p('src/fec.js')}
 ${p('src/zakat.js')}
 ${p('src/rules.js')}

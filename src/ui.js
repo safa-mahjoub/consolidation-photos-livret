@@ -966,7 +966,7 @@
     $('p-cur').addEventListener('input', e => { const c = e.target.value.trim().toUpperCase(); if (/^[A-Z]{3}$/.test(c) && c !== S.cur) { S.cur = c; store.set('cur', c); setLocale(); applyPx(); refresh(false); renderAccounts(); renderRatioCalc(); renderAct(); } });
     $('p-cur').addEventListener('change', e => { e.target.value = S.cur; });
     const bind = (id, key, after) => $(id).addEventListener('input', e => { S.p[key] = Math.max(0, amt(e.target.value)); if (after) after(); refresh(); });
-    const stampPx = k => { S.pxm[k] = Object.assign({}, S.pxm[k], { at: nowIso(), by: S.by.trim() }); };
+    const stampPx = k => { const m = S.pxm[k] || {}; S.pxm[k] = { just: m.just || '', at: nowIso(), by: S.by.trim(), jour: S.cutoff }; };
     bind('p-or', 'prixOr', () => { S.p.prixOr = S.p.prixOr || null; S.gold = S.p.prixOr; stampPx('or'); });
     bind('p-ag', 'prixArgent', () => { S.p.prixArgent = S.p.prixArgent || null; S.silver = S.p.prixArgent; stampPx('ag'); });
     /* champ vidé : on revient au cours prérempli en quittant le champ ; lien « Reprendre le cours » : idem */
@@ -975,6 +975,8 @@
     $('params').addEventListener('click', e => {
       const b = e.target.closest('button[data-px]');
       if (b) { if (b.dataset.px === 'or') { S.gold = null; delete S.pxm.or; } else { S.silver = null; delete S.pxm.ag; } applyPx(); refresh(); return; }
+      const bk = e.target.closest('button[data-pxback]');
+      if (bk) { const k = bk.dataset.pxback, m = S.pxm[k]; S[k === 'or' ? 'gold' : 'silver'] = S.p[k === 'or' ? 'prixOr' : 'prixArgent'] = m.anc; S.pxm[k] = Object.assign({}, m.ancM, { jour: S.cutoff }); log('prix', [k === 'or' ? 'p.gold' : 'p.silver'], '', money(m.anc), { just: S.pxm[k].just || '' }); applyPx(); refresh(); return; }
       /* cours de référence d'une autre date : jamais appliqué sans ce clic, et le calcul reste alors provisoire */
       const r = e.target.closest('button[data-pxref]');
       if (r) { S.pxRefOk = r.dataset.pxref === '1'; log('prix', ['p.px.ref.h'], '', [S.pxRefOk ? 'hi.on' : 'hi.off']); if (!S.pxRefOk) { if (!S.gold) S.p.prixOr = null; if (!S.silver) S.p.prixArgent = null; } applyPx(); refresh(); }

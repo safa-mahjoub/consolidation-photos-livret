@@ -246,4 +246,5 @@ const q3 = FEC.parse('Compte;Intitulé;Débit;Crédit\n512000;' + Q('Banque; com
 require('./pro.js');
 require('./pennylane.js');
 require('./activite.js');
+require('./cours.js');
 console.log('\nTous les tests passent.');

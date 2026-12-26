@@ -21,7 +21,7 @@ Un cas de non-régression s’appuie sur un dossier client confidentiel, absent 
 |---|---|
 | `src/` | Lecture des fichiers (`fec.js`), calcul (`zakat.js`), règles de la méthode (`rules.js`), analyse des comptes (`analyse.js`), arbitrages (`arbitrage.js`), interface (`ui.js`, `pro.js`, `body.html`, `style.css`), lecteur du livre (`livre.js`), rapport détaillé (`report.js`), rapport client (`client.js`), Excel (`xlsx.js`), lecture de Pennylane (`pennylane.js`, `dossiers.js`) |
 | `i18n/` | Textes en français, anglais et arabe |
-| `build/` | Assemblage de la page, logo, comptabilité d’exemple fictive, cours de référence de l’or et de l’argent |
+| `build/` | Assemblage de la page, logo, comptabilité d’exemple fictive, historique quotidien de l’or et de l’argent (`python3 build/px_update.py` ajoute les jours manquants) |
 | `test/` | Tests automatiques |
 
 ## Pennylane

@@ -105,40 +105,22 @@
   }
 
   /* ----- Cours de l'or et de l'argent -----
-     La page lit le prix de l'once au jour exact de l'échéance dans un jeu de cours public daté (un fichier par jour, diffusé par deux CDN ; la
-     requête ne contient que la date). Sans cotation ce jour-là, elle remonte jour par jour (sept au plus) et le dit. Si rien n'est lisible, aucun prix
-     n'est appliqué : il se saisit à la main, avec sa source. Le cours de référence embarqué (autre date) n'est jamais appliqué sans un clic. */
-  const OZ = 31.1034768, PX = { cache: {}, pending: {}, found: {}, why: {}, cur: null, state: 'idle', tag: '' };
-  const PX_MIN = '2024-03-02', PX_HOSTS = ['https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/'], PX_NAME = 'fawazahmed0/currency-api (cdn.jsdelivr.net)';
-  const pxUrl = (tag, metal) => `${PX_HOSTS[0]}@fawazahmed0/currency-api@${tag}/v1/currencies/${metal}.json`;
-  function fetchPx(tag) {
-    if (tag in PX.cache) return Promise.resolve(PX.cache[tag]);
-    if (PX.pending[tag]) return PX.pending[tag];
-    const path = '@fawazahmed0/currency-api@' + tag + '/v1/currencies/';
-    let net = false;                                    /* un serveur a-t-il répondu, même par « introuvable » ? */
-    const get = async (host, metal) => {
-      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
-      try {
-        const r = await fetch(host + path + metal + '.min.json', { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-        net = true;
-        if (!r.ok) throw new Error('http');
-        const j = await r.json();
-        if (!j || !/^\d{4}-\d\d-\d\d$/.test(j.date) || !j[metal] || typeof j[metal] !== 'object') throw new Error('shape');
-        return j;
-      } finally { clearTimeout(tm); }
-    };
-    return PX.pending[tag] = (async () => {
-      let data = null;
-      for (const host of PX_HOSTS) {
-        try { const [au, ag] = await Promise.all([get(host, 'xau'), get(host, 'xag')]); data = { date: au.date, tag, xau: au.xau, xag: ag.xag }; break; } catch (e) {}
-      }
-      const out = { data, net }; if (data || net) PX.cache[tag] = out; delete PX.pending[tag];
-      return out;
-    })();
+     L'historique quotidien (un cours par jour depuis mars 2024) est intégré à la page, qui n'a pas le droit de lire un autre site : rien n'est demandé
+     ni envoyé. Le prix suit la date du calcul. Sans cotation ce jour-là, on remonte jour par jour (sept au plus) et on le dit. Sans cours utilisable,
+     aucun prix n'est appliqué : il se saisit à la main, avec sa source. Un prix saisi ne vaut que pour la date où il l'a été.
+     L'historique s'allonge avec build/px_update.py. */
+  const OZ = 31.1034768, PX_J = Object.keys(PX_HIST.j), PX_MIN = PX_J[0], PX_MAX = PX_J[PX_J.length - 1], PX_NAME = 'fawazahmed0/currency-api';
+  const PX = { cur: null, state: 'idle' }, dcomp = s => parseInt(s.replace(/-/g, ''), 10);
+  const pxUrl = (tag, metal) => `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${tag}/v1/currencies/${metal}.json`;
+  function pxJour(d) {                                  /* cours d'un jour, dans la même forme que la source : once par monnaie */
+    const r = PX_HIST.j[d]; if (!r) return null;
+    const f = usd => { const o = { usd }; PX_HIST.cur.forEach((c, i) => { if (r[i + 2] > 0) o[c.toLowerCase()] = usd * r[i + 2]; }); return o; };
+    return { date: d, tag: d, xau: f(r[0]), xag: f(r[1]) };
   }
+  const pxRef = () => S.cur === 'USD' || PX_HIST.cur.includes(S.cur) ? pxJour(PX_MAX) : PX_REF;
   /* prix du gramme dans la monnaie des comptes : once / 31,1034768 */
   function pxFor(metal) {
-    const src = PX.cur || (S.pxRefOk ? PX_REF : null); if (!src || !src[metal]) return null;
+    const src = PX.cur || (S.pxRefOk ? pxRef() : null); if (!src || !src[metal]) return null;
     const v = Number(src[metal][S.cur.toLowerCase()]), usd = Number(src[metal].usd);
     if (!(v > 0) || !Number.isFinite(v)) return null;
     return { price: Math.round(v / OZ * 100) / 100, oz: v, usd: usd > 0 ? usd : null, date: parseInt(src.date.replace(/-/g, ''), 10), live: !!PX.cur, tag: src.tag || src.date };
@@ -152,23 +134,22 @@
     if (force || document.activeElement !== $('p-or')) $('p-or').value = fmtIn(S.p.prixOr);
     if (force || document.activeElement !== $('p-ag')) $('p-ag').value = fmtIn(S.p.prixArgent);
   }
-  async function loadPx(force) {                        /* force : autre projet ou autre fichier, le champ est réécrit même s'il a le curseur */
-    if (S.sample || !S.ds || S.empty) return;
-    const key = iso(S.cutoff); PX.tag = key;
-    if (key in PX.found) { PX.cur = PX.found[key]; PX.state = PX.cur ? 'live' : PX.why[key]; applyPx(force); refresh(); return; }
-    PX.cur = null; PX.state = 'loading'; applyPx(force); refresh();
-    let out = null, why = 'absent';
-    if (key < PX_MIN) why = 'avant';
-    else {
-      const tags = [];
-      if (S.cutoff >= today()) tags.push('latest');
-      else for (let k = 0; k <= 7; k++) { const d = iso(ANALYSE.dj(ANALYSE.jd(S.cutoff) - k)); if (d >= PX_MIN) tags.push(d); }
-      for (const tg of tags) { const r = await fetchPx(tg); if (r.data) { out = r.data; break; } if (!r.net) { why = 'net'; break; } }
+  /* un prix saisi à la main ne vaut que pour sa date : ailleurs, le cours de la date reprend la main, et l'historique des décisions en garde la trace */
+  function pxManuel() {
+    for (const [k, metal, champ] of [['or', 'xau', 'gold'], ['ag', 'xag', 'silver']]) {
+      const m = S.pxm[k] || {}, v = S[champ]; if (v == null || m.jour === S.cutoff) continue;
+      const q = pxFor(metal), ok = q && q.live; if (!ok && !m.jour) continue;      /* ancien projet sans cours connu : le prix saisi reste */
+      if (ok && Math.abs(q.price - v) < 0.005) { S[champ] = null; delete S.pxm[k]; continue; }
+      log('prix', [k === 'or' ? 'p.gold' : 'p.silver'], money(v), ok ? money(q.price) : '—', { just: t('p.px.suit', { date: fmtDate(S.cutoff) }) });
+      S[champ] = null; S.pxm[k] = m.jour ? {} : { anc: v, ancJour: S.cutoff, ancM: m };
     }
-    if (out || why !== 'net') { PX.found[key] = out; PX.why[key] = why; }
-    if (PX.tag !== key) return;                         /* la date a changé entre-temps */
-    PX.cur = out; PX.state = out ? 'live' : why;
-    applyPx(); refresh();
+  }
+  function loadPx(force) {                              /* force : autre projet ou autre fichier, le champ est réécrit même s'il a le curseur */
+    if (S.sample || !S.ds || S.empty) return;
+    PX.cur = null; PX.state = iso(S.cutoff) < PX_MIN ? 'avant' : iso(S.cutoff) > PX_MAX ? 'apres' : 'absent';
+    for (let k = 0; k <= 7 && !PX.cur; k++) PX.cur = pxJour(iso(ANALYSE.dj(ANALYSE.jd(S.cutoff) - k)));
+    if (PX.cur) PX.state = 'live';
+    pxManuel(); applyPx(force); refresh();
   }
   /* origine du prix qui sert au seuil : live (cotation du jour de l'échéance), anterieur (dernière cotation disponible avant), manuel, autredate
      (cours de référence d'une autre date, choisi d'un clic), exemple, ou rien */
@@ -177,7 +158,7 @@
     if (S.sample) return { k, src: 'exemple' };
     if (user != null) { const m = S.pxm[k] || {}; return { k, src: 'manuel', just: (m.just || '').trim(), m, q }; }
     if (!q || noPrice()) return { k, src: null };
-    return { k, q, date: q.date, src: !q.live ? 'autredate' : q.date === S.cutoff ? 'live' : q.date < S.cutoff ? 'anterieur' : 'autredate' };
+    return { k, q, date: q.date, src: !q.live ? 'autredate' : q.date === S.cutoff ? 'live' : q.date < S.cutoff && iso(S.cutoff) <= PX_MAX ? 'anterieur' : 'autredate' };
   }
   function renderPx() {
     const want = fmtDate(S.cutoff);
@@ -185,12 +166,13 @@
       const el = $('h-' + k), q = pxFor(metal);
       if (S.sample || !S.ds || S.empty) { el.textContent = ''; continue; }
       if (user != null) el.innerHTML = esc(t('p.px.manual')) + (q && q.live ? ` <button type="button" class="link" data-px="${k}">${esc(t('p.px.reset', { date: fmtDate(q.date), price: money(q.price) }))}</button>` : '');
-      else if (PX.state === 'loading') el.textContent = t('p.px.loading');
-      else if (q && q.live) el.textContent = q.date === S.cutoff ? t('p.px.live', { date: fmtDate(q.date) }) : t('p.px.prev', { want, date: fmtDate(q.date) });
+      else if (q && q.live) { const m = S.pxm[k] || {};
+        el.innerHTML = esc(q.date === S.cutoff ? t('p.px.live', { date: fmtDate(q.date) }) : t(iso(S.cutoff) > PX_MAX ? 'p.px.apres' : 'p.px.prev', { want, date: fmtDate(q.date) })) +
+          (m.anc && m.ancJour === S.cutoff ? ' ' + esc(t('p.px.remplace', { price: money(m.anc) })) + ` <button type="button" class="link" data-pxback="${k}">${esc(t('p.px.back'))}</button>` : ''); }
       else if (q) el.innerHTML = esc(t('p.px.ref', { date: fmtDate(q.date), want })) + ` <button type="button" class="link" data-pxref="0">${esc(t('p.px.ref.off'))}</button>`;
-      else { const r = PX_REF[metal] && Number(PX_REF[metal][S.cur.toLowerCase()]);
-        el.innerHTML = esc(t('p.px.' + (PX.state === 'avant' ? 'avant' : PX.state === 'absent' ? 'absent' : 'net'), { want })) +
-          (r > 0 && k === 'or' ? ` <button type="button" class="link" data-pxref="1">${esc(t('p.px.ref.on', { date: fmtDate(parseInt(PX_REF.date.replace(/-/g, ''), 10)), price: money(Math.round(r / OZ * 100) / 100) }))}</button>` : ''); }
+      else { const ref = pxRef(), r = Number(ref[metal][S.cur.toLowerCase()]), connue = S.cur === 'USD' || PX_HIST.cur.includes(S.cur);
+        el.innerHTML = esc(t('p.px.' + (!connue ? 'monnaie' : PX.state === 'avant' ? 'avant' : PX.state === 'apres' ? 'apresloin' : 'absent'), { want, date: fmtDate(dcomp(PX_MAX)), cur: S.cur })) +
+          (r > 0 && k === 'or' ? ` <button type="button" class="link" data-pxref="1">${esc(t('p.px.ref.on', { date: fmtDate(dcomp(ref.date)), price: money(Math.round(r / OZ * 100) / 100) }))}</button>` : ''); }
     }
     const pi = pxInfo(), fj = $('f-p-pxjust'); fj.hidden = pi.src !== 'manuel';
     if (pi.src === 'manuel' && document.activeElement !== $('p-pxjust')) $('p-pxjust').value = (S.pxm[pi.k] || {}).just || '';
