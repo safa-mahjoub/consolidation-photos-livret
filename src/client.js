@@ -83,7 +83,8 @@
       b2.push({ bars: [[t('cr.bar.nis', { y: an }), nis, r.nisab / mx, 'var(--gold)'], [t('cr.bar.base', { date }), moins(r.fczCorrigee), Math.max(0, r.fczCorrigee / mx), 'var(--teal)']], note: r.auDessus ? t('cr.bar.up', { k: pctf(k, 2), gap: money(ZAKAT.r2(r.fczCorrigee - r.nisab)) }) : t('cr.bar.down', { gap: money(ZAKAT.r2(r.nisab - r.fczCorrigee)) }) });
       b2.push({ h3: t('cr.seuil.h', { nis }) }, { p: t(silver ? 'cr.seuil.ag' : 'cr.seuil.or', { g: numf(gr), px: money(px), nis }) });
     } else b2.push({ note: t('nis.noprice') });
-    pxRows().slice(0, -3).forEach(x => b2.push({ kv: x }));
+    /* cours saisi à la main : sa source, son auteur et sa date restent dans le rapport détaillé, pas dans celui du client */
+    if (pxInfo().src !== 'manuel') pxRows().slice(0, -3).forEach(x => b2.push({ kv: x }));
     b2.push({ h3: t('cr.ded.h') }, { p: t('cr.ded.p') });
     b2.push({ h3: t('cr.an.h') });
     if (j) {
