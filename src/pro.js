@@ -353,6 +353,7 @@
     } else if (k === 'nis') { el = $('nis-card'); el.open = true; focus = el.querySelector('summary'); }
     else el = $('step1');
     if (!el) return;
+    uxRevealTarget(el);
     for (let x = el.parentElement; x; x = x.parentElement) if (x.tagName === 'DETAILS') x.open = true;
     el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.7 ? 'start' : 'center' });
     if (focus) focus.focus({ preventScroll: true });

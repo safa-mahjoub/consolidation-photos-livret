@@ -66,12 +66,12 @@
     document.querySelectorAll('button.i[data-m]').forEach(el => { const s = t('x.info', { topic: t('m.' + el.dataset.m + '.t') }); el.title = s; el.setAttribute('aria-label', s); });
     document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
     $('lang').setAttribute('aria-label', t('x.lang')); $('drawer-close').setAttribute('aria-label', t('x.close'));
-    fillSelects(); renderProjects();
+    fillSelects(); renderProjects(); uxSync();
   }
   function setLang(l) {
     S.lang = l; store.set('lang', l); setLocale(); applyStatic(); renderGuide(); renderMethod(); renderMeth();
     if (S.ds) { setInputs(); refresh(false); renderAccounts(); renderAssoc(); renderCols(); renderRatioCalc(); renderAct(); }
-    applyStatic(); renderReport(); renderDos();
+    applyStatic(); renderReport(); renderDos(); uxSync();
   }
 
   /* ----- Champs générés une fois ----- */
@@ -131,6 +131,7 @@
     document.querySelectorAll('#tabs a').forEach(a => { if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     saveState();
     if (!quiet) { try { if (location.hash !== '#' + name) location.hash = name; } catch (e) {} window.scrollTo(0, 0); }
+    uxSync();
   }
   function renderGuide() {
     const steps = [1, 2, 3, 4].map(i => `<li><span class="sn">${i}</span><div><b>${esc(t('g.s' + i + '.t'))}</b><p>${esc(t('g.s' + i + '.p'))}</p></div></li>`).join('');
@@ -471,7 +472,7 @@
     $('fpz-total').textContent = fpzTotal(); fpzHints();
     renderAccounts();
     if (S.tab === 'rapport') renderReport();
-    saveState(); stamp();
+    saveState(); stamp(); uxSync();
   }
   /* heure du dernier calcul, et surlignage bref du résultat quand il vient d'être refait à la demande */
   function stamp() { let h = ''; try { h = new Intl.DateTimeFormat(LOC[S.lang], { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date()); } catch (e) {} $('res-updated').textContent = t('r.updated', { time: h }); }
@@ -919,10 +920,15 @@
     const flash = id => { $(id).hidden = false; setTimeout(() => { $(id).hidden = true; }, 2500); };
     $('btn-rp-copy').addEventListener('click', () => copyText(rpClient() ? clientText(clientModel()) : reportText(reportModel()), 'rp-copied', 'rp-fallback'));
     /* enregistrement du rapport : seulement là où la page a reçu la capacité « downloads » */
-    let dl = null;
+    /* copie de la page ouverte hors de Claude : le fichier est enregistré par le navigateur */
+    let dl = window.claude && window.claude.use ? null : { save: async ({ filename, data }) => {
+      const mime = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', html: 'text/html;charset=utf-8', json: 'application/json;charset=utf-8' }[filename.split('.').pop().toLowerCase()] || 'application/octet-stream';
+      const url = URL.createObjectURL(new Blob([data], { type: mime })), a = document.createElement('a'); a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } };
     document.querySelectorAll('input[name=rp-mode]').forEach(i => { i.checked = (i.value === 'client') === rpClient(); i.addEventListener('change', () => { S.rpMode = i.value; store.set('rpmode', i.value); renderReport(); }); });
     const showSave = on => { $('btn-rp-save').hidden = !on; $('btn-rp-pdf').hidden = !on; $('btn-rp-xlsx').hidden = !on; $('rp-save-hint').hidden = !on; };
     try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dl = d; PJ.dl = d; if (d) { showSave(true); renderProjects(); } }, () => {}); } catch (e) {}
+    if (dl) { PJ.dl = dl; showSave(true); }
     const saveFail = e => { const err = $('rp-error'), code = e && e.code; if (code === 'declined') return; err.textContent = t(code === 'rate_limited' ? 'rp.wait' : 'rp.nosave'); err.hidden = false; if (code !== 'rate_limited' && code !== 'bad_request') showSave(false); };
     $('btn-rp-pdf').addEventListener('click', async () => {
       const b = $('btn-rp-pdf'), err = $('rp-error'); if (!dl || b.disabled) return;
@@ -1057,6 +1063,8 @@
   $('btn-copy').addEventListener('click', () => copyText(summaryText(), 'copied', 'copy-fallback'));
   $('btn-copymap').addEventListener('click', () => copyText(mappingText(), 'copied-map', 'map-fallback'));
 
+  /*{{UX}}*/
+
   /* ----- Démarrage ----- */
   { const st = document.createElement('style'); st.textContent = RP_CSS + PDF_CSS + CL_CSS + CLP_CSS; document.head.appendChild(st); }
   setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindDossiers(); applyStatic(); renderGuide(); renderMethod();
@@ -1080,5 +1088,6 @@
   })();
   try { if (window.matchMedia('(max-width: 980px)').matches) $('calc-box').open = false; } catch (e) {}
   goTab(TABS.includes(location.hash.replace('#', '')) ? location.hash.replace('#', '') : 'guide', true);
+  uxInit();
   window.__zakat = S; window.__zakatTest = { clientModel, clientText, clientFile, clientPages, reportModel, reportHTML, reportText, reportFile, reportPdf, reportXlsx, reportFilename, checks, hawlView, pxInfo, decide, undecide, refresh };
 })();
