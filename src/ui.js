@@ -145,7 +145,7 @@
   function renderMethod() {
     $('method').innerHTML = `<nav class="toc"><h3>${esc(t('m.toc'))}</h3>${['livre'].concat(MSEC, 'refs').map(m => `<button type="button" data-sec="${m}">${esc(t('m.' + m + '.t'))}</button>`).join('')}</nav>` +
       `<div class="m-list"><div class="m-head"><h2>${esc(t('m.h'))}</h2><p class="lead">${esc(t('m.lead'))}</p></div><section class="card" id="m-livre">${lvCard()}</section>` +
-      MSEC.map(m => `<section class="card" id="m-${m}"><h3>${esc(t('m.' + m + '.t'))}</h3><div class="prose">${t('m.' + m + '.b')}</div>${lvRefs(m)}</section>`).join('') +
+      MSEC.map(m => `<section class="card" id="m-${m}"><h3>${esc(t('m.' + m + '.t'))}</h3><div class="prose">${t('m.' + m + '.b')}${m === 'dettes' ? grilleHTML() : ''}</div>${lvRefs(m)}</section>`).join('') +
       /* références citées par le référentiel des règles, avec ce qui a été lu et ce qui ne l'a pas été ; sujets de divergence */
       `<section class="card" id="m-refs"><h3>${esc(t('m.refs.t'))}</h3><div class="prose"><p>${esc(t('ref.intro'))}</p><ul class="refs">${Object.keys(RULES.REFS).map(id => { const x = RULES.REFS[id];
         return `<li><b>${esc(refName(id))}</b>${x.url ? ` — <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)}</a>` : ''}<br><span>${esc(t(x.lu))}</span>${x.reserve ? `<br><em>${esc(t(x.reserve))}</em>` : ''}</li>`; }).join('')}</ul>` +
@@ -660,10 +660,12 @@
     if (d.plusValuesTitres > 0) add(A.gains === 'yes' ? 'done' : 'def', 'gains', 'interets', b('gains', { amount: money(d.plusValuesTitres) }), { arb: 1, opts: O('gains', ['no', 'yes'], { amount: money(d.plusValuesTitres) }), sel: A.gains === 'yes' ? 'yes' : 'no' });
     const info = (on, id, m, v) => { if (on) add('info', id, m, b(id, v)); };
     info(d.jetons, 'crypto', 'titres', { amount: money(d.jetons) });
-    info(d.dividendes > 0, 'div', 'dettes', { amount: money(d.dividendes) });
-    info(d.regulActif || d.regulPassif, 'regul', 'creances', { asset: money(d.regulActif), liab: money(d.regulPassif) });
+    const qd = ty => S.dos.some(x => x.type === ty);
+    info(d.dividendes > 0 && !qd('divp'), 'div', 'dettes', { amount: money(d.dividendes) });
+    if (qd('pca')) { if (d.regulActif) add('info', 'regul', 'creances', t('k.regul.a', { asset: money(d.regulActif) })); }
+    else info(d.regulActif || d.regulPassif, 'regul', 'creances', { asset: money(d.regulActif), liab: money(d.regulPassif) });
     info(d.enCoursServices > 0, 'services', 'stocks', { amount: money(d.enCoursServices) });
-    info(d.provisions > 0, 'prov', 'dettes', { amount: money(d.provisions) });
+    info(d.provisions > 0 && !qd('prov15'), 'prov', 'dettes', { amount: money(d.provisions) });
     info(r.t.INT, 'accr', 'interets', { amount: money(r.t.INT) });
     info(d.interetsRecus > 0, 'intrec', 'interets', { amount: money(d.interetsRecus) });
     info(j && S.cutoff < f.dmax, 'mid', 'taux', { date: fmtDate(S.cutoff), end: fmtDate(f.dmax) });

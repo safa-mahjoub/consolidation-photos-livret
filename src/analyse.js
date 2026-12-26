@@ -126,6 +126,12 @@ const ANALYSE = (() => {
     clients: [['recouvrable', 'CRE', 'NZ'], ['exclure', 'NZ']],
     fourd: [['recup', 'CRE', 'NZ'], ['acompte', 'NZ']],
     clic: [['avoir', 'DCT', 'NZ'], ['avance', 'NZ']],
+    immo: [['exigible', 'DCT', 'DLT'], ['echeancier', 'DCT', 'DLT'], ['contestee', 'NZ'], ['avis', 'NZ']],
+    divc: [['exigible', 'DCT', 'DLT'], ['echeancier', 'DCT', 'DLT'], ['nonexig', 'DLT'], ['contestee', 'NZ'], ['erreur', 'NZ']],
+    divp: [['nonexig', 'NZ'], ['exigible', 'DCT', 'NZ']],
+    pca: [['remb', 'DCT', 'NZ'], ['livrer', 'NZ']],
+    fnp: [['realisee', 'DCT', 'NZ'], ['non', 'NZ']],
+    prov15: [['non', 'CP'], ['certaine', 'DCT', 'CP']],
     immeuble: [['exploitation', 'IMM'], ['location', 'IMM'], ['revente', 'STK', 'IMM']],
     particip: [['durable', 'TLT'], ['revente', 'TIT', 'NZ'], ['dejapaye', 'NZ']],
     stocktiers: [['propre', 'STK', 'NZ'], ['tiers', 'NZ']],
@@ -136,7 +142,8 @@ const ANALYSE = (() => {
     avv: { m: 'creances', sujet: 'avances', h: 1, part: 1 }, avr: { m: 'dettes', sujet: 'avances', h: 1, part: 1 }, divers: { m: 'creances', sujet: 'douteuses', h: 1, part: 1 },
     ccd: { m: 'creances', sujet: 'cca', h: 1, part: 1 }, cca: { m: 'dettes', sujet: 'cca', h: 0, part: 1 }, fisc: { m: 'dettes', sujet: 'provisions', h: 0, part: 1 }, fiscd: { m: 'creances', sujet: 'douteuses', h: 0, part: 1 },
     caisse: { m: 'liquidites', sujet: null, h: 0, part: 1 }, caissec: { m: 'liquidites', sujet: null, h: 1 }, bloque: { m: 'liquidites', sujet: null, h: 0 }, clients: { m: 'creances', sujet: 'douteuses', h: 0, part: 1 },
-    fourd: { m: 'creances', sujet: 'avances', h: 0, part: 1 }, clic: { m: 'dettes', sujet: 'avances', h: 0, part: 1 }, immeuble: { m: 'immobilisations', sujet: null, h: 0, libre: 1 },
+    fourd: { m: 'creances', sujet: 'avances', h: 0, part: 1 }, clic: { m: 'dettes', sujet: 'avances', h: 0, part: 1 },
+    immo: { m: 'dettes', sujet: 'dettes', h: 0, part: 1 }, divc: { m: 'dettes', sujet: 'dettes', h: 0, part: 1 }, divp: { m: 'dettes', sujet: 'dettes', h: 0, part: 1 }, pca: { m: 'dettes', sujet: 'dettes', h: 0, part: 1 }, fnp: { m: 'dettes', sujet: 'dettes', h: 0, part: 1 }, prov15: { m: 'dettes', sujet: 'dettes', h: 0, part: 1 }, immeuble: { m: 'immobilisations', sujet: null, h: 0, libre: 1 },
     particip: { m: 'titres', sujet: 'participations', h: 0, libre: 1 }, stocktiers: { m: 'stocks', sujet: 'stocks', h: 0, part: 1 }, nature: { m: 'compta', sujet: null, h: 0 }
   };
   const RE = {
@@ -198,6 +205,9 @@ const ANALYSE = (() => {
         const g = Z.generic(r.lib, ''), gc = D ? g[1] : g[2];
         if (!g[4] && gc !== 'RES' && g[3].some(t => SPEC.indexOf(t) >= 0) && Z.poids(gc, p) !== Z.poids(r.defCat, p)) { type = 'nature'; d.alt = gc; why.push(['libelle', { cat: gc }]); }
       }
+      /* grille de déductibilité des dettes : les comptes « à analyser » ou « oui, si » reçoivent leur question */
+      const g15 = pcg && !D ? R.dette(c) : null;
+      if (!type && g15 && !r.inconnu) type = { '404': 'immo', '467': 'divc', '457': 'divp', '487': 'pca', '408': 'fnp', '15': 'prov15' }[g15.id] || null;
       if (!type) continue;
       const T = TYPES[type];
       /* signaux tirés des écritures */
@@ -245,7 +255,11 @@ const ANALYSE = (() => {
       for (const o of opts) enjeu = Math.max(enjeu, Math.abs((Z.poids(o.cat, p) - w0) * abs), o.rest ? Math.abs((Z.poids(o.rest, p) - w0) * abs) : 0);
       if (type === 'caisse' || type === 'bloque' || type === 'clients' || type === 'divers' || type === 'fiscd') enjeu = Math.max(enjeu, abs * w0);
       const haut = T.h || d.h || why.some(x => x[0] === 'ancien' || x[0] === 'odcharges' || x[0] === 'sansmvt' || x[0] === 'libelle');
-      const lvl = type === 'caissec' ? 'R' : ((type === 'avv' && M.avances === 'nature') || transp) && materiel(enjeu) ? 'R' : haut ? (materiel(enjeu) ? 'R' : enjeu >= mat.montant / 5 ? 'O' : 'V') : (materiel(enjeu) ? 'O' : 'V');
+      let lvl = type === 'caissec' ? 'R' : ((type === 'avv' && M.avances === 'nature') || transp) && materiel(enjeu) ? 'R' : haut ? (materiel(enjeu) ? 'R' : enjeu >= mat.montant / 5 ? 'O' : 'V') : (materiel(enjeu) ? 'O' : 'V');
+      if (g15 && lvl !== 'R') {
+        if (g15.v === 'A' || type === 'divp') lvl = enjeu >= mat.montant / 5 ? 'O' : 'V';
+        else if ((g15.v === 'O' || type === 'fnp' || type === 'prov15') && !why.length) lvl = 'V';      /* traitement arrêté par la grille : appliqué sans question */
+      }
       out.push({ id: type + ':' + r.key, type, key: r.key, compte: c, lib: r.lib, side: r.side, solde: r.solde, montant: abs, cat: cur, defCat: r.defCat, m: T.m, sujet: T.sujet, level: lvl, enjeu: Math.round(enjeu * 100) / 100,
         why, opts, def, auto, part: !!T.part, libre: !!T.libre, nature: d.nature || null, vars: d.vars, age: age && age.ok ? age : null, entries: principales(ds, pr, c, 5), mvtD: mD, mvtC: mC, an: P ? P.an / 100 : 0 });
     }

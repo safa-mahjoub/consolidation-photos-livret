@@ -21,6 +21,18 @@
   const toutVente = () => { const k = stkActif(); return !!k && k.base === 'vente' && !!S.det && S.det.stockVente < 0.005; };
   const materiel = x => x >= S.mat.montant || (S.base0 > 0 && x >= Math.abs(S.base0) * S.mat.pct / 100);
 
+  /* ----- Grille de déductibilité des dettes : méthodologie et annexes des rapports ----- */
+  const DV = { O: '✓', C: '✓', A: '!', N: '×' };
+  const detteV = g => DV[g.v] + ' ' + t('de.v.' + g.id), detteAutre = v => DV[v] + ' ' + t('de.x.' + v);
+  const grilleHTML = () => `<h4>${esc(t('de.t'))}</h4><p>${esc(t('de.p'))}</p><div class="scroll"><table class="grille"><thead><tr><th>${esc(t('rp.col.account'))}</th><th>${esc(t('de.c.nat'))}</th><th>${esc(t('de.c.ded'))}</th></tr></thead><tbody>${RULES.DETTES.map(g => `<tr><td>${g.id}</td><td>${esc(t('de.n.' + g.id))}</td><td>${esc(detteV(g))}</td></tr>`).join('')}</tbody></table></div>`;
+  /* lignes du tableau : la grille entière, avec les montants du dossier, puis les dettes hors grille */
+  function grilleRows() {
+    const pcg = !S.custom && (S.chart === 'pcg' || S.chart === 'dz'), G = ARBITRAGE.grilleDettes(S.cls.rows, S.rows, S.res.p, pcg), m = v => Math.abs(v) >= 0.005 ? money(v) : '—', z = (l, v) => l.bilan || l.deduit ? money(v) : '—';
+    const rows = (pcg ? G.lignes : []).map(l => [l.id, t('de.n.' + l.id), detteV(l), m(l.bilan), z(l, l.deduit)]);
+    for (const a of G.autres.slice().sort((x, y) => y.bilan - x.bilan)) rows.push([a.compte, a.ct ? t('rc.ct') : a.lib || '—', detteAutre(a.v), m(a.bilan), money(a.deduit)]);
+    return { rows, total: G.total, pcg, n: pcg ? G.lignes.length : 0 };
+  }
+
   /* ----- Activité et valeur de vente du stock -----
      Achat-revente : le stock de marchandises est compté d'office à sa valeur de vente, estimée avec la marge. Une décision ou un montant saisi par
      l'utilisateur l'emporte toujours. Un projet enregistré sans activité garde ses chiffres. */

@@ -31,7 +31,7 @@ const ZAKAT = (() => {
     pcg: `1=CP 15=CP#prov 16=DLT#emprunt 1688=INT#intcourus 17=DLT#emprunt 2=IMM 26=TLT 267=IMF 268=IMF 27=IMF 271=TLT 272=CRE#oblig 273=TLT 274=CRE#pret+creint 275=IMF#depot 296=TLT 297=IMF 2971=TLT 2972=CRE 2973=TLT
       31=STK#matiere 32=NZ#fourniture 321=STK#matiere 326=NZ#emballage 33=STK#vente 34=NZ#services 35=STK#vente 37=STK#vente+march 38=STK#transit 39=STK#depstock 392=NZ 3921=STK#depstock 393=STK#depstock+vente 394=NZ 395=STK#depstock+vente 397=STK#depstock+vente+march
       40=CRE/DCT 4091=NZ#avv 41=CRE/DCT 416=NZ#douteux 4191=NZ#avr 42=CRE/DCT 43=CRE/DCT 44=CRE/DCT 45=CRE/DLT#cc 456=NZ 457=CRE/NZ#div 46=CRE/DCT 47=NZ#attente 48=NZ#attente 486=CRE#regula 487=DCT#regulp 49=CRE 491=NZ#depcre
-      50=TIT 506=CRE#oblig 52=TIT#jeton 59=TIT 51=LIQ/DCT#banque 518=CRE/INT#intcourus 519=DCT#banque 53=LIQ 54=LIQ 58=LIQ
+      50=TIT 506=CRE#oblig 52=TIT#jeton 59=TIT 51=LIQ/DCT#banque 518=CRE/INT#intcourus 519=DCT#banque 5198=CRE/INT#intcourus 53=LIQ 54=LIQ 58=LIQ
       6=RES 7=RES 8=NZ 9=NZ 607=RES#achat 6087=RES#achat 6097=RES#achat 6037=RES#achat+varm 707=RES#ventem 7097=RES#ventem 661=RES#intch 762=RES#prodfin 763=RES#intrec+prodfin 764=RES#intrec+prodfin 767=RES#gain+prodfin 768=RES#intrec+prodfin`,
     ohada: `1=CP 16=DLT#emprunt 166=INT#intcourus 17=DLT#emprunt 18=DLT#emprunt 19=CP#prov 2=IMM 26=TLT 27=IMF 271=CRE#pret+creint 272=CRE#pret 273=CRE#pret 274=TLT 275=IMF#depot 296=TLT 297=IMF
       31=STK#vente+march 32=STK#matiere 33=NZ#fourniture 335=NZ#emballage 34=STK#vente 35=NZ#services 36=STK#vente 37=STK#vente 38=STK#transit 39=STK#depstock 391=STK#depstock+vente+march 393=NZ 394=STK#depstock+vente 395=NZ 396=STK#depstock+vente 397=STK#depstock+vente
@@ -46,7 +46,7 @@ const ZAKAT = (() => {
     dz: `1=CP 15=CP#prov 16=DLT#emprunt 1688=INT#intcourus 17=DLT#emprunt 18=NZ 2=IMM 26=TLT 266=IMF 267=IMF 268=IMF 27=IMF 271=TLT 272=CRE#oblig 273=TLT 274=CRE#pret+creint 275=IMF#depot 296=TLT 297=IMF
       30=STK#vente+march 31=STK#matiere 32=NZ#fourniture 326=NZ#emballage 33=STK#vente 34=NZ#services 35=STK#vente 36=NZ 37=STK#transit 38=NZ#attente 39=STK#depstock 390=STK#depstock+vente+march 392=NZ 393=STK#depstock+vente 394=NZ 395=STK#depstock+vente
       40=CRE/DCT 4091=NZ#avv 41=CRE/DCT 416=NZ#douteux 4191=NZ#avr 42=CRE/DCT 43=CRE/DCT 44=CRE/DCT 45=CRE/DLT#cc 456=NZ 457=CRE/NZ#div 46=CRE/DCT 47=NZ#attente 48=NZ#attente 481=CP#prov 486=CRE#regula 487=DCT#regulp 49=CRE 491=NZ#depcre
-      50=TIT 506=CRE#oblig 51=LIQ/DCT#banque 518=CRE/INT#intcourus 519=DCT#banque 52=TIT#jeton 53=LIQ 54=LIQ 58=LIQ 59=TIT
+      50=TIT 506=CRE#oblig 51=LIQ/DCT#banque 518=CRE/INT#intcourus 519=DCT#banque 5198=CRE/INT#intcourus 52=TIT#jeton 53=LIQ 54=LIQ 58=LIQ 59=TIT
       6=RES 7=RES 8=NZ 9=NZ 600=RES#achat 700=RES#ventem 661=RES#intch 762=RES#prodfin 763=RES#intrec+prodfin 767=RES#gain+prodfin 768=RES#intrec+prodfin`,
     tn: `1=CP 15=CP#prov 16=DLT#emprunt 17=NZ 18=DLT 2=IMM 25=TLT 257=IMF 258=IMF 26=IMF 261=TLT 262=CRE#oblig 295=TLT 296=IMF
       31=STK#matiere 32=NZ#fourniture 326=NZ#emballage 33=STK#vente 34=NZ#services 35=STK#vente 37=STK#vente+march 39=STK#depstock 392=NZ 393=STK#depstock+vente 394=NZ 395=STK#depstock+vente 397=STK#depstock+vente+march

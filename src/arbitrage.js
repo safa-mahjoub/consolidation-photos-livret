@@ -169,6 +169,25 @@ const ARBITRAGE = (() => {
     });
   }
 
-  return { classer, categoriseur, etat, lignes, appliquer, incidences, plage, synthese, fiabilite, soldes };
+  /* ----- Grille de déductibilité des dettes -----
+     Rapproche chaque dette du bilan de la grille du référentiel. lignes : une par compte de la grille ({ id, v, bilan, deduit, comptes }) ; autres : dettes
+     hors grille, une par compte. deduit : ce que le calcul retranche vraiment, hors intérêts. total : somme des montants déduits.
+     cls : lignes d'origine ; app : lignes après arbitrage ; pcg : la numérotation est celle du plan français. */
+  function grilleDettes(cls, app, p, pcg) {
+    const L = R.DETTES.map(g => ({ id: g.id, v: g.v, bilan: 0, deduit: 0, comptes: [] })), by = {}, autres = []; for (const l of L) by[l.id] = l;
+    const ded = new Map(); for (const r of app) if (!p.sansDettes && r.cat === 'DCT') { const k = r.key.split('#')[0]; ded.set(k, (ded.get(k) || 0) + cents(r.montant)); }
+    for (const r of cls) {
+      const has = x => r.tags.indexOf(x) >= 0, m = -cents(r.solde), g = pcg ? R.dette(r.compte) : null, d = ded.get(r.key) || 0;
+      if (!(m > 0) || r.defCat === 'RES') { if (d) autres.push({ compte: r.compte, lib: r.lib, v: 'C', bilan: 0, deduit: d }); continue; }
+      const dette = ['DCT', 'DLT', 'INT'].includes(r.defCat) || has('div') || has('avr') || has('prov'); if (!dette && !d) continue;
+      if (g) { const l = by[g.id]; l.bilan += m; l.deduit += d; l.comptes.push({ compte: r.compte, lib: r.lib, bilan: m / 100, deduit: d / 100 }); }
+      else autres.push({ compte: r.compte, lib: r.lib, v: r.defCat === 'INT' || has('prov') ? 'N' : has('cc') || has('avr') || has('div') || has('regulp') || has('banque') || r.defCat === 'DLT' || (pcg && /^41/.test(r.compte)) ? 'A' : 'C', bilan: m, deduit: d });
+    }
+    const ct = p.sansDettes ? 0 : cents(p.partCT || 0); if (ct) { if (pcg) by['164'].deduit += ct; else autres.push({ compte: '', lib: null, ct: true, v: 'C', bilan: 0, deduit: ct }); }
+    let total = 0; for (const l of L.concat(autres)) { total += l.deduit; l.bilan /= 100; l.deduit /= 100; }
+    return { lignes: L, autres, total: total / 100 };
+  }
+
+  return { grilleDettes, classer, categoriseur, etat, lignes, appliquer, incidences, plage, synthese, fiabilite, soldes };
 })();
 if (typeof module !== 'undefined') module.exports = ARBITRAGE;

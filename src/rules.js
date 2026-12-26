@@ -7,7 +7,7 @@
    textes officiels AAOIFI sont réservés aux abonnés). Le champ « lu » dit ce qui a été lu dans un extrait ; « reserve » dit ce qui ne l'a pas été.
    Aucun numéro de paragraphe n'est cité : ils n'ont pas pu être vérifiés sur les textes. */
 const RULES = (() => {
-  const VERSION = '2026.12-2', DATE = '2026-12-26';
+  const VERSION = '2026.12-3', DATE = '2026-12-26';
 
   const REFS = {
     methode: { org: 'auteur', titre: 'ref.methode.t', lu: 'ref.methode.lu' },
@@ -41,6 +41,15 @@ const RULES = (() => {
   const TAUX = { lunaire: 0.025, solaire: 0.02578, aaoifi: 0.025775, jLunaire: 354.37, jSolaire: 365.25 };
   const tauxConverti = () => TAUX.lunaire * TAUX.jSolaire / TAUX.jLunaire;
 
+  /* Grille de déductibilité des dettes, arrêtée par le cabinet, par numéro du plan comptable français (le plus long préfixe l'emporte).
+     v : O oui ; C oui si la condition est remplie ; A à analyser ; N non. px : comptes couverts, s'ils ne se limitent pas au numéro affiché. */
+  const DETTES = [
+    { id: '401', v: 'O', px: ['401', '403'] }, { id: '404', v: 'A', px: ['404', '405', '4084'] }, { id: '408', v: 'C' }, { id: '421', v: 'O' }, { id: '4282', v: 'A' }, { id: '431', v: 'C' }, { id: '437', v: 'C' },
+    { id: '4382', v: 'A' }, { id: '4421', v: 'O' }, { id: '444', v: 'C' }, { id: '4455', v: 'O' }, { id: '4486', v: 'A' }, { id: '455', v: 'A' }, { id: '457', v: 'C' }, { id: '467', v: 'A' },
+    { id: '164', v: 'C', px: ['16', '17'] }, { id: '519', v: 'C', px: ['519', '512', '514', '517'] }, { id: '15', v: 'N' }, { id: '1688', v: 'N', px: ['1688', '5186', '5198'] }, { id: '487', v: 'A' }
+  ];
+  function dette(compte) { let b = null, n = 0; for (const g of DETTES) for (const x of g.px || [g.id]) if (x.length > n && String(compte).startsWith(x)) { b = g; n = x.length; } return b; }
+
   /* Seuil de matérialité des arbitrages : montant en monnaie des comptes, ou part de l'assiette provisoire. */
   const MATERIALITE = { montant: 500, pct: 5 };
 
@@ -57,6 +66,6 @@ const RULES = (() => {
     return null;
   }
 
-  return { VERSION, DATE, REFS, TOPICS, BY_ID, TAUX, tauxConverti, MATERIALITE, methode, estDefaut, parametres, categorie };
+  return { VERSION, DATE, REFS, TOPICS, BY_ID, TAUX, tauxConverti, MATERIALITE, DETTES, dette, methode, estDefaut, parametres, categorie };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;

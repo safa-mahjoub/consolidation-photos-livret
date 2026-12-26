@@ -220,7 +220,9 @@ details.grp.unk > summary { background: var(--warn-bg); color: var(--warn); }
 .m-list { display: grid; gap: 16px; min-width: 0; }
 .m-head { display: grid; gap: 6px; max-width: 75ch; }
 .m-head h2 { font-size: 1.4rem; }
-.prose { display: grid; gap: 10px; max-width: 78ch; }
+.prose { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 78ch; overflow-wrap: anywhere; }
+.prose table.grille { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.prose .grille th, .prose .grille td { text-align: start; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); overflow-wrap: normal; }
 .prose ul { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 7px; }
 .card.hl { outline: 3px solid var(--gold); }
 

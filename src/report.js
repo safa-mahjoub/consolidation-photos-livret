@@ -168,6 +168,8 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     sec(t('rp.s.accounts'), inB.length ? inB : [{ p: t('rp.acc.none') }], true);
     const out = live.filter(x => !zak(x.cat));
     sec(t('rp.s.excluded'), [out.length ? { head: [T(t('rp.col.account')), T(t('rp.col.label')), N(t('rp.col.balance')), T(t('rp.col.cat')), T(t('rp.as.why'))], rows: out.map(x => [x.compte, x.lib || '—', money(Math.abs(x.solde)) + ' ' + t(x.solde >= 0 ? 'ds.debit' : 'ds.credit'), t('cat.' + x.cat), rowOrigin(x)]), acc: 1, cls: 'wide' } : { p: t('rp.acc.none') }]);
+    const gd = grilleRows(), gdR = gd.rows.concat([['', t('de.total'), '', '', money(gd.total)]]);
+    sec(t('rp.s.dettes'), [{ p: t('de.p') + (p.sansDettes ? ' ' + t('de.sans') : '') }, { head: [T(t('rp.col.account')), T(t('de.c.nat')), T(t('de.c.ded')), N(t('de.c.bil')), N(t('de.c.mt'))], rows: gdR, rowCls: gdR.map((x, i) => i === gdR.length - 1 ? 'fin' : ''), cls: 'wide' }, { p: t('de.note'), cls: 'small' }]);
     sec(t('rp.s.anom'), [S.anom.length ? { list: S.anom.map(anomText) } : { p: t('rp.anom.none') }, S.anom.length ? { p: t(S.anomVues ? 'rp.anom.seen' : 'rp.anom.unseen'), cls: 'small' } : null]);
     sec(t('rp.s.fia'), [{ head: [T(t('rp.fia.c')), T(t('rp.arb.col.st')), T(t('rp.fia.f'))], rows: fia.controles.map(c => [t('fc.' + c.id + '.t'), t('fst.' + c.st), fiaText(c)]), rowCls: fia.controles.map(c => c.st === 'block' ? 'todo' : c.st === 'warn' ? 'reco' : '') }]);
     sec(t('rp.s.method'), [
