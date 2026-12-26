@@ -244,4 +244,5 @@ const q3 = FEC.parse('Compte;Intitulé;Débit;Crédit\n512000;' + Q('Banque; com
   console.log('ok  Analyse du seuil : or et argent, indivisibilité, cas au fil de l’année');
 }
 require('./pro.js');
+require('./pennylane.js');
 console.log('\nTous les tests passent.');

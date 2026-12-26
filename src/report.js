@@ -183,6 +183,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     sec(t('rp.s.hist'), [H.length ? { head: [T(t('hi.c.at')), T(t('hi.c.by')), T(t('hi.c.type')), T(t('hi.c.obj')), T(t('hi.c.ch')), T(t('hi.c.just'))], rows: H.map(x => [x.at, x.by, x.type, x.objet, x.ch, x.just || '—']), cls: 'wide hist' } : { p: t('hi.none') }]);
     const params = [[t(j ? 'p.date' : 'p.date.balance'), fmtDate(S.cutoff) + (h ? ' · ' + h : '')], [t('p.rate'), tauxLabel()], [t('p.nisab'), t(silver ? 'p.nisab.silver' : 'p.nisab.gold')],
       [t(silver ? 'p.silver' : 'p.gold'), np ? '—' : money(silver ? p.prixArgent : p.prixOr) + pxNote()], [t('p.currency'), S.cur], [t('p.form'), t('form.' + S.forme)], [t('f.file'), S.name], [t('f.kind'), t('f.kind.' + S.kind)]];
+    if (S.pl) params.push([t('pn.src.t'), plSource() + ' ' + plNotes().map(x => x[1]).join(' ')]);
     if (j) params.push([t('f.period'), fmtDate(f.dmin) + ' – ' + fmtDate(f.dmax)]);
     params.push([t('s1.chart'), t('chart.' + S.chart)], [t('f.accounts'), numf(new Set(S.bals.map(b => b.compte)).size)], [t('f.lines'), numf(f.lines)], [t('f.debit'), money(f.totD)], [t('f.credit'), money(f.totC)]);
     sec(t('rp.s.params'), [{ kv: params }, { h4: t('rp.s.checks') }, L.length ? { list: L.map(c => '[' + stLabel(c) + '] ' + c.title + ' — ' + c.body + (decision(c) ? ' → ' + t('k.dec', { x: decision(c) }) : '')) } : { p: t('rp.checks.none') }]);

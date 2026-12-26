@@ -4,7 +4,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = { get(k) { try { return localStorage.getItem('zakat.' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('zakat.' + k, v); } catch (e) {} } };
   const LANGS = ['fr', 'en', 'ar'], LOC = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-u-nu-latn' };
-  const TABS = ['guide', 'simulation', 'rapport', 'methode'];
+  const TABS = ['guide', 'dossiers', 'simulation', 'rapport', 'methode'];
   const MSEC = ['principes', 'formule', 'liquidites', 'creances', 'stocks', 'titres', 'immobilisations', 'dettes', 'interets', 'seuil', 'taux', 'associes', 'prive', 'licite', 'compta', 'limites'];
   const CURS = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'MAD', 'DZD', 'TND', 'XOF', 'XAF', 'EGP', 'SAR', 'AED', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'TRY', 'MYR', 'IDR', 'PKR'];
   const LUN = ZAKAT.TAUX_LUNAIRE, SOL = ZAKAT.TAUX_SOLAIRE;
@@ -21,7 +21,7 @@
   S.chartUser = ZAKAT.CHART_IDS.includes(store.get('chart')) ? store.get('chart') : (S.lang === 'fr' ? 'pcg' : 'gen');
   try { S.needs = JSON.parse(store.get('needs') || '{}') || {}; } catch (e) { S.needs = {}; }
   /* version cabinet : méthode par sujet, seuils de matérialité, décisions par dossier, journal des décisions, contrôles confirmés, origine du prix */
-  const proReset = () => Object.assign(S, { meth: {}, mat: Object.assign({}, RULES.MATERIALITE), dec: {}, hist: [], rapproche: false, anomVues: false, pxm: {}, pxRefOk: false, paye: 0, loan: null, loanErr: false,
+  const proReset = () => Object.assign(S, { pl: null, meth: {}, mat: Object.assign({}, RULES.MATERIALITE), dec: {}, hist: [], rapproche: false, anomVues: false, pxm: {}, pxRefOk: false, paye: 0, loan: null, loanErr: false,
     tauxPerso: false, tauxJust: '', dosOpen: new Set(), dosAuto: false, dos: [], anom: [], anomAll: [], stk: {}, rows: [], hw: null, dosKey: null });
   proReset();
 
@@ -71,7 +71,7 @@
   function setLang(l) {
     S.lang = l; store.set('lang', l); setLocale(); applyStatic(); renderGuide(); renderMethod(); renderMeth();
     if (S.ds) { setInputs(); refresh(false); renderAccounts(); renderAssoc(); renderCols(); renderRatioCalc(); renderAct(); }
-    applyStatic(); renderReport();
+    applyStatic(); renderReport(); renderDos();
   }
 
   /* ----- Champs générés une fois ----- */
@@ -209,7 +209,7 @@
   };
   const isSaved = id => PJ.list.some(m => m.id === id);
   const byRecent = () => PJ.list.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
-  const metaObj = () => JSON.parse(JSON.stringify({ id: PJ.id, file: S.name, company: S.company.trim(), cutoff: S.cutoff, updated: Date.now(), state: stateObj() }));
+  const metaObj = () => JSON.parse(JSON.stringify({ id: PJ.id, file: S.name, company: S.company.trim(), cutoff: S.cutoff, updated: Date.now(), sum: resume(), state: stateObj() }));
   const upsert = m => { const i = PJ.list.findIndex(x => x.id === m.id); if (i >= 0) PJ.list[i] = m; else PJ.list.push(m); renderProjects(); };
   /* enregistre le fichier et les saisies du projet courant */
   function keepProject() {
@@ -253,7 +253,7 @@
     sel.value = S.sample ? '__sample' : PJ.id || '';
     const del = $('pj-del'); del.hidden = S.sample || !saved; delete del.dataset.armed; del.textContent = t('pj.del'); del.classList.remove('danger');
     $('pj-exp').hidden = S.sample || !saved || !PJ.dl;
-    $('pj-count').textContent = t('pj.count', { n: list.length });
+    $('pj-count').textContent = t('pj.count', { n: list.length }); renderVue();
   }
   /* Projet en fichier : le fichier comptable importé et toutes les saisies, pour le reprendre sur un autre poste ou le transmettre. Rien n'est envoyé. */
   const PJ_APP = 'zakat-binomial';
@@ -265,6 +265,7 @@
     const propre = x => typeof x === 'string' ? x.replace(/[<>"]/g, c => ({ '<': '‹', '>': '›', '"': '”' }[c])) : Array.isArray(x) ? x.map(propre) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== '__proto__').map(([k, v]) => [k, propre(v)])) : x;
     const nb = (v, d) => v == null || v === '' || !Number.isFinite(+v) ? d : +v, st = propre(o.state), d = o.data, p = {};
     for (const k in ZAKAT.DEFAULTS) if (st.p && k in st.p) { const def = ZAKAT.DEFAULTS[k], v = st.p[k]; p[k] = typeof def === 'boolean' ? !!v : k === 'baseNisab' ? (v === 'argent' ? 'argent' : 'or') : def === null || typeof def === 'number' ? nb(v, def) : v; }
+    { const q = st.pl; st.pl = q && typeof q === 'object' && Number.isInteger(q.id) ? Object.assign(q, { du: nb(q.du, 0), au: nb(q.au, 0), fin: nb(q.fin, 0), n: nb(q.n, 0), nDiff: nb(q.nDiff, 0), as: q.as && typeof q.as === 'object' ? Object.assign(q.as, { n: nb(q.as.n, 0), pm: nb(q.as.pm, 0), somme: nb(q.as.somme, 0), autre: nb(q.as.autre, 0) }) : {} }) : null; }
     st.p = p; st.cutoff = nb(st.cutoff, 0); st.cloture = nb(st.cloture, st.cutoff); st.gold = nb(st.gold, null); st.silver = nb(st.silver, null); st.paye = nb(st.paye, 0); st.ts = Date.now();
     if (!/^20\d{6}$/.test(String(st.cutoff))) throw new Error('date');
     if (Array.isArray(st.associes)) st.associes = st.associes.map(a => Object.assign({}, a, { nom: String((a && a.nom) || ''), pct: nb(a && a.pct, 0), fpz: nb(a && a.fpz, 0) }));
@@ -313,7 +314,7 @@
       : Object.assign({ journals: new Map(), entries: pk.R.map(g => Object.assign(base(g), { j: '', l: '' })) }, pk.m); };
   const stateObj = () => ({ v: 2, ts: Date.now(), company: S.company, cur: S.cur, name: S.name, id: S.id, chart: S.chart, custom: S.custom ? [...S.custom.values()] : null, overrides: S.overrides, arb: S.arb, cutoff: S.cutoff, cloture: S.cloture, tauxAuto: S.tauxAuto,
     gold: S.gold, silver: S.silver, p: S.p, forme: S.forme, associes: S.associes, rc: S.rc, firstYear: S.firstYear, chartSeen: S.chartSeen, tab: S.tab,
-    meth: S.meth, mat: S.mat, dec: S.dec, hist: S.hist, rapproche: S.rapproche, anomVues: S.anomVues, pxm: S.pxm, pxRefOk: S.pxRefOk, paye: S.paye, loan: S.loan, tauxPerso: S.tauxPerso, tauxJust: S.tauxJust, stk: S.stk, rules: RULES.VERSION });
+    meth: S.meth, mat: S.mat, dec: S.dec, hist: S.hist, rapproche: S.rapproche, anomVues: S.anomVues, pxm: S.pxm, pxRefOk: S.pxRefOk, paye: S.paye, loan: S.loan, tauxPerso: S.tauxPerso, tauxJust: S.tauxJust, stk: S.stk, pl: S.pl, rules: RULES.VERSION });
   const readSession = () => {                 /* ancien emplacement : un seul fichier */
     try { const b = sess.get('data'); if (!b) return null; let state = null; try { state = JSON.parse(sess.get('state')); } catch (e) {} return { state, data: JSON.parse(b) }; } catch (e) { return null; }
   };
@@ -336,7 +337,7 @@
       if (st.rc) S.rc = st.rc; S.firstYear = !!st.firstYear; S.chartSeen = !!st.chartSeen; S.showInfos = null; S.fpzWho = 0; S.cls = null; S.restoredTab = st.tab;
       /* dossiers enregistrés avant la version cabinet : ces champs manquent, ils prennent leur valeur de départ */
       proReset(); Object.assign(S, { meth: st.meth || {}, mat: Object.assign({}, RULES.MATERIALITE, st.mat || {}), dec: st.dec || {}, hist: Array.isArray(st.hist) ? st.hist : [], rapproche: !!st.rapproche, anomVues: !!st.anomVues,
-        pxm: st.pxm || {}, pxRefOk: !!st.pxRefOk, paye: st.paye || 0, loan: st.loan || null, tauxPerso: !!st.tauxPerso, tauxJust: st.tauxJust || '', stk: st.stk || {} });
+        pxm: st.pxm || {}, pxRefOk: !!st.pxRefOk, paye: st.paye || 0, loan: st.loan || null, tauxPerso: !!st.tauxPerso, tauxJust: st.tauxJust || '', stk: st.stk || {}, pl: st.pl && typeof st.pl === 'object' ? st.pl : null });
       refresh(true); setInputs(); renderAssoc(); renderCols(); renderMeth(); loadPx(true);
       if (S.custom) { $('btn-mapclear').hidden = false; const ms = $('map-status'); ms.hidden = false; ms.textContent = t('s1.map.ok', { n: S.custom.size }); }
       return true;
@@ -354,7 +355,7 @@
       S.ds = ds; S.showInfos = null; S.reloaded = true;
       if (ds.kind === 'journal') { const fn = FEC.fromFilename(name); S.cloture = fn && fn.cloture >= ds.dmin && fn.cloture <= ds.dmax ? fn.cloture : ds.dmax; if (!(S.cutoff >= ds.dmin && S.cutoff <= ds.dmax)) S.cutoff = S.cloture; }
       S.packed = packData(ds); S.kept = null; S.hw = null;
-      refresh(true); setInputs(); renderAssoc(); renderCols(); flashResult(); loadPx(); keepProject();
+      refresh(true); setInputs(); renderAssoc(); renderCols(); flashResult(); if (!PN.muet) { loadPx(); keepProject(); }
       return;
     }
     S.reloaded = false;
@@ -378,8 +379,8 @@
     S.p.interetsRecus = S.det.interetsRecus;
     /* le fichier importé devient un projet enregistré dans le navigateur ; l'exemple et l'état vide ne sont pas enregistrés */
     if (sample || empty) S.packed = null; else { S.packed = packData(ds); S.kept = null; }
-    setInputs(); refresh(false); renderAssoc(); renderCols(); renderMeth(); loadPx(true);
-    if (!sample && !empty) keepProject(); else if (empty && PJ.id && !S.booting) store.set('active', PJ.id);
+    setInputs(); refresh(false); renderAssoc(); renderCols(); renderMeth(); if (!PN.muet) loadPx(true);
+    if (!sample && !empty) { if (!PN.muet) keepProject(); } else if (empty && PJ.id && !S.booting) store.set('active', PJ.id);
     renderProjects();
   }
   function loadTable(tbl, name) {
@@ -483,7 +484,7 @@
       (S.reloaded ? `<p class="small"><span class="tag ok">${esc(t('st.done'))}</span> ${esc(t('f.reloaded'))}</p>` : '') +
       (f.bad ? `<p class="error small">${esc(t('w.skipped', { n: f.bad }))}</p>` : '') +
       (S.madeNew ? `<p class="small">${esc(t('f.newpj'))}</p>` : '') +
-      (S.sample || S.kept == null ? '' : `<p class="small muted">${esc(t(S.kept ? 'f.kept' : 'f.notkept'))}</p>`);
+      plInfo() + (S.sample || S.kept == null ? '' : `<p class="small muted">${esc(t(S.kept ? 'f.kept' : 'f.notkept'))}</p>`);
   }
   function renderResult() {
     const r = S.res, h = hijri(S.cutoff), np = noPrice();
@@ -810,6 +811,7 @@
 /*{{PRO}}*/
 /*{{REPORT}}*/
 /*{{LIVRE}}*/
+/*{{DOSSIERS}}*/
   /* ----- Détail par compte ----- */
   function renderAccounts() {
     const kS = stkActif(), stkNote = r => { const v = kS && r.cat === 'STK' ? kS.v[r.key.split('#')[0]] : null; return v == null ? '' : t('stk.acc', { amount: money(v) }); };
@@ -1028,7 +1030,7 @@
 
   /* ----- Démarrage ----- */
   { const st = document.createElement('style'); st.textContent = RP_CSS + PDF_CSS; document.head.appendChild(st); }
-  setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); applyStatic(); renderGuide(); renderMethod();
+  setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindDossiers(); applyStatic(); renderGuide(); renderMethod();
   let restored = false;
   PJ.id = store.get('active') || newId();
   S.booting = true; loadEmpty(); S.booting = false;                    /* départ à zéro, le temps de retrouver le projet en cours */

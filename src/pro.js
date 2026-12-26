@@ -67,7 +67,7 @@
     const f = S.ds, j = S.kind === 'journal', M = RULES.methode(S.meth), et = [...S.ap.etats.values()], px = pxInfo();
     let sD = 0, sC = 0; for (const b of S.bals) { const c = ZAKAT.cents(b.solde); if (c > 0) sD += c; else sC -= c; }
     const hw = M.nisab !== 'fin' ? hawlData() : null;
-    return { vide: !!S.empty, kind: S.kind, ecart: f.ecart, hasAN: f.hasAN, premier: S.firstYear || !!S.p.moisActivite, jours: j && f.dmin ? ANALYSE.jours(f.dmin, f.dmax) + 1 : 0, cutoff: S.cutoff, dmax: f.dmax,
+    return { vide: !!S.empty, kind: S.kind, ecart: f.ecart, hasAN: f.hasAN, premier: S.firstYear || !!S.p.moisActivite, jours: j && f.dmin ? ANALYSE.jours(f.dmin, f.dmax) + 1 : 0, cutoff: S.cutoff, dmax: S.pl && S.pl.fin > f.dmax ? S.pl.fin : f.dmax,
       nClo: S.pr.nClo, detail: S.pr.detail, rapproche: S.rapproche, soldesD: sD / 100, soldesC: sC / 100, inconnus: S.det.inconnus, inconnusMontant: S.det.inconnusMontant, inconnusMateriel: materiel(S.det.inconnusMontant || 0),
       rouges: et.filter(e => e.st === 'todo').length, oranges: et.filter(e => e.st === 'reco').length, points: L.filter(c => c.st === 'todo' && !FIA_OWN.has(c.id)).length,
       anomR: S.anom.filter(a => a.niv === 'R').length, anomO: S.anom.filter(a => a.niv === 'O').length, anomVues: S.anomVues,

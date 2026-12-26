@@ -9,9 +9,10 @@
 
   <nav class="tabs" id="tabs">
     <a href="#guide" data-tab="guide"><span class="tn">1</span><span data-i18n="tab.guide"></span></a>
-    <a href="#simulation" data-tab="simulation"><span class="tn">2</span><span data-i18n="tab.sim"></span></a>
-    <a href="#rapport" data-tab="rapport"><span class="tn">3</span><span data-i18n="tab.report"></span></a>
-    <a href="#methode" data-tab="methode"><span class="tn">4</span><span data-i18n="tab.method"></span></a>
+    <a href="#dossiers" data-tab="dossiers"><span class="tn">2</span><span data-i18n="tab.dos"></span></a>
+    <a href="#simulation" data-tab="simulation"><span class="tn">3</span><span data-i18n="tab.sim"></span></a>
+    <a href="#rapport" data-tab="rapport"><span class="tn">4</span><span data-i18n="tab.report"></span></a>
+    <a href="#methode" data-tab="methode"><span class="tn">5</span><span data-i18n="tab.method"></span></a>
   </nav>
 
   <div class="pjbar" id="pjbar">
@@ -27,6 +28,10 @@
 
   <section class="tab" id="tab-guide"><div id="guide"></div></section>
 
+  <p class="note-box small" id="pn-fige" data-i18n="pn.fige" hidden></p>
+
+  <section class="tab" id="tab-dossiers" hidden><section class="card" id="dos-pn"></section><section class="card" id="dos-vue"></section></section>
+
   <section class="tab" id="tab-simulation" hidden>
     <div class="sim">
       <div class="main">
@@ -39,6 +44,7 @@
               <div class="row">
                 <label class="btn primary" for="file" data-i18n="s1.choose"></label>
                 <input type="file" id="file" accept=".txt,.csv,.tsv,.fec,.xlsx,.xls,.ods,text/plain,text/csv">
+                <a class="btn" href="#dossiers" data-go="dossiers" data-i18n="pn.lien"></a>
                 <button type="button" id="btn-sample" data-i18n="s1.reload"></button>
               </div>
               <div id="import-error" class="error" hidden></div>
