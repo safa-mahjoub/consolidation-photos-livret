@@ -93,7 +93,7 @@ const ZAKAT = (() => {
     K(/current (portion|maturit)|short.term (loan|borrowing|debt)|part (courante|a moins d.?un an)|الجز المتداول|قروض قصيره/, 'DCT', 0, 'partct'),
     K(/loans? (to|receivable|granted)|prets? (accorde|au personnel)|قروض ممنوحه|سلف (ال)?(موظفين|عاملين)/, 'CRE', 0, 'pret+creint'),
     K(/loan|borrowing|mortgage|lease liabilit|emprunt|hypotheque|bonds? payable|debenture|قرض|قروض|تمويل|مرابحه/, 'DLT', 0, 'emprunt'),
-    K(/end of service|gratuity|provision|مخصص|نهايه الخدمه/, 'CP', 0, 'prov'),
+    K(/end of service|gratuity|(?:^|[^a-z])provision|مخصص|نهايه الخدمه/, 'CP', 0, 'prov'),
     K(/payable|creditors?|accrued|accruals|fournisseurs?|a payer|داينون|دايني?ن|ذمم داينه|موردون|موردين|مستحقه? الدفع|مستحقات|مصاريف مستحقه/, 'CRE', 'DCT'),
     K(/\bvat\b|\btax|\btva\b|impots?|ضريبه|ضرايب|زكاه مستحقه/, 'CRE', 'DCT'),
     K(/receivable|debtors?|customers?|clients?|مدينون|مديني?ن|ذمم مدينه|عملا/, 'CRE', 'DCT'),
@@ -137,6 +137,11 @@ const ZAKAT = (() => {
 
   /* Regroupe les soldes (par compte et par tiers) en lignes « compte + sens du solde ». Un client créditeur devient une dette,
      un fournisseur débiteur une créance. Les comptes de charges et de produits forment le résultat. */
+  /* Un compte de stock ne peut être que compté en stocks ou laissé hors calcul : l'y mettre en titres, créances ou dettes n'a pas de sens
+     et le ferait échapper à la correction du stock. Un ancien reclassement de ce type est ignoré. */
+  const estStock = (def, tags) => def === 'STK' || tags.some(x => x === 'fourniture' || x === 'emballage' || x === 'services');
+  const permis = (def, rule, cat) => !(rule[0] && estStock(def, rule[3]) && cat !== 'STK' && (CATS[cat].zak || cat === 'INT'));
+  const choix = r => r.numero && estStock(r.defCat, r.tags) ? ['STK', 'NZ'].concat(r.cat === 'STK' || r.cat === 'NZ' ? [] : [r.cat]) : CHOICES;
   function classify(bals, overrides, chart, custom) {
     overrides = overrides || {};
     const map = new Map(), pl = [];
@@ -148,8 +153,8 @@ const ZAKAT = (() => {
       if (def === 'RES') { resultat = (cents(resultat) - cents(b.solde)) / 100; pl.push({ compte: b.compte, lib: b.lib, solde: b.solde, tags: rule[3] }); continue; }
       let row = map.get(key);
       if (!row) {
-        const cat = overrides[key] || def;
-        row = { key, compte: b.compte, lib: b.lib, side, solde: 0, tiers: 0, mvtD: 0, mvtC: 0, an: 0, n: 0, last: 0, defCat: def, cat, tags: rule[3], inconnu: !!rule[4] && !overrides[key], modifie: cat !== def };
+        const voulu = overrides[key], refus = voulu && !permis(def, rule, voulu) ? voulu : '', cat = refus ? def : voulu || def;
+        row = { key, compte: b.compte, lib: b.lib, side, solde: 0, tiers: 0, mvtD: 0, mvtC: 0, an: 0, n: 0, last: 0, defCat: def, cat, tags: rule[3], numero: !!rule[0], refus, inconnu: !!rule[4] && !overrides[key], modifie: cat !== def };
         map.set(key, row);
       }
       row.solde += cents(b.solde); row.mvtD += cents(b.mvtD); row.mvtC += cents(b.mvtC); row.an += cents(b.an); row.n += b.n || 0; if (b.last > row.last) row.last = b.last;
@@ -173,7 +178,16 @@ const ZAKAT = (() => {
     for (const r of rows) if (r.cat === 'STK') { const k = cleBase(r.key), e = m.get(k) || { key: k, compte: r.compte, lib: r.lib, dep: estDepStock(r), livre: 0, saisi: stockSaisi(r, stk) }; e.livre += cents(r.montant); m.set(k, e); }
     const hors = stk && stk.hors > 0 ? cents(stk.hors) : 0; let livre = 0, corr = hors, n = hors ? 1 : 0;
     const lignes = [...m.values()].map(e => { const reel = e.saisi == null ? e.livre : e.saisi; livre += e.livre; corr += reel - e.livre; if (e.saisi != null) n++; return { key: e.key, compte: e.compte, lib: e.lib, dep: e.dep, livre: e.livre / 100, reel: reel / 100, corrige: e.saisi != null, ecart: (reel - e.livre) / 100 }; });
-    return { lignes, hors: hors / 100, livre: livre / 100, corr: corr / 100, reel: (livre + corr) / 100, n };
+    return { lignes, hors: hors / 100, livre: livre / 100, corr: corr / 100, reel: (livre + corr) / 100, n,
+      /* stock ajouté alors que celui de la comptabilité reste compté : à remplacer, ou à confirmer (stk.ajout) */
+      doublon: hors > 0 && !stk.ajout && [...m.values()].some(e => !e.dep && e.saisi == null && e.livre) };
+  }
+  /* Montant retenu pour chaque ligne de stock : le montant réel saisi prend la place de celui de la comptabilité (livre). Un compte partagé
+     en plusieurs lignes ne porte le montant réel qu'une fois. */
+  function retenus(rows, stk) {
+    const out = new Map(), q = stk ? new Map(stocks(rows, stk).lignes.filter(l => l.corrige).map(l => [l.key, l])) : new Map(), vus = new Set();
+    for (const r of rows) { const k = cleBase(r.key), l = r.cat === 'STK' ? q.get(k) : null; if (!l) continue; out.set(r, vus.has(k) ? null : { montant: l.reel, livre: l.livre }); vus.add(k); }
+    return out;
   }
 
   /* Ce que la comptabilité permet d'estimer ou de signaler automatiquement. Avec un stock corrigé, l'estimation du prix de vente part du stock réel :
@@ -375,23 +389,23 @@ const ZAKAT = (() => {
   /* Composition de la fortune zakatable corrigée : chaque compte retenu et chaque montant saisi, avec son signe, puis les comptes laissés de côté.
      Mêmes règles que compute() ; la somme des groupes redonne r.fczCorrigee au centime. */
   function composition(rows, r) {
-    const p = r.p, t = r.t, groupes = [], hors = rows.filter(x => !CATS[x.cat].zak || (p.sansDettes && (x.cat === 'DCT' || x.cat === 'INT')));
+    const p = r.p, t = r.t, reel = retenus(rows, p.stk), groupes = [], hors = rows.filter(x => !CATS[x.cat].zak || (p.sansDettes && (x.cat === 'DCT' || x.cat === 'INT')));
     const groupe = (id, cats, signe, ajouts) => {
-      const lignes = cats.length ? rows.filter(x => cats.includes(x.cat)).map(x => ({ row: x, montant: (signe * cents(x.montant) || 0) / 100 })) : [];
+      const lignes = cats.length ? rows.filter(x => cats.includes(x.cat) && reel.get(x) !== null).map(x => reel.has(x) ? { row: x, montant: reel.get(x).montant, livre: reel.get(x).livre } : { row: x, montant: (signe * cents(x.montant) || 0) / 100 }) : [];
       const aj = ajouts.map(([k, v]) => ({ id: k, montant: r2(v) || 0 })).filter(a => a.montant);
       if (lignes.length || aj.length) groupes.push({ id, lignes, ajouts: aj, total: (lignes.concat(aj).reduce((s, x) => s + cents(x.montant), 0) || 0) / 100 });
     };
     groupe('LIQ', ['LIQ'], 1, [['ajliq', r.ajLiq]]);
     groupe('TIT', ['TIT'], 1, [['valeurTIT', r.titresCT - t.TIT]]);
     groupe('CRE', ['CRE'], 1, [['ajcre', r.ajCre], ['creancesPerdues', -p.creancesPerdues]]);
-    groupe('STK', ['STK'], 1, [['stockCorr', r.stockCorr], ['complementStocks', p.complementStocks], ['stocksInvendus', -p.stocksInvendus]]);
+    groupe('STK', ['STK'], 1, [['stockHors', p.stk && p.stk.hors > 0 ? p.stk.hors : 0], ['complementStocks', p.complementStocks], ['stocksInvendus', -p.stocksInvendus]]);
     groupe('TLT', ['TLT'], 1, [['valeurTLT', r.titresLTBase - t.TLT], ['ratioTLT', r.titresLT - r.titresLTBase]]);
     if (!p.sansDettes) groupe('DCT', ['DCT', 'INT'], -1, [['partCT', -p.partCT], ['ajdet', -r.ajDet]]);
     if (!p.sansInterets) groupe('INTERETS', [], 1, (p.sansDettes ? [] : [['interetsCourus', t.INT], ['interetsAutres', p.interetsAutres]]).concat([['interetsRecus', -p.interetsRecus]]));
     return { groupes, hors, total: (groupes.reduce((s, g) => s + cents(g.total), 0) || 0) / 100 };
   }
 
-  return { TYPES, typeActivite, valeurVente, CATS, ORDER, CHOICES, CHART_IDS, ruleFor, classify, detect, stocks, stockSaisi, compute, composition, totalBilan, licite, fpz, metal, ratioTitres, valeurComptableAction, actions, fondsPropres,
+  return { TYPES, typeActivite, valeurVente, CATS, ORDER, CHOICES, CHART_IDS, ruleFor, classify, detect, stocks, retenus, choix, permis, stockSaisi, compute, composition, totalBilan, licite, fpz, metal, ratioTitres, valeurComptableAction, actions, fondsPropres,
            nisabAnalyse, nisabCas, poids, zakatPour, cents, fois, generic, norm, estActif, TAUX_LUNAIRE, TAUX_SOLAIRE, DEFAULTS, NISAB_GRAMMES, NISAB_ARGENT, r2 };
 })();
 if (typeof module !== 'undefined') module.exports = ZAKAT;

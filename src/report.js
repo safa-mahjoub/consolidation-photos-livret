@@ -135,7 +135,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     for (const g of CP.groupes) {
       cr.push([fzNom(g.id), '', nega(g.total)]); cc.push('tot');
       const ls = g.lignes.slice().sort((a, b) => Math.abs(b.montant) - Math.abs(a.montant)), vus = ls.length > MAXC + 1 ? ls.slice(0, MAXC) : ls, reste = ls.slice(vus.length);
-      for (const l of vus) { const e = fzEtat(l.row); cr.push([l.row.compte, (l.row.lib || '—') + (e ? ' — ' + e : ''), nega(l.montant)]); cc.push(''); }
+      for (const l of vus) { const e = [fzLivre(l), fzEtat(l.row)].filter(Boolean).join(' — '); cr.push([l.row.compte, (l.row.lib || '—') + (e ? ' — ' + e : ''), nega(l.montant)]); cc.push(''); }
       if (reste.length) { cr.push(['', t('sc.rest', { n: reste.length }), nega(ZAKAT.r2(reste.reduce((s, l) => s + l.montant, 0)))]); cc.push(''); }
       for (const a of g.ajouts) { cr.push(['', fzAjout(a), sgn(a.montant)]); cc.push(''); }
     }
@@ -168,8 +168,8 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
 
     /* annexes */
     const live = S.rows.filter(x => Math.abs(x.solde) >= 0.005), zak = c => ZAKAT.CATS[c].zak;
-    const inB = []; for (const c of ZAKAT.ORDER) { if (!zak(c)) continue; const rs = live.filter(x => x.cat === c); if (!rs.length) continue;
-      inB.push({ h4: t('cat.' + c) + ' — ' + money(ZAKAT.r2(rs.reduce((s, x) => s + x.montant, 0))) }, { head: [T(t('rp.col.account')), T(t('rp.col.label')), N(t('rp.col.amount')), T(t('rp.col.origin'))], rows: rs.map(x => [x.compte, x.lib || '—', money(x.montant), rowOrigin(x)]), acc: 1 }); }
+    const reel = ZAKAT.retenus(S.rows, r.p.stk), val = x => reel.has(x) ? (reel.get(x) || { montant: 0 }).montant : x.montant, inB = []; for (const c of ZAKAT.ORDER) { if (!zak(c)) continue; const rs = live.filter(x => x.cat === c); if (!rs.length) continue;
+      inB.push({ h4: t('cat.' + c) + ' — ' + money(ZAKAT.r2(rs.reduce((s, x) => s + val(x), 0))) }, { head: [T(t('rp.col.account')), T(t('rp.col.label')), N(t('rp.col.amount')), T(t('rp.col.origin'))], rows: rs.map(x => [x.compte, x.lib || '—', money(val(x)), reel.get(x) ? fzLivre(reel.get(x)) : rowOrigin(x)]), acc: 1 }); }
     sec(t('rp.s.accounts'), inB.length ? inB : [{ p: t('rp.acc.none') }], true);
     const out = live.filter(x => !zak(x.cat));
     sec(t('rp.s.excluded'), [out.length ? { head: [T(t('rp.col.account')), T(t('rp.col.label')), N(t('rp.col.balance')), T(t('rp.col.cat')), T(t('rp.as.why'))], rows: out.map(x => [x.compte, x.lib || '—', money(Math.abs(x.solde)) + ' ' + t(x.solde >= 0 ? 'ds.debit' : 'ds.credit'), t('cat.' + x.cat), rowOrigin(x)]), acc: 1, cls: 'wide' } : { p: t('rp.acc.none') }]);
@@ -326,8 +326,9 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     const sh2 = [H(['', t('rp.x.item'), t('rp.x.src'), t('rp.col.amount')])].concat(calcRows().map(([sg, lbl, src, v, cls]) => [sg, cls ? B(lbl) : lbl, plain(src), cls ? { v, s: 'bn' } : v]),
       stkActif() ? (q => [[], H([t('rp.col.account'), t('stk.h'), t('stk.c.book'), t('stk.c.real')])].concat(q.lignes.map(l => [l.compte, l.lib || '', l.livre, l.reel]), q.hors ? [['', t('stk.hors'), 0, q.hors]] : [], [['', B(t('stk.total')), { v: q.livre, s: 'bn' }, { v: q.reel, s: 'bn' }], ['', W(plain(t('stk.rp', { base: t('stk.base.' + (stkActif().base || 'cout')), just: (stkActif().just || '').trim() || t('rp.nojust') })))]]))(stkData()) : [],
       [[]], [H([t('rp.as.pass'), '', '', t('rp.col.amount')])].map(x => x), [['', t('sy.init'), '', syn.initiale]], syn.retraitements.map(x => ['', plain(retrLabel(x)), t('rc.type.' + x.type), x.montant]), [['', B(t('sy.corr')), '', { v: syn.corrigee, s: 'bn' }]]);
+    const reel = ZAKAT.retenus(S.rows, r.p.stk);
     const sh3 = [H([t('rp.col.account'), t('rp.col.label'), t('rp.x.side'), t('rp.col.balance'), t('rp.col.cat'), t('rp.x.weight'), t('rp.x.inbase'), t('rp.col.origin')])].concat(
-      S.rows.filter(x => Math.abs(x.solde) >= 0.005).map(x => [x.compte, x.lib || '', t(x.solde >= 0 ? 'ds.debit' : 'ds.credit'), Math.abs(x.solde), t('cat.' + x.cat), { v: ZAKAT.poids(x.cat, P), s: 'p' }, ZAKAT.r2(ZAKAT.poids(x.cat, P) * x.solde), plain(rowOrigin(x))]));
+      S.rows.filter(x => Math.abs(x.solde) >= 0.005).map(x => [x.compte, x.lib || '', t(x.solde >= 0 ? 'ds.debit' : 'ds.credit'), Math.abs(x.solde), t('cat.' + x.cat), { v: ZAKAT.poids(x.cat, P), s: 'p' }, reel.has(x) ? (reel.get(x) || { montant: 0 }).montant : ZAKAT.r2(ZAKAT.poids(x.cat, P) * x.solde), plain(reel.get(x) ? fzLivre(reel.get(x)) : rowOrigin(x))]));
     const sh4 = [H([t('rp.col.account'), t('rp.col.label'), t('rp.x.type'), t('rp.x.level'), t('rp.as.book'), t('rp.arb.col.st'), t('rp.arb.col.dec'), t('rp.as.kept'), t('rp.x.dbase'), t('rp.arb.col.just'), t('hi.c.at'), t('hi.c.by')])].concat(
       S.dos.map(d => { const e = dosEtat(d), u = S.dec[d.id] || {}, x = syn.retraitements.find(q => q.id === d.id); return [d.compte, d.lib || '', t('dt.' + d.tx), t('lv.' + d.level), d.montant, t('ds.' + e.st), plain(decText(d, e)), e.retenu || 0, x ? x.montant : 0, W(u.just || ''), u.at ? fmtDT(u.at) : '', u.by || '']; }));
     const sh5 = [H([t('nis.y.col.date'), t('nis.y.col.fz'), t('r.nisab'), t('nis.y.col.pos')])];

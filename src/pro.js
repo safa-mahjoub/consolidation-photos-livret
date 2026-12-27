@@ -15,6 +15,7 @@
   const methP = () => { const k = stkActif(), q = Object.assign({}, S.p, RULES.parametres(S.meth), { associes: S.associes, stk: k, aj: ajActif() }); if (toutVente()) q.complementStocks = 0; return q; };
   /* ----- Stock réel saisi par l'utilisateur -----
      Une correction vaut pour la date à laquelle elle a été saisie : S.stk = { date : { v, hors, base, just } }. Le solde du fichier reste affiché à côté. */
+  const stkIci = () => PJ.id + '@' + S.cutoff;      /* dossier et date où l'on a demandé la ligne « stock en plus » */
   const stkCur = () => S.stk[S.cutoff] || null;
   const stkActif = () => { const c = stkCur(); return !S.empty && c && (c.hors > 0 || Object.keys(c.v || {}).length) ? c : null; };
   /* tout le stock à revaloriser est déjà saisi au prix de vente : aucun complément ne s'y ajoute */
@@ -369,14 +370,14 @@
   function stkData() { const q = ZAKAT.stocks(S.rows, stkActif()); q.lignes.sort((a, b) => a.compte < b.compte ? -1 : 1); return q; }
   function renderStock() {
     const box = $('stk-box'); box.hidden = !!S.empty; if (S.empty) return;
-    const q = stkData(), c = stkCur() || {}, tb = $('stk-table'), sig = S.lang + S.cur + S.cutoff + '|' + q.lignes.map(l => l.key + l.livre).join(';');
+    const q = stkData(), c = stkCur() || {}, tb = $('stk-table'), horsVu = !q.lignes.some(l => !l.dep) || c.hors > 0 || S.stkPlus === stkIci(), sig = S.lang + S.cur + S.cutoff + horsVu + '|' + q.lignes.map(l => l.key + l.livre).join(';');
     $('stk-sum').textContent = q.n ? `${money(q.livre)} → ${money(q.reel)}` : money(q.livre);
     if (!(tb.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && tb.dataset.sig === sig)) {
       tb.dataset.sig = sig; const th = (k, n) => `<th${n ? ' class="amt"' : ''}>${esc(t(k))}</th>`, inp = (k, v, lab, ph) => `<input type="text" inputmode="decimal" class="amt" data-stk="${esc(k)}" aria-label="${esc(lab)}" value="${v == null ? '' : esc(nfIn.format(v))}" placeholder="${esc(nfIn.format(ph))}">`;
       const lb = k => ` data-l="${esc(t(k))}"`;
       tb.innerHTML = `<thead><tr>${th('rp.col.account')}${th('stk.c.book', 1)}${th('stk.c.real', 1)}${th('stk.c.gap', 1)}</tr></thead><tbody>` +
         q.lignes.map(l => `<tr data-k="${esc(l.key)}"><td><b class="num">${esc(l.compte)}</b> <bdi>${esc(l.lib || '')}</bdi>${l.dep ? `<span class="src">${esc(t('stk.dep'))}</span>` : ''}</td><td class="amt num"${lb('stk.c.book')}>${money(l.livre)}</td><td class="amt"${lb('stk.c.real')}>${inp(l.key, (c.v || {})[l.key], t('stk.c.real') + ' ' + l.compte, Math.abs(l.livre))}</td><td class="amt num g"${lb('stk.c.gap')}></td></tr>`).join('') +
-        `<tr data-k="+"><td>${esc(t('stk.hors'))}<span class="src">${esc(t('stk.hors.d'))}</span></td><td class="amt num"${lb('stk.c.book')}>—</td><td class="amt"${lb('stk.c.real')}>${inp('+', c.hors || null, t('stk.hors'), 0)}</td><td class="amt num g"${lb('stk.c.gap')}></td></tr>` +
+        (!horsVu ? '' : `<tr data-k="+"><td>${esc(t('stk.hors'))}<span class="src">${esc(t('stk.hors.d'))}</span></td><td class="amt num"${lb('stk.c.book')}>—</td><td class="amt"${lb('stk.c.real')}>${inp('+', c.hors || null, t('stk.hors'), 0)}</td><td class="amt num g"${lb('stk.c.gap')}></td></tr>`) +
         `<tr class="tot"><td>${esc(t('stk.total'))}</td><td class="amt num"${lb('stk.c.book')}>${money(q.livre)}</td><td class="amt num r"${lb('stk.c.real')}></td><td class="amt num g"${lb('stk.c.gap')}></td></tr></tbody>`;
     }
     const gap = new Map(q.lignes.map(l => [l.key, l.ecart])); gap.set('+', q.hors);
@@ -385,6 +386,8 @@
     $('stk-base').value = c.base || 'cout'; if (document.activeElement !== $('stk-just')) $('stk-just').value = c.just || ''; $('btn-stk-reset').hidden = !stkCur();
     const N = [], M = RULES.methode(S.meth).stocks, o = autreDate();
     if (!stkActif() && o) N.push(`${esc(t('stk.n.date', { date: fmtDate(+o), now: fmtDate(S.cutoff) }))} <button type="button" class="link" data-stkcopy="${o}">${esc(t('stk.n.copy'))}</button>`);
+    if (q.doublon) N.push(`${esc(t('stk.n.plus', { hors: money(q.hors), amount: money(q.livre) }))} <button type="button" class="link" data-stkplus="non">${esc(t('stk.n.remp'))}</button> · <button type="button" class="link" data-stkplus="oui">${esc(t('stk.n.ajout'))}</button>`);
+    if (!horsVu) N.push(`<button type="button" class="link" data-stkplus="ligne">${esc(t('stk.n.ligne'))}</button>`);
     if (stkActif()) {
       if (toutVente()) N.push(esc(t('stk.n.vente')) + (M === 'cout' ? ' ' + esc(t('stk.n.methode')) : ''));
       else if (S.p.complementStocks > 0 && M === 'vente') N.push(esc(t(Math.abs(S.p.complementStocks - S.det.complementStocks) < 0.01 ? 'stk.n.auto' : 'stk.n.comp', { amount: money(S.p.complementStocks) })));
@@ -408,7 +411,7 @@
     box.addEventListener('focusin', () => { avant = total(); });
     box.addEventListener('input', e => {
       const el = e.target, k = el.dataset.stk;
-      if (k) { const v = el.value.trim(), n = Math.max(0, amt(v)); stkChange(c => { if (k === '+') c.hors = n; else if (v === '') delete c.v[k]; else c.v[k] = n; }); }
+      if (k) { const v = el.value.trim(), n = Math.max(0, amt(v)); stkChange(c => { if (k === '+') { c.hors = n; if (S.stkPlus === stkIci()) c.ajout = true; } else if (v === '') delete c.v[k]; else c.v[k] = n; }); }
       else if (el.id === 'stk-just') stkChange(c => { c.just = el.value; });
     });
     box.addEventListener('change', e => {
@@ -422,7 +425,17 @@
     box.addEventListener('click', e => {
       const b = e.target.closest('button[data-stkcopy]');
       if (b) { const o = S.stk[b.dataset.stkcopy]; if (o) { avant = total(); stkChange(c => { Object.assign(c, JSON.parse(JSON.stringify(o))); }); $('stk-table').dataset.sig = ''; renderStock(); trace(['stk.h']); } return; }
-      if (e.target.closest('#btn-stk-reset')) { avant = total(); const suit = compSuit(); delete S.stk[S.cutoff]; if (suit) compReestime(); $('stk-table').dataset.sig = ''; setInputs(); refresh(); trace(['stk.reset']); }
+      const pl = e.target.closest('button[data-stkplus]');
+      if (pl) {
+        const a = pl.dataset.stkplus, q = stkData(); $('stk-table').dataset.sig = '';
+        if (a === 'ligne') { S.stkPlus = stkIci(); renderStock(); const i = $('stk-table').querySelector('[data-stk="+"]'); if (i) i.focus(); return; }
+        avant = total();
+        /* le stock saisi prend la place de la comptabilité : sur le compte s'il n'y en a qu'un, sinon les comptes sont mis à zéro */
+        if (a === 'non') stkChange(c => { const L = q.lignes.filter(l => !l.dep); for (const l of q.lignes) c.v[l.key] = 0; if (L.length === 1) { c.v[L[0].key] = c.hors; c.hors = 0; } });
+        else stkChange(c => { c.ajout = true; });
+        $('stk-table').dataset.sig = ''; renderStock(); trace(['stk.h']); return;
+      }
+      if (e.target.closest('#btn-stk-reset')) { avant = total(); const suit = compSuit(); delete S.stk[S.cutoff]; S.stkPlus = ''; if (suit) compReestime(); $('stk-table').dataset.sig = ''; setInputs(); refresh(); trace(['stk.reset']); }
     });
   }
 

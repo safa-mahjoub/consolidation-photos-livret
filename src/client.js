@@ -108,8 +108,8 @@
     for (const g of CP.groupes) {
       let z = 0; const add = (a, c) => { rows.push(a); cls.push(c || (z++ % 2 ? '' : 'z')); };
       /* au-delà de douze comptes, les plus petits sont regroupés : le rapport détaillé les liste tous */
-      const ls = g.lignes.filter(l => Math.abs(l.montant) >= 0.005).sort((a, b) => Math.abs(b.montant) - Math.abs(a.montant)), vus = ls.length > CL_MAX + 1 ? ls.slice(0, CL_MAX) : ls, reste = ls.slice(vus.length);
-      for (const l of vus) add([l.row.compte, l.row.lib || '—', moins(g.id === 'DCT' ? -l.montant : l.montant), clTrait(l.row)]);
+      const ls = g.lignes.filter(l => Math.abs(l.montant) >= 0.005 || l.livre).sort((a, b) => Math.abs(b.montant) - Math.abs(a.montant)), vus = ls.length > CL_MAX + 1 ? ls.slice(0, CL_MAX) : ls, reste = ls.slice(vus.length);
+      for (const l of vus) add([l.row.compte, l.row.lib || '—', moins(g.id === 'DCT' ? -l.montant : l.montant), l.livre == null ? clTrait(l.row) : fzLivre(l)]);
       if (reste.length) { const v = ZAKAT.r2(reste.reduce((q, l) => q + l.montant, 0)); add(['', t('cr.reste', { n: reste.length }), moins(g.id === 'DCT' ? -v : v), t('cr.voir')]); }
       for (const a of g.ajouts) add(['', fzAjout(a), moins(g.id === 'DCT' ? -a.montant : a.montant), t(a.id === 'interetsCourus' || a.id === 'ratioTLT' ? 'fz.rule' : a.id === 'complementStocks' && S.arb.stockRule ? 'cr.t.marge' : 'cr.t.saisi')]);
       add(['', t('cr.s.' + g.id), moins(g.id === 'DCT' ? -g.total : g.total), ''], 'tot');

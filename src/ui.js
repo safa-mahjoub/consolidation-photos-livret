@@ -587,8 +587,7 @@
     if (tt.TIT || p.valeurTIT != null) rows.push(['+', t('l.tit'), p.valeurTIT != null ? t('l.src.market') : cnt('TIT'), r.titresCT, '', 'titres']);
     rows.push(['+', t('l.cre'), cnt('CRE'), tt.CRE, '', 'creances']);
     if (r.ajCre) rows.push(['+', t('rc.ajcre'), t('l.src.entered'), r.ajCre, '', 'creances']);
-    rows.push(['+', t('l.stk'), cnt('STK'), tt.STK, '', 'stocks']);
-    if (Math.abs(r.stockCorr) >= 0.005) rows.push([r.stockCorr > 0 ? '+' : '–', t('l.stkcorr'), t('l.src.entered'), Math.abs(r.stockCorr), '', 'stocks']);
+    rows.push(['+', t('l.stk'), stkActif() ? (tt.STK ? t(stkData().doublon || stkActif().ajout && stkActif().hors > 0 ? 'stk.src.plus' : 'stk.src', { amount: money(tt.STK) }) : t('stk.src.seul')) : cnt('STK'), ZAKAT.r2(tt.STK + r.stockCorr), '', 'stocks']);
     if (p.complementStocks) rows.push(['+', t('l.stkadj'), S.arb.stockRule ? t('l.src.marge', { pct: pct(S.valo.taux, 2) }) : t('l.src.entered'), p.complementStocks, '', 'stocks']);
     rows.push(['=', t('l.ac'), '', r.actifsCirculants, 'tot']);
     if (p.creancesPerdues) rows.push(['–', t('l.lost'), t('l.src.entered'), p.creancesPerdues, '', 'creances']);
@@ -611,9 +610,10 @@
   }
   /* ----- Composition de la fortune zakatable : ouverte depuis le montant ----- */
   /* composition de la fortune : libellé d'une correction, et état d'un compte (arbitrage encore attendu, sinon décision prise). Sert au panneau et au rapport. */
-  const FZ_AJ = { valeurTIT: 'rc.tit', creancesPerdues: 'rc.depcre', stockCorr: 'rc.stockreel', ajliq: 'rc.ajliq', ajcre: 'rc.ajcre', ajdet: 'rc.ajdet', complementStocks: 'rc.stock', stocksInvendus: 'rc.invendus', valeurTLT: 'fz.tlt', partCT: 'rc.ct', interetsCourus: 'fz.intcourus', interetsAutres: 'rc.intpaid', interetsRecus: 'rc.intrec' };
+  const FZ_AJ = { valeurTIT: 'rc.tit', creancesPerdues: 'rc.depcre', stockHors: 'stk.hors', ajliq: 'rc.ajliq', ajcre: 'rc.ajcre', ajdet: 'rc.ajdet', complementStocks: 'rc.stock', stocksInvendus: 'rc.invendus', valeurTLT: 'fz.tlt', partCT: 'rc.ct', interetsCourus: 'fz.intcourus', interetsAutres: 'rc.intpaid', interetsRecus: 'rc.intrec' };
   const fzAjout = a => a.id === 'ratioTLT' ? t('fz.ratio', { pct: pctf(S.res.p.ratioTitresLT * 100, 1) }) : t(FZ_AJ[a.id]);
   const fzEtat = x => { const e = x.via ? S.ap.etats.get(x.via) : null; return e && (e.st === 'todo' || e.st === 'reco') ? t('ds.' + e.st) : x.partie || x.modifie || (e && e.src === 'user') ? rowOrigin(x) : ''; };
+  const fzLivre = l => l.livre == null ? '' : t('stk.remp', { amount: money(l.livre) });      /* stock réel à la place du montant comptable */
   const fzNom = id => id === 'INTERETS' ? t('fz.int') : t('cat.' + id);
   function renderFz() {
     const r = S.res, C = ZAKAT.composition(S.rows, r), neg = v => v < 0 ? sgn(v) : money(v);
@@ -623,7 +623,7 @@
     const why = fzEtat, par = (a, b) => Math.abs(b.montant) - Math.abs(a.montant);
     $('fz-date').textContent = t('r.at', { date: fmtDate(S.cutoff) }) + ' · ' + (S.sample ? t('r.sample') : $('p-company').value.trim() || S.name || '');
     $('fz-total').textContent = money(r.fczCorrigee);
-    $('fz-body').innerHTML = C.groupes.map(g => `<section><h3><span>${esc(fzNom(g.id))}</span><span class="num">${neg(g.total)}</span></h3><table class="calc fz">${g.lignes.sort(par).map(l => cpt(l.row, neg(l.montant), why(l.row))).join('')}${g.ajouts.map(aj).join('')}</table></section>`).join('') +
+    $('fz-body').innerHTML = C.groupes.map(g => `<section><h3><span>${esc(fzNom(g.id))}</span><span class="num">${neg(g.total)}</span></h3><table class="calc fz">${g.lignes.sort(par).map(l => cpt(l.row, neg(l.montant), [fzLivre(l), why(l.row)].filter(Boolean).join(' · '))).join('')}${g.ajouts.map(aj).join('')}</table></section>`).join('') +
       (C.groupes.length ? `<table class="calc fz"><tr class="tot"><td>${esc(t('l.fzc'))}</td><td class="amt num">${money(C.total)}</td></tr></table>` : `<p class="small">${esc(t('fz.none'))}</p>`) +
       (C.hors.length ? `<details class="sub"><summary><span>${esc(t('fz.out', { n: C.hors.length }))}</span></summary><p class="small muted">${esc(t('fz.out.p'))}</p>${ZAKAT.ORDER.map(c => { const L = C.hors.filter(x => x.cat === c); return !L.length ? '' : `<h4>${esc(t('cat.' + c))}</h4><table class="calc fz">${L.sort(par).map(x => cpt(x, neg(x.montant), ZAKAT.CATS[c].zak ? t('fz.nodebt') : rowOrigin(x))).join('')}</table>`; }).join('')}</details>` : '');
   }
@@ -715,7 +715,7 @@
       else if (!M.type && d.stockMarch > 0) add('todo', 'metier', 'stocks', t('k.metier.vide'), Object.assign(ch, { sel: null }));
       else if (M.type === 'autre' && deduit()) add('todo', 'metier', 'stocks', t('k.metier.ecart', Object.assign({ x: metierTxt() }, vm)), Object.assign(ch, { sel: M.type }));
     }
-    if (stkActif()) { const q = stkData(); add('done', 'stockreel', 'stocks', b('stockreel', { book: money(q.livre), real: money(q.reel), gap: sgn(q.corr) || money(0) }), { act: ['stk', t('stk.open')] }); }
+    if (stkActif()) { const q = stkData(); add(q.doublon ? 'todo' : 'done', 'stockreel', 'stocks', b('stockreel', { book: money(q.livre), real: money(q.reel), gap: sgn(q.corr) || money(0) }) + (q.doublon ? ' ' + t('stk.n.plus', { hors: money(q.hors), amount: money(q.livre) }) : ''), { act: ['stk', t('stk.open')] }); }
     if (d.stockVente > 0 && Mt.stocks === 'cout') add('info', 'stockcout', 'stocks', b('stockcout', { amount: money(d.stockVente) }));
     amount(d.stockVente > 0 && Mt.stocks === 'vente', 'stock', 'stocks', b('stock', { amount: money(d.stockVente) }) + (valoTxt() ? ' ' + valoTxt() : '') + (A.stockRule && S.valo.taux > 0 ? ' ' + t('k.stock.regle') : ''));
     amount(d.emprunts > 0, 'ct', 'dettes', b('ct', { amount: money(d.emprunts) }) + (d.partCT > 0 ? ' ' + t('k.ct.est', { est: money(d.partCT) }) : ''));
@@ -922,16 +922,16 @@
 /*{{DOSSIERS}}*/
   /* ----- Détail par compte ----- */
   function renderAccounts() {
-    const kS = stkActif(), stkNote = r => { const v = kS && r.cat === 'STK' ? kS.v[r.key.split('#')[0]] : null; return v == null ? '' : t('stk.acc', { amount: money(v) }); };
-    const rows = S.rows && S.rows.length ? S.rows : S.cls.rows, C = ZAKAT.CATS, viaUser = r => { if (!r.via) return false; const e = S.ap.etats.get(r.via); return !!e && (e.src === 'user' || !!r.partie); };
-    const opts = r => ZAKAT.CHOICES.map(c => `<option value="${c}"${c === r.cat ? ' selected' : ''}>${esc(t('cat.' + c))}${c === r.defCat && !r.inconnu ? ' ' + esc(t('d.default')) : ''}</option>`).join('');
+    const rows = S.rows && S.rows.length ? S.rows : S.cls.rows, reel = ZAKAT.retenus(rows, stkActif()), val = r => reel.has(r) ? (reel.get(r) || { montant: 0 }).montant : r.montant, C = ZAKAT.CATS, viaUser = r => { if (!r.via) return false; const e = S.ap.etats.get(r.via); return !!e && (e.src === 'user' || !!r.partie); };
+    const stkNote = r => [r.refus ? t('d.stkrefus', { cat: t('cat.' + r.refus) }) : '', reel.get(r) ? fzLivre(reel.get(r)) : ''].filter(Boolean).join(' · ');
+    const opts = r => ZAKAT.choix(r).map(c => `<option value="${c}"${c === r.cat ? ' selected' : ''}>${esc(t('cat.' + c))}${c === r.defCat && !r.inconnu ? ' ' + esc(t('d.default')) : ''}</option>`).join('');
     const note = r => { if (viaUser(r)) return rowOrigin(r); if (r.modifie) return t('d.changed'); if (r.inconnu) return t('d.unknown'); for (const tg of r.tags) { const n = NOTES[tg]; if (n && n[1] === r.cat) return t(n[0]); } return ''; };
     const line = r => `<tr class="${r.modifie || viaUser(r) ? 'mod' : ''}"><td class="c">${esc(r.compte)}</td><td>${esc(r.lib || '—')}<span class="note">${[stkNote(r), r.tiers ? t(r.side === 'D' ? 'd.tiers.d' : 'd.tiers.c', { n: r.tiers }) : '', note(r)].filter(Boolean).map(esc).join(' · ')}</span></td>` +
-      `<td class="a num">${money(r.montant)}</td><td class="s">${viaUser(r) ? `<span class="tag ok">${esc(t('d.via'))}</span>` : `<select data-key="${esc(r.key)}" data-def="${r.defCat}" aria-label="${esc(t('d.pick', { account: r.compte }))}">${opts(r)}</select>`}</td></tr>`;
+      `<td class="a num">${money(val(r))}</td><td class="s">${viaUser(r) ? `<span class="tag ok">${esc(t('d.via'))}</span>` : `<select data-key="${esc(r.key)}" data-def="${r.defCat}" aria-label="${esc(t('d.pick', { account: r.compte }))}">${opts(r)}</select>`}</td></tr>`;
     const group = (id, label, list, cls, total) => !list.length ? '' : `<details class="grp ${cls}" data-cat="${id}"${S.open.has(id) ? ' open' : ''}><summary><span class="lbl">${esc(label)} <span class="cnt">· ${esc(t('d.count', { n: list.length }))}</span></span><span class="num">${money(total)}</span></summary><div class="scroll"><table class="acc">${list.map(line).join('')}</table></div></details>`;
     const unk = rows.filter(r => r.inconnu);
     $('accounts').innerHTML = group('UNK', t('k.unknown.t'), unk, 'unk', ZAKAT.r2(unk.reduce((s, r) => s + Math.abs(r.solde), 0))) +
-      ZAKAT.ORDER.map(cat => { const list = rows.filter(r => r.cat === cat && !r.inconnu); return group(cat, t('cat.' + cat), list, C[cat].zak ? 'zak' : '', ZAKAT.r2(list.reduce((s, r) => s + r.montant, 0))); }).join('');
+      ZAKAT.ORDER.map(cat => { const list = rows.filter(r => r.cat === cat && !r.inconnu); return group(cat, t('cat.' + cat), list, C[cat].zak ? 'zak' : '', ZAKAT.r2(list.reduce((s, r) => s + val(r), 0))); }).join('');
     $('btn-reset').hidden = !Object.keys(S.overrides).length;
   }
   function mappingText() {

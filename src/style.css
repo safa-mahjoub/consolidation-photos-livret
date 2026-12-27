@@ -307,7 +307,7 @@ h3.sep.first { border-top: 0; padding-top: 0; }
 ul.lim { margin: 4px 0 0; padding-inline-start: 1.2em; display: grid; gap: 2px; } ul.refs { display: grid; gap: 10px; padding-inline-start: 1.2em; } ul.refs em { color: var(--muted); }
 @media (max-width: 560px) { .dos > summary { grid-template-columns: auto minmax(0, 1fr) auto; } .dos > summary .tag { grid-column: 2 / -1; justify-self: start; } .opts button { grid-template-columns: minmax(0, 1fr); } .opts button .oi { text-align: start; } }
 /* Stock réel et renvois de la fiabilité */
-table.stk input.amt { width: 9em; max-width: 100%; } table.stk td:first-child { min-width: 170px; } #stk-sum { font-size: .9rem; } .note .link { font-size: inherit; }
+table.stk input.amt { width: 7.2em; max-width: 100%; } table.stk td:first-child { min-width: 120px; } #stk-sum { font-size: .9rem; } .note .link { font-size: inherit; } @media (min-width: 561px) { table.calc.lic.stk { min-width: 0; width: 100%; } table.calc.lic.stk th, table.calc.lic.stk td { padding-inline: 4px; } }
 #fia-list ul.golist { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; gap: 2px; } #fia-list ul.golist li { display: block; padding: 0; border: 0; } #fia-list ul.anom li { display: list-item; } button.go { min-height: 28px; overflow-wrap: anywhere; } .golist button.go, .anom button.go { font-size: .82rem; }
 .cible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: var(--r); }
 @media (max-width: 560px) { table.calc.lic.stk { display: block; min-width: 0; width: 100%; } table.stk thead { display: none; } table.stk tbody { display: block; } table.stk tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
