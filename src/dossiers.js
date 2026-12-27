@@ -3,7 +3,7 @@
      balance, libellés de comptes, associés. Les données vont directement de Pennylane au navigateur ; rien n'est conservé ailleurs.
      Un projet n'est créé que pour les dossiers cochés, quand on lance la récupération. */
   const PN_SRV = 'PENNYLANE', PN_ASSOC = 'getCompanyShareholdersDirectoryShareCapitals', PN_PAR = 4, PN_MAXP = 3000;
-  const PN = { st: 'init', mcp: null, list: [], q: '', sel: new Set(), mode: 'dernier', date: 0, run: null, rows: new Map(), msg: '' };
+  const PN = { st: 'init', mcp: null, list: [], q: '', sel: new Set(), mode: 'annee', annee: Math.floor(today() / 1e4) - 1, date: (Math.floor(today() / 1e4) - 1) * 1e4 + 1231, run: null, rows: new Map(), msg: '' };
   /* erreurs qui concernent la connexion elle-même : inutile de continuer avec les dossiers suivants */
   const PN_STOP = { needs_reauth: 'reauth', server_not_connected: 'absent', server_not_found: 'absent', selection_required: 'choix', not_in_manifest: 'refus', consent_required: 'refus', approval_required: 'refus', blocked_by_policy: 'bloque', held_export: 'indispo', not_granted: 'indispo', capability_disabled: 'indispo', capability_removed: 'indispo', user_changed: 'indispo', cancelled: 'arret' };
   const pnErr = c => Object.assign(new Error(c), { pn: c });
@@ -38,7 +38,7 @@
 
   /* ----- Liste des dossiers ----- */
   async function pnConnect() {
-    if (PN.st === 'charge' || PN.run) return;
+    if (PN.st === 'charge' || occupe()) return;
     PN.st = 'charge'; PN.msg = ''; renderDos();
     try {
       const m = new Map(), add = c => { if (c && Number.isInteger(c.id)) m.set(c.id, Object.assign({}, m.get(c.id), { id: c.id, nom: String(c.name || c.id), siren: String(c.reg_no || (m.get(c.id) || {}).siren || ''), forme: String(c.legal_form || (m.get(c.id) || {}).forme || '') })); };
@@ -110,8 +110,8 @@
     return { pj: PJ.id, maj: !!ex, mem: !pose.ok };
   }
   async function pnRun(ids) {
-    if (PN.run || !ids.length) return;
-    const avant = isSaved(PJ.id) && !S.sample ? PJ.id : null, choix = { mode: PN.mode, date: PN.date };
+    if (occupe() || !ids.length) return;
+    const avant = isSaved(PJ.id) && !S.sample ? PJ.id : null, choix = { mode: PN.mode, date: PN.mode === 'annee' ? PN.annee : PN.date };
     PN.run = { ctl: new AbortController(), stop: false, i: 0, n: ids.length }; PN.msg = ''; PN.rows = new Map(ids.map(id => [id, { st: 'attente' }])); figer(true); renderDos();
     let fatal = null;
     for (const id of ids) {
@@ -134,7 +134,7 @@
     renderDos();
   }
   /* pendant une récupération, les projets sont ouverts et enregistrés un par un : la simulation et le rapport sont figés pour ne rien mélanger */
-  function figer(on) { for (const id of ['pjbar', 'tab-simulation', 'tab-rapport']) $(id).inert = on; document.body.classList.toggle('pn-run', on); $('pn-fige').hidden = !on; }
+  function figer(on) { for (const id of ['pjbar', 'tab-simulation', 'tab-rapport']) $(id).inert = on; document.body.classList.toggle('pn-run', on); const f = $('pn-fige'); f.hidden = !on; f.dataset.i18n = LOT.run ? 'lot.fige' : 'pn.fige'; f.textContent = t(f.dataset.i18n); }
 
   /* ----- Ce qu'il faut savoir d'un projet venu de Pennylane ----- */
   function plNotes() {
@@ -175,6 +175,7 @@
     const ko = [...PN.rows.values()].filter(x => x.st === 'erreur').length, ok = [...PN.rows.values()].filter(x => x.st === 'fait').length;
     el.innerHTML = (r ? `<p><b>${esc(t('pn.run', { i: r.i, n: r.n }))}</b> <span class="small muted">${esc(t('pn.garder'))}</span></p><progress max="${r.n}" value="${ok + ko}"></progress>` : PN.rows.size ? `<p><b>${esc(t('pn.bilan', { ok, ko }))}</b></p>` : '') +
       `<ul class="pn-list">${[...PN.rows].map(([id, x]) => `<li><span><bdi>${esc((PN.list.find(c => c.id === id) || {}).nom || id)}</bdi></span><span>${pnEtat(x)}</span></li>`).join('')}</ul>` +
+      (!r && ok && !LOT.run ? `<div class="row"><button type="button" class="primary" data-lot="choisir">${esc(t('lot.choisir', { n: ok }))}</button></div>` : '') +
       (r ? `<div class="row"><button type="button" data-pn="stop"${r.stop ? ' disabled' : ''}>${esc(t('pn.stop'))}</button></div>` : ko ? `<div class="row"><button type="button" data-pn="reprise">${esc(t('pn.reprise', { n: ko }))}</button></div>` : '');
   }
   function renderListe() {
@@ -186,7 +187,7 @@
   }
   function majSel() {
     const n = PN.sel.size, b = $('pn-go'); if (!b) return;
-    b.disabled = !n || !!PN.run || (PN.mode === 'date' && !PN.date); b.textContent = t('pn.go', { n: numf(n) });
+    b.disabled = !n || occupe() || (PN.mode === 'date' && !PN.date); b.textContent = t('pn.go', { n: numf(n) });
     $('pn-long').hidden = n <= 10; $('pn-nb').textContent = t('pn.nb', { n: numf(n), total: numf(PN.list.length) });
   }
   function renderDos() {
@@ -195,7 +196,8 @@
     const debut = PN.st !== 'ok';
     el.innerHTML = `<h2>${esc(t('pn.h'))}</h2><p>${esc(t('pn.p'))}</p><ul class="small pn-lit"><li>${esc(t('pn.p1'))}</li><li>${esc(t('pn.p2'))}</li><li>${esc(t('pn.p3'))}</li></ul>` + msg +
       (off ? `<p class="note-box small">${esc(t('pn.off'))}</p>` : debut ? `<div class="row"><button type="button" class="primary" data-pn="connect"${PN.st === 'charge' || PN.st === 'init' ? ' disabled' : ''}>${esc(t(PN.st === 'charge' ? 'pn.charge' : 'pn.connect'))}</button></div>` :
-        `<fieldset class="pn-date"${PN.run ? ' disabled' : ''}><legend>${esc(t('pn.d.h'))}</legend><label><input type="radio" name="pn-mode" value="dernier"${PN.mode === 'dernier' ? ' checked' : ''}> ${esc(t('pn.d.dernier'))}</label>` +
+        `<fieldset class="pn-date"${PN.run ? ' disabled' : ''}><legend>${esc(t('pn.d.h'))}</legend><label><input type="radio" name="pn-mode" value="annee"${PN.mode === 'annee' ? ' checked' : ''}> ${esc(t('pn.d.annee'))}</label><select id="pn-annee" aria-label="${esc(t('pn.d.annee'))}"${PN.mode === 'annee' ? '' : ' hidden'}>${[0, 1, 2, 3, 4].map(k => Math.floor(today() / 1e4) - k).map(y => `<option${y === PN.annee ? ' selected' : ''}>${y}</option>`).join('')}</select><span class="small muted" id="pn-annee-p"${PN.mode === 'annee' ? '' : ' hidden'}>${esc(t('pn.d.annee.p'))}</span>` +
+        `<label><input type="radio" name="pn-mode" value="dernier"${PN.mode === 'dernier' ? ' checked' : ''}> ${esc(t('pn.d.dernier'))}</label>` +
         `<label><input type="radio" name="pn-mode" value="encours"${PN.mode === 'encours' ? ' checked' : ''}> ${esc(t('pn.d.encours'))}</label><label><input type="radio" name="pn-mode" value="date"${PN.mode === 'date' ? ' checked' : ''}> ${esc(t('pn.d.date'))}</label><input type="date" id="pn-date" max="${iso(today())}" value="${PN.date ? iso(PN.date) : ''}" aria-label="${esc(t('pn.d.date'))}"${PN.mode === 'date' ? '' : ' hidden'}></fieldset>` +
         `<div class="row pn-outils"><input type="search" id="pn-q" value="${esc(PN.q)}" placeholder="${esc(t('pn.q'))}" aria-label="${esc(t('pn.q'))}"><button type="button" data-pn="tous">${esc(t('pn.tous'))}</button><button type="button" data-pn="aucun">${esc(t('pn.rien'))}</button><button type="button" data-pn="connect"${PN.run ? ' disabled' : ''}>${esc(t('pn.actu'))}</button></div>` +
         `<p class="small muted" id="pn-nb"></p><div id="pn-table"></div><p class="small" id="pn-long" hidden>${esc(t('pn.long'))}</p><div class="row"><button type="button" class="primary" id="pn-go" data-pn="go"></button></div>`) +
@@ -220,10 +222,11 @@
     el.addEventListener('change', e => {
       const c = e.target;
       if (c.dataset.co) { c.checked ? PN.sel.add(+c.dataset.co) : PN.sel.delete(+c.dataset.co); majSel(); }
-      else if (c.name === 'pn-mode') { PN.mode = c.value; $('pn-date').hidden = PN.mode !== 'date'; majSel(); }
+      else if (c.name === 'pn-mode') { PN.mode = c.value; $('pn-date').hidden = PN.mode !== 'date'; $('pn-annee').hidden = $('pn-annee-p').hidden = PN.mode !== 'annee'; majSel(); }
+      else if (c.id === 'pn-annee') PN.annee = +c.value;
       else if (c.id === 'pn-date') { PN.date = PENNYLANE.d8(c.value); if (PN.date > today()) PN.date = 0; majSel(); }
     });
-    window.addEventListener('beforeunload', e => { if (PN.run) e.preventDefault(); });
+    window.addEventListener('beforeunload', e => { if (occupe()) e.preventDefault(); });
     /* la connexion n'est proposée que là où la page y a droit ; rien n'est demandé à Pennylane avant un clic */
     const pret = m => { PN.mcp = m || null; if (PN.st === 'init') { PN.st = m ? 'pret' : 'off'; renderDos(); } };
     try { if (window.claude && window.claude.use) window.claude.use('mcp').then(pret, () => pret(null)); else pret(null); } catch (e) { pret(null); }

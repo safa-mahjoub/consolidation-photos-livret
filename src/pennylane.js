@@ -10,6 +10,11 @@ const PENNYLANE = (() => {
   /* date demandée → exercice qui la contient. mode 'dernier' : dernier exercice terminé à ce jour. Rend { err } quand rien ne convient. */
   function choix(fys, mode, date, auj) {
     if (mode === 'dernier') { const L = fys.filter(f => f.finish <= auj); return L.length ? { cutoff: L[L.length - 1].finish, fy: L[L.length - 1] } : { err: 'aucunfini' }; }
+    /* une année : l'exercice terminé cette année-là ; à défaut (premier exercice long, exercice décalé), la situation au 31 décembre dans l'exercice qui la contient */
+    if (mode === 'annee') {
+      const fin = date * 1e4 + 1231, L = fys.filter(f => Math.floor(f.finish / 1e4) === date && f.finish <= auj); if (L.length) { const f = L[L.length - 1]; return { cutoff: f.finish, fy: f }; }
+      const f = fin <= auj && fys.find(x => x.start <= fin && x.finish >= fin); return f ? { cutoff: fin, fy: f } : { err: 'horsan' };
+    }
     /* exercice en cours, arrêté à aujourd'hui : il n'a pas besoin d'être clôturé */
     if (mode === 'encours') { const f = fys.find(x => x.start <= auj && x.finish >= auj); return f ? { cutoff: auj, fy: f } : { err: 'sansencours' }; }
     if (!(date > 0) || date > auj) return { err: 'date' };

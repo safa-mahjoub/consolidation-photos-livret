@@ -28,7 +28,7 @@
 
   /* ----- Créer ----- */
   async function nouveauDossier() {
-    if (PN.run) return;
+    if (occupe()) return;
     const pn = PN.st !== 'off', d = $('gd-dlg');
     const attente = demander({ titre: t('gd.new.t'), large: true, html: `<p>${esc(t('gd.new.p'))}</p><div class="field"><label for="gd-nom">${esc(t('gd.nom'))}</label><input type="text" id="gd-nom" maxlength="120" autocomplete="off"><span class="hint">${esc(t('gd.nom.h'))}</span></div><p class="lbl">${esc(t('gd.src'))}</p>`,
       choix: [{ id: 'fichier', t: t('gd.src.f'), d: t('gd.src.f.d'), cls: 'primary' }].concat(pn ? [{ id: 'pennylane', t: t('gd.src.p'), d: t('gd.src.p.d') }] : [], [{ id: 'export', t: t('gd.src.e'), d: t('gd.src.e.d') }]) });
@@ -90,7 +90,7 @@
     PJ.id = newId(); loadEmpty();
   }
   async function supprimer(ids) {
-    const L = ids.map(id => PJ.list.find(m => m.id === id)).filter(Boolean); if (!L.length || PN.run) return;
+    const L = ids.map(id => PJ.list.find(m => m.id === id)).filter(Boolean); if (!L.length || occupe()) return;
     const un = L.length === 1, vus = L.slice(0, 8);
     const r = await demander({ titre: un ? t('gd.sup.t1') : t('gd.sup.tn', { n: L.length }), html: `<ul class="gd-noms">${vus.map(m => `<li><bdi>${esc(pjCourt(m))}</bdi></li>`).join('')}${L.length > vus.length ? `<li>${esc(t('gd.sup.plus', { n: L.length - vus.length }))}</li>` : ''}</ul><p>${esc(t('gd.sup.p', { j: CORB_J }))}</p><label class="gd-case"><input type="checkbox" id="gd-net"> <span>${esc(t('gd.sup.net'))}</span></label>`,
       choix: [{ id: 'non', t: t('gd.annuler') }, { id: 'oui', t: t('gd.sup.ok'), cls: 'danger' }] });
@@ -128,9 +128,9 @@
     const L = PJ.list.slice().sort((a, b) => (a.company || a.file || '').localeCompare(b.company || b.file || '', 'fr', { sensitivity: 'base', numeric: true }) || a.cutoff - b.cutoff), th = (k, c) => `<th${c ? ` class="${c}"` : ''}>${esc(t(k))}</th>`;
     for (const id of [...VUE.sel]) if (!isSaved(id)) VUE.sel.delete(id);
     const m = (x, cur) => { if (x == null || !Number.isFinite(+x)) return '—'; let s; try { s = new Intl.NumberFormat(LOC[S.lang], { style: 'currency', currency: cur || S.cur, currencyDisplay: 'narrowSymbol' }).format(+x); } catch (e) { s = nf.format(+x); } return `<bdi>${esc(s)}</bdi>`; };
-    const focusQ = document.activeElement && document.activeElement.id === 'gd-q', dis = PN.run ? ' disabled' : '', corbOuverte = !!($('gd-corb') && $('gd-corb').open);
+    const focusQ = document.activeElement && document.activeElement.id === 'gd-q', dis = occupe() ? ' disabled' : '', corbOuverte = !!($('gd-corb') && $('gd-corb').open);
     el.innerHTML = `<div class="row gd-tete"><h2>${esc(t('gd.liste', { n: L.length }))}</h2><button type="button" class="primary end" data-gd="new"${dis}>${esc(t('pj.new'))}</button></div>` + (L.length ? `<p class="small muted">${esc(t('pn.vue.p'))}</p>` +
-      `<div class="row gd-outils"><label class="gd-tous"><input type="checkbox" id="gd-tous"${dis}> ${esc(t('gd.tous'))}</label>${L.length > 5 ? `<input type="search" id="gd-q" value="${esc(VUE.q)}" placeholder="${esc(t('gd.q'))}" aria-label="${esc(t('gd.q'))}">` : ''}<button type="button" data-gd="selsup" id="gd-selsup"${dis}></button></div>` +
+      `<div class="row gd-outils"><label class="gd-tous"><input type="checkbox" id="gd-tous"${dis}> ${esc(t('gd.tous'))}</label>${L.length > 5 ? `<input type="search" id="gd-q" value="${esc(VUE.q)}" placeholder="${esc(t('gd.q'))}" aria-label="${esc(t('gd.q'))}">` : ''}${PJ.dl ? `<button type="button" class="primary" data-lot="pdf" id="lot-pdf"${dis}></button><button type="button" data-lot="xls" id="lot-xls"${dis}></button>` : ''}<button type="button" data-gd="selsup" id="gd-selsup"${dis}></button></div>` +
       `<div class="scroll"><table class="calc lic pn-vue"><thead><tr><th class="gd-c"></th>${th('pn.v.client')}${th('pn.v.date')}${th('pn.v.fz', 'num gd-m')}${th('pn.v.z', 'num')}${th('pn.v.st')}<th><span class="vh">${esc(t('gd.actions'))}</span></th></tr></thead><tbody>` +
       L.map(p => { const r = p.sum, st = r && ['vert', 'orange', 'rouge'].includes(r.st) ? r.st : '', nom = nomDos(p), ici = p.id === PJ.id && courant(); return `<tr${ici ? ' class="ici"' : ''}><td class="gd-c"><input type="checkbox" data-gdsel="${esc(p.id)}"${VUE.sel.has(p.id) ? ' checked' : ''} aria-label="${esc(t('gd.sel1', { name: nom }))}"${dis}></td>` +
         `<td><button type="button" class="link" data-pj="${esc(p.id)}"${dis}><bdi>${esc(nom)}</bdi></button>${ici ? ` <span class="tag ok">${esc(t('gd.ouvert'))}</span>` : ''}${PJ.mem.has(p.id) ? ` <span class="tag">${esc(t('gd.mem'))}</span>` : ''}${p.state && p.state.pl ? ' <span class="tag info">Pennylane</span>' : ''}${p.state && p.state.metier && p.state.metier.lib ? `<br><span class="small muted"><bdi>${esc(p.state.metier.lib)}</bdi></span>` : ''}${p.company && p.file && !(p.state && p.state.pl) ? `<br><span class="small muted"><bdi>${esc(p.file)}</bdi></span>` : ''}</td><td class="dt">${fmtDate(p.cutoff)}</td>` +
@@ -146,12 +146,13 @@
     const q = $('gd-q') ? VUE.q.trim().toLocaleLowerCase() : ''; let n = 0;
     for (const tr of document.querySelectorAll('#dos-vue tbody tr')) { tr.hidden = !!q && !tr.textContent.toLocaleLowerCase().includes(q); if (!tr.hidden) n++; }
     if ($('gd-rien')) $('gd-rien').hidden = n > 0;
-    const k = selVisible().length, b = $('gd-selsup'), a = $('gd-tous'); if (b) { b.hidden = !k; b.textContent = t('gd.selsup', { n: k }); } if (a) { a.checked = k > 0 && k === n; a.indeterminate = k > 0 && k < n; }
+    const k = selVisible().length, b = $('gd-selsup'), a = $('gd-tous'); if (b) { b.hidden = !k; b.textContent = t('gd.selsup', { n: k }); }
+    for (const [id, key] of [['lot-pdf', 'lot.pdf'], ['lot-xls', 'lot.xls']]) { const x = $(id); if (x) { x.hidden = !k; x.textContent = t(key, { n: k }); } } if (a) { a.checked = k > 0 && k === n; a.indeterminate = k > 0 && k < n; }
   }
 
   function bindGestion() {
     const act = async e => {
-      const b = e.target.closest('[data-gd]'); if (!b || b.disabled || PN.run) return; const id = b.dataset.id || PJ.id;
+      const b = e.target.closest('[data-gd]'); if (!b || b.disabled || occupe()) return; const id = b.dataset.id || PJ.id;
       for (const x of document.querySelectorAll('.ux-more[open]')) x.open = false;
       const a = b.dataset.gd;
       if (a === 'new') nouveauDossier(); else if (a === 'his') historique(id); else if (a === 'ren') renommer(id); else if (a === 'exp') exporter(id); else if (a === 'sup') supprimer([id]); else if (a === 'selsup') supprimer(selVisible());

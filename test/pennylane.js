@@ -53,3 +53,6 @@ const N = [{ nom: 'ALPHA', pct: 60 }, { nom: 'BETA', pct: 40 }], av = [{ nom: 'A
 eq(P.fusionner(av, P.signature(av), N).list[0], { fpz: 900, concerne: false, nom: 'ALPHA', pct: 60 }, 'Mise à jour : fortune privée et case « Redevable » conservées');
 eq(P.fusionner(av, 'autre', N), { list: av, garde: true }, 'Répartition modifiée à la main : jamais écrasée');
 eq(FEC.fromFilename(P.nomFichier(23201123, 'SOCIÉTÉ  TEST', 20251231)).cloture, 20251231, 'Date du calcul portée par le nom');
+/* une année pour tous : l'exercice terminé dans l'année, sinon la situation au 31 décembre dans l'exercice qui la contient */
+{ const A = 20261227, x = (...l) => { const r = P.choix(l.map(([start, finish]) => ({ start, finish })), 'annee', 2025, A); return r.cutoff || r.err; };
+  eq([x([20250101, 20251231], [20260101, 20261231]), x([20240610, 20250630], [20250701, 20260630]), x([20250409, 20261231]), x([20260129, 20261231])], [20251231, 20250630, 20251231, 'horsan'], 'Année choisie : clôture dans l’année, premier exercice long, société créée après'); }

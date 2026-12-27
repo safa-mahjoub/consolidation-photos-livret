@@ -305,6 +305,7 @@
   /*{{GESTION}}*/
   /*{{VERSIONS}}*/
   /*{{ENCOURS}}*/
+  /*{{LOTS}}*/
 
   const pjLabel = m => t('pj.opt', { name: m.company || m.file || t('pj.noname'), date: fmtDate(m.cutoff) }) + (m.company && m.file ? ' — ' + m.file : '');
   function renderProjects() {
@@ -1137,7 +1138,7 @@
 
   /* ----- Démarrage ----- */
   { const st = document.createElement('style'); st.textContent = RP_CSS + PDF_CSS + CL_CSS + CLP_CSS; document.head.appendChild(st); }
-  setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindDossiers(); bindGestion(); bindVersions(); bindEnc(); applyStatic(); renderGuide(); renderMethod();
+  setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindDossiers(); bindGestion(); bindLots(); bindVersions(); bindEnc(); applyStatic(); renderGuide(); renderMethod();
   let restored = false;
   PJ.id = store.get('active') || newId();
   S.booting = true; loadEmpty(); S.booting = false;                    /* départ à zéro, le temps de retrouver le projet en cours */

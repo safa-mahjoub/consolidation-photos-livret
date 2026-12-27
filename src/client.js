@@ -219,7 +219,7 @@
     pages.forEach((pg, i) => { pg.querySelector('.cl-ft').outerHTML = clFoot(m, i + 1, pages.length); });
     return pages;
   }
-  async function clientPdf() {
+  async function clientPdf(opt) {      /* opt : image plus légère pour un envoi groupé */
     await ensurePdf();
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     const host = document.createElement('div'); host.className = 'clp-host'; host.dir = S.lang === 'ar' ? 'rtl' : 'ltr'; document.body.appendChild(host);
@@ -227,8 +227,8 @@
       const pages = clientPages(clientModel(), host), doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
       await Promise.all([...host.querySelectorAll('img')].map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; })));
       for (let i = 0; i < pages.length; i++) {
-        const c = await window.html2canvas(pages[i], { scale: 2.4, backgroundColor: '#ffffff', logging: false, windowWidth: CLP_W, ignoreElements: el => el.id === 'app' || el.id === 'drawer' || el.id === 'drawer-bg' || el.tagName === 'SCRIPT' });
-        if (i) doc.addPage(); doc.addImage(c.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+        const c = await window.html2canvas(pages[i], { scale: (opt && opt.scale) || 2.4, backgroundColor: '#ffffff', logging: false, windowWidth: CLP_W, ignoreElements: el => el.id === 'app' || el.id === 'drawer' || el.id === 'drawer-bg' || el.tagName === 'SCRIPT' });
+        if (i) doc.addPage(); doc.addImage(c.toDataURL('image/jpeg', (opt && opt.q) || 0.93), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
       }
       return doc.output('arraybuffer');
     } finally { host.remove(); }

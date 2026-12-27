@@ -41,7 +41,7 @@ const XLSXW = (() => {
     const parts = [], central = []; let off = 0;
     const u16 = n => [n & 255, (n >>> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
     for (const [name, text] of files) {
-      const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+      const nb = enc.encode(name), data = typeof text === 'string' ? enc.encode(text) : text, crc = crc32(data);
       const head = Uint8Array.from([0x50, 0x4b, 3, 4, 20, 0, 0, 8, 0, 0, 0, 0, 0x21, 0, ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nb.length), 0, 0]);
       parts.push(head, nb, data);
       central.push(Uint8Array.from([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 0, 8, 0, 0, 0, 0, 0x21, 0, ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nb.length), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...u32(off)]), nb);
@@ -65,6 +65,6 @@ const XLSXW = (() => {
     sheets.forEach((s, i) => files.push([`xl/worksheets/sheet${i + 1}.xml`, sheet(s)]));
     return zip(files);
   }
-  return { build, crc32 };
+  return { build, zip, crc32 };
 })();
 if (typeof module !== 'undefined') module.exports = XLSXW;

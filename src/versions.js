@@ -85,7 +85,7 @@
     d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'hv-note') { e.preventDefault(); d.querySelector('[data-hv="creer"]').click(); } });
     d.addEventListener('click', async e => {
       if (e.target === d) { d.close(); return; }
-      const b = e.target.closest('[data-hv]'); if (!b || b.disabled || PN.run) return; const a = b.dataset.hv, id = d.dataset.id;
+      const b = e.target.closest('[data-hv]'); if (!b || b.disabled || occupe()) return; const a = b.dataset.hv, id = d.dataset.id;
       if (a === 'ouvrir') { if (await openProject(b.dataset.id)) { d.close(); goTab('simulation'); } }
       else if (a === 'creer') { b.disabled = true; const r = await versionner('manuel', $('hv-note').value.trim()); encore(); pjMsg(r === 'ko' ? 'gd.err' : 'hv.cree', r === 'ko'); }
       else if (a === 'reprendre') { b.disabled = true; d.close(); await hvReprendre(id, +b.dataset.ts); }
