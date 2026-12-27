@@ -1930,5 +1930,22 @@
   "k.lunar.b2": "The chosen period is a calendar-length year, but the rate is 2.5%, that of a lunar year. The adjusted rate is 2.578%.",
   "k.solar.b2": "The chosen period is a lunar year, but the rate is 2.578%, that of a calendar year. For a lunar year, the rate is 2.5%.",
   "per.inter": "This period ends before the last entry in the file ({date}). Year-end closing entries (stock, accrued expenses, adjustments) are not included: the amount may be very different. Check these items, or choose the lunar year that ends with the financial year.",
-  "per.inter.c": "It ends before the accounts are closed: year-end stock and adjustments are not yet included, so the amount remains to be confirmed."
+  "per.inter.c": "It ends before the accounts are closed: year-end stock and adjustments are not yet included, so the amount remains to be confirmed.",
+  "dt.fiscp": "Debt to employees",
+  "dt.fiscdp": "Advance to or receivable from an employee",
+  "q.fiscp": "Is this amount really owed to employees, and when?",
+  "q.fiscdp": "Does the employee still owe this amount to the company?",
+  "dn.fiscp": "Method: wages, bonuses and expenses owed to employees and payable within the year are deducted. An estimated provision, for example for leave not yet taken, is not an actual debt. A disputed amount is not certain.",
+  "dn.fiscdp": "Method: an advance or loan the employee must repay is a sound receivable if it is recoverable. An advance on wages already earned but not yet recorded will be offset by payroll: it is not an asset to count. If repayment is uncertain, the amount is only counted once received.",
+  "dq.fiscp.exigible": "Wages, bonuses or expenses owed to employees — deducted",
+  "dq.fiscp.future": "Certain amount, payable within the year — deducted",
+  "dq.fiscp.cap": "Leave or bonuses already earned, payable within the year — deducted",
+  "dq.fiscp.prov": "Estimated provision (leave, bonuses) — depending on the chosen method (default: deducted with the account)",
+  "dq.fiscp.regul": "Payroll adjustment of a known amount — deducted",
+  "dq.fiscp.echeancier": "Amount spread over several years — only the part due within the year is deducted",
+  "dq.fiscp.contestee": "Disputed amount (dispute with an employee) — not deducted",
+  "dq.fiscdp.recup": "Advance or loan to be repaid, or withheld from payroll already recorded — counted",
+  "dq.fiscdp.acompte": "Advance on wages already earned, not yet recorded — not counted",
+  "dq.fiscdp.non": "Employee has left or repayment uncertain — not counted",
+  "ctl.paie": "Reconcile with payslips: wages payable, leave, and advances still to be repaid by each employee."
 }

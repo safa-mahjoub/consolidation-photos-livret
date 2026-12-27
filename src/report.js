@@ -104,7 +104,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
       let inc;
       if (e.st === 'todo' || e.st === 'reco') { const g = ARBITRAGE.plage(d, row, e, P), a = -zkDelta(-g.min), b = -zkDelta(-g.max); inc = Math.abs(a) < 0.005 && Math.abs(b) < 0.005 ? t('rp.inc.none') : t('rp.inc.range', { min: sgn(a), max: sgn(b) }); }
       else inc = x ? sgn(zkDelta(x.montant)) : t('rp.inc.none');
-      return { cls: e.st, title: d.compte + ' ' + (d.lib || ''), sub: t('dt.' + d.type), tag: t('ds.' + e.st),
+      return { cls: e.st, title: d.compte + ' ' + (d.lib || ''), sub: t('dt.' + d.tx), tag: t('ds.' + e.st),
         facts: [[t('rp.as.book'), money(d.montant) + ' ' + t(d.side === 'D' ? 'ds.debit' : 'ds.credit')], [t('rp.as.kept'), money(e.retenu || 0)], [t('rp.arb.col.inc'), inc]],
         lines: [[t(e.st === 'todo' || e.st === 'reco' ? 'rp.arb.col.prov' : 'rp.arb.col.dec'), decText(d, e)], [t('rp.arb.col.just'), (u.just || '').trim() || (e.st === 'fait' ? t('rp.nojust') : '—')]] };
     });
@@ -329,7 +329,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     const sh3 = [H([t('rp.col.account'), t('rp.col.label'), t('rp.x.side'), t('rp.col.balance'), t('rp.col.cat'), t('rp.x.weight'), t('rp.x.inbase'), t('rp.col.origin')])].concat(
       S.rows.filter(x => Math.abs(x.solde) >= 0.005).map(x => [x.compte, x.lib || '', t(x.solde >= 0 ? 'ds.debit' : 'ds.credit'), Math.abs(x.solde), t('cat.' + x.cat), { v: ZAKAT.poids(x.cat, P), s: 'p' }, ZAKAT.r2(ZAKAT.poids(x.cat, P) * x.solde), plain(rowOrigin(x))]));
     const sh4 = [H([t('rp.col.account'), t('rp.col.label'), t('rp.x.type'), t('rp.x.level'), t('rp.as.book'), t('rp.arb.col.st'), t('rp.arb.col.dec'), t('rp.as.kept'), t('rp.x.dbase'), t('rp.arb.col.just'), t('hi.c.at'), t('hi.c.by')])].concat(
-      S.dos.map(d => { const e = dosEtat(d), u = S.dec[d.id] || {}, x = syn.retraitements.find(q => q.id === d.id); return [d.compte, d.lib || '', t('dt.' + d.type), t('lv.' + d.level), d.montant, t('ds.' + e.st), plain(decText(d, e)), e.retenu || 0, x ? x.montant : 0, W(u.just || ''), u.at ? fmtDT(u.at) : '', u.by || '']; }));
+      S.dos.map(d => { const e = dosEtat(d), u = S.dec[d.id] || {}, x = syn.retraitements.find(q => q.id === d.id); return [d.compte, d.lib || '', t('dt.' + d.tx), t('lv.' + d.level), d.montant, t('ds.' + e.st), plain(decText(d, e)), e.retenu || 0, x ? x.montant : 0, W(u.just || ''), u.at ? fmtDT(u.at) : '', u.by || '']; }));
     const sh5 = [H([t('nis.y.col.date'), t('nis.y.col.fz'), t('r.nisab'), t('nis.y.col.pos')])];
     if (hv && hv.s) { if (hv.s.ouverture != null) sh5.push([{ v: hv.s.debut, s: 'd' }, hv.s.ouverture, r.nisab, t('hw.c.open')]);
       for (const x of hv.s.pts) sh5.push([{ v: x.d, s: 'd' }, x.fz, r.nisab, r.nisab > 0 ? t(x.fz > 0 && x.fz >= r.nisab ? 'nis.y.above' : 'nis.y.below') : '']); }

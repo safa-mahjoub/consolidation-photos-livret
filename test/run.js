@@ -250,4 +250,5 @@ require('./cours.js');
 require('./dettes.js');
 require('./encours.js');
 require('./periode.js');
+require('./personnel.js');
 console.log('\nTous les tests passent.');

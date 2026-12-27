@@ -107,7 +107,7 @@ const ARBITRAGE = (() => {
     const byKey = new Map(); for (const d of dossiers) byKey.set(d.key, d);
     for (const r of cls.rows) {
       const d = byKey.get(r.key);
-      if (d) { const e = ap.etats.get(d.id), e0 = a0.etats.get(d.id); if (e && e0) add(e.src === 'manuel' ? 'manuel' : 'dossier', d.id, r.compte, e.contrib - e0.contrib, { compte: r.compte, lib: r.lib, opt: e.opt ? e.opt.id : null, dtype: d.type }); }
+      if (d) { const e = ap.etats.get(d.id), e0 = a0.etats.get(d.id); if (e && e0) add(e.src === 'manuel' ? 'manuel' : 'dossier', d.id, r.compte, e.contrib - e0.contrib, { compte: r.compte, lib: r.lib, opt: e.opt ? e.opt.id : null, dtype: d.tx }); }
       else if (r.cat !== r.defCat) add('manuel', r.key, r.compte, (Z.poids(r.cat, p) - Z.poids(r.defCat, p)) * r.solde, { compte: r.compte, lib: r.lib, cat: r.cat });
     }
     const sans = !!p.sansDettes, si = !!p.sansInterets;

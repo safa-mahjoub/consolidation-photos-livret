@@ -119,7 +119,7 @@ const ANALYSE = (() => {
     ccd: [['reelle', 'CRE', 'NZ'], ['remun', 'NZ'], ['douteuse', 'NZ']],
     cca: [['demande', null], ['bloque', 'DLT'], ['convention', 'DCT', 'DLT'], ['quasi', 'CP'], ['prevu', 'DCT', 'DLT']],
     fisc: [['exigible', 'DCT', 'NZ'], ['future', 'DCT', 'NZ'], ['cap', 'DCT', 'NZ'], ['prov', null, 'NZ'], ['regul', 'DCT', 'NZ'], ['echeancier', 'DCT', 'DLT'], ['contestee', 'NZ']],
-    fiscd: [['recup', 'CRE', 'NZ'], ['non', 'NZ']],
+    fiscd: [['recup', 'CRE', 'NZ'], ['non', 'NZ']], fiscdp: [['recup', 'CRE', 'NZ'], ['acompte', 'NZ'], ['non', 'NZ']],
     caisse: [['conforme', 'LIQ'], ['reel', 'LIQ', 'NZ']],
     caissec: [['maintenir', 'LIQ'], ['erreur', 'NZ']],
     bloque: [['dispo', 'LIQ'], ['terme', 'LIQ'], ['indispo', 'NZ']],
@@ -228,8 +228,9 @@ const ANALYSE = (() => {
       if (type === 'clients' && !why.length && !materiel(abs)) continue;   /* petites créances clients récentes : rien à signaler */
       if (type === 'cca') why.push(['double', {}]);
       /* options, selon la méthode retenue */
-      const cur = r.cat;
-      const opts = OPTS[type].map(([id, cat, rest]) => {
+      /* comptes 42 : ce sont les salariés (dettes ou avances). Même mécanique que les dettes et créances fiscales, mais leurs propres mots et réponses (tx) */
+      const cur = r.cat, tx = pc('42') && (type === 'fisc' || type === 'fiscd') ? type + 'p' : type;
+      const opts = (OPTS[tx] || OPTS[type]).map(([id, cat, rest]) => {
         if (type === 'cca' && id === 'demande') cat = M.cca === 'deduire' ? 'DCT' : M.cca === 'jamais' ? 'CP' : 'DLT';
         if (type === 'fisc' && id === 'prov') cat = M.provisions === 'certaines' ? 'NZ' : 'DCT';
         if (type === 'nature') cat = id === 'numero' ? r.defCat : d.alt;
@@ -260,7 +261,7 @@ const ANALYSE = (() => {
         if (g15.v === 'A' || type === 'divp') lvl = enjeu >= mat.montant / 5 ? 'O' : 'V';
         else if ((g15.v === 'O' || type === 'fnp' || type === 'prov15') && !why.length) lvl = 'V';      /* traitement arrêté par la grille : appliqué sans question */
       }
-      out.push({ id: type + ':' + r.key, type, key: r.key, compte: c, lib: r.lib, side: r.side, solde: r.solde, montant: abs, cat: cur, defCat: r.defCat, m: T.m, sujet: T.sujet, level: lvl, enjeu: Math.round(enjeu * 100) / 100,
+      out.push({ id: type + ':' + r.key, type, tx, key: r.key, compte: c, lib: r.lib, side: r.side, solde: r.solde, montant: abs, cat: cur, defCat: r.defCat, m: T.m, sujet: T.sujet, level: lvl, enjeu: Math.round(enjeu * 100) / 100,
         why, opts, def, auto, part: !!T.part, libre: !!T.libre, nature: d.nature || null, vars: d.vars, age: age && age.ok ? age : null, entries: principales(ds, pr, c, 5), mvtD: mD, mvtC: mC, an: P ? P.an / 100 : 0 });
     }
     const rank = { R: 0, O: 1, V: 2 };
@@ -384,7 +385,8 @@ const ANALYSE = (() => {
     if (has('cc') || pc('455')) return 'cc';
     if (estCaisse(chart, compte, l)) return 'caisse';
     if (has('banque') || pc('51')) return 'banque';
-    if (pc('42') || pc('43') || pc('44') || RE.fisc.test(l)) return 'fisc';
+    if (pc('42')) return 'paie';
+    if (pc('43') || pc('44') || RE.fisc.test(l)) return 'fisc';
     if (pc('46') || pc('45')) return 'divers';
     if (pc('41')) return 'clients';
     if (pc('40')) return 'fourn';

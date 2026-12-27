@@ -1930,5 +1930,22 @@
   "k.lunar.b2": "La période choisie dure une année civile, mais le taux est de 2,5 %, celui d’une année lunaire. Le taux corrigé est de 2,578 %.",
   "k.solar.b2": "La période choisie est une année lunaire, mais le taux est de 2,578 %, celui d’une année civile. Pour une année lunaire, le taux est de 2,5 %.",
   "per.inter": "Cette période finit avant la dernière écriture du fichier ({date}). Les écritures d’inventaire passées à la clôture (stock, charges à payer, régularisations) n’y sont pas : le montant peut être très différent. Vérifiez ces postes, ou choisissez l’année lunaire qui finit avec l’exercice.",
-  "per.inter.c": "Elle finit avant la clôture des comptes : le stock et les régularisations de fin d’exercice n’y sont pas encore, le montant reste donc à confirmer."
+  "per.inter.c": "Elle finit avant la clôture des comptes : le stock et les régularisations de fin d’exercice n’y sont pas encore, le montant reste donc à confirmer.",
+  "dt.fiscp": "Dette envers les salariés",
+  "dt.fiscdp": "Avance ou créance sur un salarié",
+  "q.fiscp": "Cette somme est-elle vraiment due aux salariés, et quand ?",
+  "q.fiscdp": "Le salarié doit-il encore cette somme à l’entreprise ?",
+  "dn.fiscp": "Méthode : les salaires, primes et frais dus aux salariés et payables dans l’année sont déduits. Une provision estimative, par exemple pour des congés pas encore pris, n’est pas une dette effective. Une somme contestée n’est pas certaine.",
+  "dn.fiscdp": "Méthode : une avance ou un prêt que le salarié doit rendre est une créance sûre s’il est récupérable. Un acompte sur un salaire déjà gagné mais pas encore comptabilisé sera compensé par la paie : ce n’est pas un bien à compter. Si le remboursement est incertain, la somme n’est comptée qu’une fois encaissée.",
+  "dq.fiscp.exigible": "Salaires, primes ou frais dus aux salariés — déduits",
+  "dq.fiscp.future": "Somme certaine, à payer dans l’année — déduite",
+  "dq.fiscp.cap": "Congés ou primes déjà acquis, à payer dans l’année — déduits",
+  "dq.fiscp.prov": "Provision estimative (congés, primes) — selon la méthode retenue (par défaut : déduite avec le compte)",
+  "dq.fiscp.regul": "Régularisation de paie d’un montant connu — déduite",
+  "dq.fiscp.echeancier": "Somme étalée sur plusieurs années — seule la part due dans l’année est déduite",
+  "dq.fiscp.contestee": "Somme contestée (litige avec un salarié) — non déduite",
+  "dq.fiscdp.recup": "Avance ou prêt à rembourser, ou à retenir sur une paie déjà comptabilisée — compté",
+  "dq.fiscdp.acompte": "Acompte sur un salaire déjà gagné, pas encore comptabilisé — non compté",
+  "dq.fiscdp.non": "Salarié parti ou remboursement incertain — non compté",
+  "ctl.paie": "Rapprocher des bulletins de paie : salaires à payer, congés, et avances encore à rembourser par salarié."
 }

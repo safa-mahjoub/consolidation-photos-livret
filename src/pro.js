@@ -232,7 +232,7 @@
 
   /* ----- Dossiers d'arbitrage par compte ----- */
   const dosEtat = d => S.ap.etats.get(d.id) || {};
-  const optLabel = (d, o) => t('dq.' + d.type + '.' + o);
+  const optLabel = (d, o) => t('dq.' + d.tx + '.' + o);
   function whyText(c, v) {
     const o = {}; for (const k in v) o[k] = k === 'amount' ? money(v[k]) : k === 'date' ? fmtDate(v[k]) : k === 'cat' ? t('cat.' + v[k]) : k === 'mois' ? (v[k] == null ? '—' : numf(v[k])) : v[k];
     return t('why.' + c + (c === 'eleve' && v.mois == null ? '0' : ''), o);
@@ -249,7 +249,7 @@
     const cur = e.opt ? e.opt.id : null, user = e.src === 'user', u = S.dec[d.id] || {}, base = d.auto ? d.auto.opt : d.def;
     const th = k => `<th>${esc(t(k))}</th>`, thn = k => `<th class="amt">${esc(t(k))}</th>`;
     let h = `<details class="dos lv-${d.level} st-${e.st}" data-id="${esc(d.id)}"${S.dosOpen.has(d.id) ? ' open' : ''}><summary><span class="dot" aria-hidden="true"></span><span class="lbl"><b class="num">${esc(d.compte)}</b> <bdi>${esc(d.lib || '—')}</bdi>` +
-      `<span class="src">${esc(t('dt.' + d.type))} · ${esc(t('lv.' + d.level))}</span></span><span class="num amtc">${money(d.montant)}<span class="src">${esc(t(d.side === 'D' ? 'ds.debit' : 'ds.credit'))}</span></span><span class="tag ${DS_TAG[e.st]}">${esc(t('ds.' + e.st))}</span></summary><div class="dos-b">`;
+      `<span class="src">${esc(t('dt.' + d.tx))} · ${esc(t('lv.' + d.level))}</span></span><span class="num amtc">${money(d.montant)}<span class="src">${esc(t(d.side === 'D' ? 'ds.debit' : 'ds.credit'))}</span></span><span class="tag ${DS_TAG[e.st]}">${esc(t('ds.' + e.st))}</span></summary><div class="dos-b">`;
     if (d.why.length) h += `<div class="why"><b>${esc(t('ds.why'))}</b><ul>${d.why.map(([c, v]) => `<li>${esc(whyText(c, v))}</li>`).join('')}</ul></div>`;
     if (d.age) { const a = d.age; h += `<div class="scroll"><table class="calc lic age"><thead><tr>${['b0', 'b1', 'b2', 'b3', 'b4'].map(k => thn('age.' + k)).join('')}${a.ouv ? thn('age.ouv') : ''}</tr></thead><tbody><tr>${a.b.map(x => `<td class="amt num">${money(x)}</td>`).join('')}${a.ouv ? `<td class="amt num">${money(a.ouv)}</td>` : ''}</tr></tbody></table></div>` +
       `<p class="hint">${esc(t(a.lettrage ? 'age.let' : 'age.fifo') + ' ' + t('age.note'))}</p>`; }
@@ -257,7 +257,7 @@
       d.entries.map(x => `<tr><td class="num">${x.d ? fmtDate(x.d) : '—'}</td><td>${esc(x.an ? t('en.an') : x.j || '—')}</td><td><bdi>${esc(x.l || '—')}</bdi></td><td class="amt num">${x.db ? money(x.db) : ''}</td><td class="amt num">${x.cr ? money(x.cr) : ''}</td></tr>`).join('') + `</tbody></table></div>` +
       `<p class="hint">${esc(t('en.note', { d: money(d.mvtD), c: money(d.mvtC) }) + (d.an ? ' ' + t('en.open', { amount: money(Math.abs(d.an)) }) : ''))}</p>`;
     else if (!S.pr.detail && S.kind === 'journal') h += `<p class="hint">${esc(t('en.none'))}</p>`;
-    h += `<p class="q">${esc(t('q.' + d.type))}</p>`;
+    h += `<p class="q">${esc(t('q.' + d.tx))}</p>`;
     if (e.st === 'manuel') h += `<p class="small">${esc(decText(d, e))} ${esc(t('ds.manuel.h'))}</p>`;
     h += `<div class="opts" role="group" aria-label="${esc(t('k.choice'))}">` + d.opts.map(o => { const x = inc.find(i => i.id === o.id) || { zakat: 0, zakatTotale: S.res.zakatDue, assiette: 0 };
       return `<button type="button" data-dos="${esc(d.id)}" data-opt="${o.id}" aria-pressed="${cur === o.id && e.st !== 'manuel'}"><span class="ol">${esc(optLabel(d, o.id))}${o.id === base ? ` <span class="prop">${esc(t('ds.prop'))}</span>` : ''}</span>` +
@@ -271,7 +271,7 @@
     h += '<div class="row">' + (!user && cur && e.st !== 'manuel' && e.st !== 'auto' ? `<button type="button" class="primary" data-dos="${esc(d.id)}" data-opt="${cur}">${esc(t('ds.confirm'))}</button>` : '') +
       (user ? `<button type="button" data-dosreset="${esc(d.id)}">${esc(t('ds.reset'))}</button>` : '') + (user && u.at ? `<span class="hint">${esc(t('ds.when', { date: fmtDT(u.at) }) + (u.by ? ' — ' + u.by : ''))}</span>` : '') + '</div>';
     const tp = d.sujet && RULES.BY_ID[d.sujet];
-    h += `<p class="hint note">${esc(t('dn.' + d.type))}${ib(d.m)}${tp ? ` <span class="refs">${esc(t('ru.refs'))} ${esc(tp.refs.map(refName).join(' ; '))}</span>` : ''}</p></div></details>`;
+    h += `<p class="hint note">${esc(t('dn.' + d.tx))}${ib(d.m)}${tp ? ` <span class="refs">${esc(t('ru.refs'))} ${esc(tp.refs.map(refName).join(' ; '))}</span>` : ''}</p></div></details>`;
     return h;
   }
   function renderDossiers() {
@@ -294,13 +294,13 @@
     if (JUST[id] != null) { if (!(dec.just || '').trim()) dec.just = JUST[id]; delete JUST[id]; }
     if (prev && prev.opt !== opt) { delete dec.part; delete dec.valeur; }
     S.dec[id] = dec; delete S.overrides[d.key];
-    log('dossier', d.compte + ' ' + (d.lib || ''), e0.st === 'manuel' ? ['ds.manuel'] : e0.opt ? ['dq.' + d.type + '.' + e0.opt.id] : '', ['dq.' + d.type + '.' + opt], { id, montant: d.montant, just: dec.just || '' });
+    log('dossier', d.compte + ' ' + (d.lib || ''), e0.st === 'manuel' ? ['ds.manuel'] : e0.opt ? ['dq.' + d.tx + '.' + e0.opt.id] : '', ['dq.' + d.tx + '.' + opt], { id, montant: d.montant, just: dec.just || '' });
     S.dosOpen.add(id); refresh(had);
   }
   function undecide(id) {
     const d = S.dos.find(x => x.id === id), prev = S.dec[id]; if (!d || !prev) return;
     delete S.dec[id];
-    log('dossier', d.compte + ' ' + (d.lib || ''), ['dq.' + d.type + '.' + prev.opt], ['ds.back'], { id, montant: d.montant });
+    log('dossier', d.compte + ' ' + (d.lib || ''), ['dq.' + d.tx + '.' + prev.opt], ['ds.back'], { id, montant: d.montant });
     refresh();
   }
 
@@ -603,7 +603,7 @@
     dz.addEventListener('change', e => {
       const el = e.target, k = el.dataset.part ? 'part' : el.dataset.valeur ? 'valeur' : el.dataset.just ? 'just' : null; if (!k) return;
       const d = S.dos.find(x => x.id === el.dataset[k]), u = d && S.dec[d.id]; if (!u) return;
-      log('dossier', d.compte + ' ' + (d.lib || ''), '', ['dq.' + d.type + '.' + u.opt], { id: d.id, montant: k === 'just' ? d.montant : u[k] != null ? u[k] : d.montant, just: u.just || '', champ: k });
+      log('dossier', d.compte + ' ' + (d.lib || ''), '', ['dq.' + d.tx + '.' + u.opt], { id: d.id, montant: k === 'just' ? d.montant : u[k] != null ? u[k] : d.montant, just: u.just || '', champ: k });
       refresh();
     });
     $('meth').addEventListener('change', e => {

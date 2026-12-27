@@ -60,7 +60,7 @@
     const CP = ZAKAT.composition(S.rows, r), nis = money(r.nisab), fz = money(r.fczCorrigee), silver = p.baseNisab === 'argent', px = silver ? p.prixArgent : p.prixOr, gr = silver ? ZAKAT.NISAB_ARGENT : ZAKAT.NISAB_GRAMMES;
     /* points ouverts : dossiers du plus lourd au plus léger, puis retraitements d'ensemble */
     const ouv = S.dos.map(d => [d, dosEtat(d)]).filter(([, e]) => e.st === 'todo' || e.st === 'reco').map(([d, e]) => ({ d, e, g: clEcart(d, e) })).sort((a, b) => ((b.g && b.g.w) || 0) - ((a.g && a.g.w) || 0));
-    const pts = ouv.map(({ d, e, g }) => ({ q: t('q.' + d.type), x: t('cr.pt', { acc: d.compte + (d.lib ? ' ' + d.lib : ''), amount: money(d.montant) }) + ' ' + clDec(d, e) + clInc(g) }))
+    const pts = ouv.map(({ d, e, g }) => ({ q: t('q.' + d.tx), x: t('cr.pt', { acc: d.compte + (d.lib ? ' ' + d.lib : ''), amount: money(d.montant) }) + ' ' + clDec(d, e) + clInc(g) }))
       .concat(checks().filter(c => c.st === 'todo').map(c => ({ q: c.title, x: c.body })));
     const A = r.associes, seul = A.length === 1, part = seul ? t('cr.un') : t('cr.plusieurs', { n: A.length });
 
