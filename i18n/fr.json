@@ -571,7 +571,7 @@
   "s3.empty": "Les points à vérifier apparaîtront une fois le fichier importé.",
   "rp.empty": "Aucun fichier importé : ce rapport est vide.",
   "f.kept": "Ce dossier est enregistré dans ce navigateur, avec son fichier comptable et vos saisies. Vous le retrouvez dans « Dossiers ».",
-  "f.notkept": "Ce dossier n’a pas pu être enregistré dans ce navigateur (stockage bloqué ou plein) : il faudra réimporter le fichier comptable si la page se recharge.",
+  "f.notkept": "Ce dossier est calculé, mais il n’est pas enregistré sur cet appareil : exportez-le avant de fermer la page.",
   "pj.label": "Dossier",
   "pj.new": "Nouveau dossier",
   "pj.empty": "Aucun dossier ouvert",
@@ -1887,5 +1887,13 @@
   "err.join.siren": "Ce fichier appartient à une autre entreprise (SIREN différent).",
   "pn.d.encours": "Exercice en cours, arrêté à aujourd’hui (même non clôturé)",
   "pn.e.sansencours": "Aucun exercice en cours dans Pennylane pour ce client.",
-  "gd.npts": "{n} point(s) à trancher ou confirmer"
+  "gd.npts": "{n} point(s) à trancher ou confirmer",
+  "st.plein": "Cause : espace de stockage plein.",
+  "st.bloque": "Cause : le stockage est bloqué par l’application ou le navigateur.",
+  "st.autre": "Cause : le stockage de cet appareil n’a pas répondu.",
+  "st.lecture": "Ce dossier n’a pas pu être lu pour le moment. Rien n’a été effacé : rechargez la page et réessayez.",
+  "pj.export1": "Exporter ce dossier",
+  "pn.r.mem": "Calculé, non enregistré",
+  "pn.v.ouvrir1": "Ouvrir",
+  "gd.mem": "Non enregistré"
 }

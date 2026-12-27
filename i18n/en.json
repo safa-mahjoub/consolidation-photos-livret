@@ -571,7 +571,7 @@
   "s3.empty": "The points to check will appear once the file is imported.",
   "rp.empty": "No file imported: this report is empty.",
   "f.kept": "This client file is saved in this browser, with its accounting file and your entries. You will find it under “Client files”.",
-  "f.notkept": "This client file could not be saved in this browser (storage blocked or full): you will need to import the accounting file again if the page reloads.",
+  "f.notkept": "This client file is calculated but not saved on this device: export it before closing the page.",
   "pj.label": "Client file",
   "pj.new": "New client file",
   "pj.empty": "No client file open",
@@ -1887,5 +1887,13 @@
   "err.join.siren": "This file belongs to another company (different registration number).",
   "pn.d.encours": "Year in progress, up to today (even if not closed)",
   "pn.e.sansencours": "No financial year in progress in Pennylane for this client.",
-  "gd.npts": "{n} point(s) to decide or confirm"
+  "gd.npts": "{n} point(s) to decide or confirm",
+  "st.plein": "Cause: storage is full.",
+  "st.bloque": "Cause: storage is blocked by the app or browser.",
+  "st.autre": "Cause: this device’s storage did not respond.",
+  "st.lecture": "This client file could not be read right now. Nothing was deleted: reload the page and try again.",
+  "pj.export1": "Export this client file",
+  "pn.r.mem": "Calculated, not saved",
+  "pn.v.ouvrir1": "Open",
+  "gd.mem": "Not saved"
 }

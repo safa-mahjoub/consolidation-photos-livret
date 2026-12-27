@@ -105,9 +105,9 @@
     refresh(false);
     clearTimeout(PJ.timer); PJ.timer = null;
     const meta = metaObj();
-    try { await DB.put(meta, S.packed); } catch (e) { try { const light = packLight(S.ds); await DB.put(meta, light); S.packed = light; } catch (e2) { S.kept = false; throw pnErr('stock'); } }
-    S.kept = true; upsert(meta); store.set('active', PJ.id); renderInfo();
-    return { id: PJ.id, maj: !!ex };
+    const pose = await poser(meta, S.packed, S.ds); if (pose.ok) S.packed = pose.data;
+    S.kept = pose.ok; upsert(meta); store.set('active', PJ.id); renderInfo();
+    return { pj: PJ.id, maj: !!ex, mem: !pose.ok };
   }
   async function pnRun(ids) {
     if (PN.run || !ids.length) return;
@@ -168,7 +168,7 @@
   const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const pnVus = () => { const q = norm(PN.q).trim(); return PN.list.filter(c => !q || norm(c.nom).includes(q) || c.siren.startsWith(q.replace(/\s/g, ''))); };
   const pnEtat = r => !r ? '' : r.st === 'attente' ? `<span class="muted">${esc(t('pn.r.attente'))}</span>` : r.st === 'cours' ? esc(t('pn.r.' + r.e, r.v)) :
-    r.st === 'fait' ? `<span class="tag ok">${esc(t(r.maj ? 'pn.r.maj' : 'pn.r.fait'))}</span>` : `<span class="err">${esc(t('pn.e.' + r.err))}</span>`;
+    r.st === 'fait' ? (r.mem ? `<span class="tag">${esc(t('pn.r.mem'))}</span>` : `<span class="tag ok">${esc(t(r.maj ? 'pn.r.maj' : 'pn.r.fait'))}</span>`) + (PN.run || !isSaved(r.pj) ? '' : ` <button type="button" class="link" data-pj="${esc(r.pj)}">${esc(t('pn.v.ouvrir1'))}</button>`) + (r.mem ? `<br><span class="small">${esc(t('f.notkept'))} ${esc(causeStock())}</span>` : '') : `<span class="err">${esc(t('pn.e.' + r.err))}</span>`;
   function renderRun() {
     const el = $('pn-prog'); if (!el) return;
     const r = PN.run; el.hidden = !r && !PN.rows.size;
@@ -196,7 +196,7 @@
     el.innerHTML = `<h2>${esc(t('pn.h'))}</h2><p>${esc(t('pn.p'))}</p><ul class="small pn-lit"><li>${esc(t('pn.p1'))}</li><li>${esc(t('pn.p2'))}</li><li>${esc(t('pn.p3'))}</li></ul>` + msg +
       (off ? `<p class="note-box small">${esc(t('pn.off'))}</p>` : debut ? `<div class="row"><button type="button" class="primary" data-pn="connect"${PN.st === 'charge' || PN.st === 'init' ? ' disabled' : ''}>${esc(t(PN.st === 'charge' ? 'pn.charge' : 'pn.connect'))}</button></div>` :
         `<fieldset class="pn-date"${PN.run ? ' disabled' : ''}><legend>${esc(t('pn.d.h'))}</legend><label><input type="radio" name="pn-mode" value="dernier"${PN.mode === 'dernier' ? ' checked' : ''}> ${esc(t('pn.d.dernier'))}</label>` +
-        `<label><input type="radio" name="pn-mode" value="encours"${PN.mode === 'encours' ? ' checked' : ''}> ${esc(t('pn.d.encours'))}</label><label><input type="radio" name="pn-mode" value="date"${PN.mode === 'date' ? ' checked' : ''}> ${esc(t('pn.d.date'))}</label><input type="date" id="pn-date" max="${iso(today())}" value="${PN.date ? iso(PN.date) : ''}" aria-label="${esc(t('pn.d.date'))}"${PN.mode === 'date' ? '' : ' disabled'}></fieldset>` +
+        `<label><input type="radio" name="pn-mode" value="encours"${PN.mode === 'encours' ? ' checked' : ''}> ${esc(t('pn.d.encours'))}</label><label><input type="radio" name="pn-mode" value="date"${PN.mode === 'date' ? ' checked' : ''}> ${esc(t('pn.d.date'))}</label><input type="date" id="pn-date" max="${iso(today())}" value="${PN.date ? iso(PN.date) : ''}" aria-label="${esc(t('pn.d.date'))}"${PN.mode === 'date' ? '' : ' hidden'}></fieldset>` +
         `<div class="row pn-outils"><input type="search" id="pn-q" value="${esc(PN.q)}" placeholder="${esc(t('pn.q'))}" aria-label="${esc(t('pn.q'))}"><button type="button" data-pn="tous">${esc(t('pn.tous'))}</button><button type="button" data-pn="aucun">${esc(t('pn.rien'))}</button><button type="button" data-pn="connect"${PN.run ? ' disabled' : ''}>${esc(t('pn.actu'))}</button></div>` +
         `<p class="small muted" id="pn-nb"></p><div id="pn-table"></div><p class="small" id="pn-long" hidden>${esc(t('pn.long'))}</p><div class="row"><button type="button" class="primary" id="pn-go" data-pn="go"></button></div>`) +
       '<div id="pn-prog" role="status" hidden></div>';
@@ -220,7 +220,7 @@
     el.addEventListener('change', e => {
       const c = e.target;
       if (c.dataset.co) { c.checked ? PN.sel.add(+c.dataset.co) : PN.sel.delete(+c.dataset.co); majSel(); }
-      else if (c.name === 'pn-mode') { PN.mode = c.value; $('pn-date').disabled = PN.mode !== 'date'; majSel(); }
+      else if (c.name === 'pn-mode') { PN.mode = c.value; $('pn-date').hidden = PN.mode !== 'date'; majSel(); }
       else if (c.id === 'pn-date') { PN.date = PENNYLANE.d8(c.value); if (PN.date > today()) PN.date = 0; majSel(); }
     });
     window.addEventListener('beforeunload', e => { if (PN.run) e.preventDefault(); });

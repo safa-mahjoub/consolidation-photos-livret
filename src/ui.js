@@ -184,37 +184,87 @@
   const rq = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
   const txDone = tx => new Promise((ok, ko) => { tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => ko(tx.error || new Error('tx')); });
   const lsk = (id, s) => 'zakat.pj.' + id + '.' + s;
+  /* Enregistrement des dossiers, du plus sûr au moins sûr :
+     1. IndexedDB ; un navigateur (surtout sur téléphone) peut couper cette connexion en cours de route : elle est alors rouverte et l'opération refaite une fois ;
+     2. localStorage, comptabilité compressée ;
+     3. à défaut, la mémoire de la page (PJ.mem) : le dossier reste ouvert et exportable, et la page dit qu'il n'est pas enregistré.
+     Un échec d'écriture n'efface jamais une version déjà enregistrée. PJ.err : dernière cause d'échec. */
+  PJ.mem = new Map(); PJ.err = ''; PJ.idb = false;
+  const delai = (p, ms) => { let h; return Promise.race([p, new Promise((_, ko) => { h = setTimeout(() => ko(Object.assign(new Error('delai'), { name: 'TimeoutError' })), ms); })]).finally(() => clearTimeout(h)); };
+  const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
+  const flux = async (src, T) => new Uint8Array(await new Response(new Blob([src]).stream().pipeThrough(T)).arrayBuffer());
+  const presser = async o => { const s = JSON.stringify(o); try { if (typeof CompressionStream === 'function') return 'gz:' + b64(await flux(s, new CompressionStream('gzip'))); } catch (e) {} return s; };
+  const lire = async s => s == null ? null : s.startsWith('gz:') ? JSON.parse(new TextDecoder().decode(await flux(Uint8Array.from(atob(s.slice(3)), c => c.charCodeAt(0)), new DecompressionStream('gzip')))) : JSON.parse(s);
+  const lsHas = id => { try { return localStorage.getItem(lsk(id, 'm')) != null; } catch (e) { return false; } };
+  const lsCles = id => { const L = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(lsk(id, ''))) L.push(k); } } catch (e) {} return L; };
   const DB = {
-    init() { return new Promise(ok => { try {
-      const o = indexedDB.open('zakat-projets', 1);
-      o.onupgradeneeded = () => { const d = o.result; if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'id' }); if (!d.objectStoreNames.contains('data')) d.createObjectStore('data'); };
-      o.onsuccess = () => { PJ.db = o.result; ok(); }; o.onerror = o.onblocked = () => ok();
-    } catch (e) { ok(); } }); },
+    init() { return new Promise(ok => {
+      let fini = false; const fin = () => { if (!fini) { fini = true; ok(); } }, h = setTimeout(fin, 8000);
+      try {
+        const o = indexedDB.open('zakat-projets', 1);
+        o.onupgradeneeded = () => { const d = o.result; if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'id' }); if (!d.objectStoreNames.contains('data')) d.createObjectStore('data'); };
+        o.onsuccess = () => { const d = PJ.db = o.result; PJ.idb = true; d.onclose = () => { if (PJ.db === d) PJ.db = null; }; clearTimeout(h); if (fini) DB.list().then(L => { ranger(L); renderProjects(); }, () => {}); fin(); };
+        o.onerror = () => { PJ.err = (o.error && o.error.name) || ''; clearTimeout(h); fin(); }; o.onblocked = () => { clearTimeout(h); fin(); };
+      } catch (e) { PJ.err = e.name || ''; clearTimeout(h); fin(); }
+    }); },
+    /* opération sur IndexedDB, refaite une fois sur une connexion neuve si elle échoue autrement que par manque de place */
+    async op(fn, ms) {
+      if (!PJ.idb) throw new Error('absent');
+      try { if (!PJ.db) throw new Error('fermee'); return await delai(fn(PJ.db), ms || 15000); }
+      catch (e) {
+        PJ.err = (e && e.name) || ''; if (/Quota/i.test(PJ.err)) throw e;
+        try { if (PJ.db) PJ.db.close(); } catch (x) {} PJ.db = null; await DB.init(); if (!PJ.db) throw e;
+        try { return await delai(fn(PJ.db), ms || 15000); } catch (x) { PJ.err = (x && x.name) || PJ.err; throw x; }
+      }
+    },
     async list() {
-      if (PJ.db) return rq(PJ.db.transaction('meta').objectStore('meta').getAll());
-      const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^zakat\.pj\..+\.m$/.test(k)) out.push(JSON.parse(localStorage.getItem(k))); } } catch (e) {}
-      return out;
+      const M = new Map(), add = m => { const o = M.get(m.id); if (!o || (m.updated || 0) >= (o.updated || 0)) M.set(m.id, m); };
+      let rate = null; if (PJ.idb) try { (await DB.op(d => rq(d.transaction('meta').objectStore('meta').getAll()))).forEach(add); } catch (e) { rate = e; }
+      try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^zakat\.pj\..+\.m$/.test(k)) try { add(JSON.parse(localStorage.getItem(k))); } catch (e) {} } } catch (e) {}
+      for (const x of PJ.mem.values()) M.set(x.meta.id, x.meta);
+      if (rate && !M.size) throw rate; return [...M.values()];
     },
     async get(id) {
-      let m, d;
-      if (PJ.db) { const tx = PJ.db.transaction(['meta', 'data']); [m, d] = await Promise.all([rq(tx.objectStore('meta').get(id)), rq(tx.objectStore('data').get(id))]); }
-      else { m = JSON.parse(localStorage.getItem(lsk(id, 'm'))); d = JSON.parse(localStorage.getItem(lsk(id, 'd'))); }
-      return m && d ? { state: m.state, data: d } : null;
+      const x = PJ.mem.get(id); if (x) return { state: x.meta.state, data: x.data };
+      let r = null, rate = null;
+      if (PJ.idb) try { const [m, d] = await DB.op(db => { const tx = db.transaction(['meta', 'data']); return Promise.all([rq(tx.objectStore('meta').get(id)), rq(tx.objectStore('data').get(id))]); }); if (m && d) r = { m, d }; } catch (e) { rate = e; }
+      if (lsHas(id)) { const m = JSON.parse(localStorage.getItem(lsk(id, 'm'))); if (!r || (m.updated || 0) >= (r.m.updated || 0)) { const d = await lire(localStorage.getItem(lsk(id, 'd'))); if (d) r = { m, d }; } }
+      if (!r && rate) throw rate; return r ? { state: r.m.state, data: r.d } : null;
     },
     async put(meta, data) {
-      if (PJ.db) { const tx = PJ.db.transaction(data ? ['meta', 'data'] : ['meta'], 'readwrite'); tx.objectStore('meta').put(meta); if (data) tx.objectStore('data').put(data, meta.id); return txDone(tx); }
-      if (data) localStorage.setItem(lsk(meta.id, 'd'), JSON.stringify(data));
-      localStorage.setItem(lsk(meta.id, 'm'), JSON.stringify(meta));
+      const id = meta.id, x = PJ.mem.get(id);
+      if (x && !data) { x.meta = meta; if (Date.now() - (x.t || 0) < 30000) return; x.t = Date.now(); data = x.data; try { await DB.poserVrai(meta, data); } catch (e) { return; } if (PJ.id === id && !S.empty) { S.kept = true; renderInfo(); } renderProjects(); return; }
+      return DB.poserVrai(meta, data);
+    },
+    async poserVrai(meta, data) {
+      const id = meta.id;
+      if (PJ.idb && (data || !lsHas(id))) try { await DB.op(d => { const tx = d.transaction(data ? ['meta', 'data'] : ['meta'], 'readwrite'), f = txDone(tx); tx.objectStore('meta').put(meta); if (data) tx.objectStore('data').put(data, id); return f; }, 30000); PJ.mem.delete(id); if (data) for (const k of ['m', 'd']) try { localStorage.removeItem(lsk(id, k)); } catch (e) {} return; } catch (e) { if (!data) throw e; }
+      try {
+        if (data) { const s = await presser(data), av = localStorage.getItem(lsk(id, 'd')); localStorage.setItem(lsk(id, 'd'), s); try { localStorage.setItem(lsk(id, 'm'), JSON.stringify(meta)); } catch (e) { if (av == null) localStorage.removeItem(lsk(id, 'd')); else localStorage.setItem(lsk(id, 'd'), av); throw e; } }
+        else localStorage.setItem(lsk(id, 'm'), JSON.stringify(meta));
+      } catch (e) { PJ.err = (e && e.name) || PJ.err; throw e; }
+      PJ.mem.delete(id);
     },
     async del(id) {
-      if (PJ.db) { const tx = PJ.db.transaction(['meta', 'data'], 'readwrite'); tx.objectStore('meta').delete(id); tx.objectStore('data').delete(id); tx.objectStore('data').delete(IDBKeyRange.bound(id + '#', id + '#\uffff')); return txDone(tx); }
-      try { const L = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(lsk(id, ''))) L.push(k); } L.forEach(k => localStorage.removeItem(k)); } catch (e) {}
+      PJ.mem.delete(id); let rate = null;
+      if (PJ.idb) try { await DB.op(d => { const tx = d.transaction(['meta', 'data'], 'readwrite'), f = txDone(tx); tx.objectStore('meta').delete(id); tx.objectStore('data').delete(id); tx.objectStore('data').delete(IDBKeyRange.bound(id + '#', id + '#\uffff')); return f; }); } catch (e) { rate = e; }
+      lsCles(id).forEach(k => localStorage.removeItem(k)); if (rate) throw rate;
     },
     /* versions d'un dossier : saisies d'une version, ou comptabilité remplacée, sous une clé qui commence par celle du dossier */
-    async putV(id, k, o) { if (PJ.db) { const tx = PJ.db.transaction('data', 'readwrite'); tx.objectStore('data').put(o, id + '#' + k); return txDone(tx); } localStorage.setItem(lsk(id, 'v' + k), JSON.stringify(o)); },
-    async getV(id, k) { return PJ.db ? rq(PJ.db.transaction('data').objectStore('data').get(id + '#' + k)) : JSON.parse(localStorage.getItem(lsk(id, 'v' + k))); },
-    async delV(id, k) { if (PJ.db) { const tx = PJ.db.transaction('data', 'readwrite'); tx.objectStore('data').delete(id + '#' + k); return txDone(tx); } localStorage.removeItem(lsk(id, 'v' + k)); }
+    async putV(id, k, o) {
+      if (PJ.idb && !lsHas(id)) try { return await DB.op(d => { const tx = d.transaction('data', 'readwrite'), f = txDone(tx); tx.objectStore('data').put(o, id + '#' + k); return f; }, 30000); } catch (e) {}
+      localStorage.setItem(lsk(id, 'v' + k), await presser(o));
+    },
+    async getV(id, k) { let s = null; try { s = localStorage.getItem(lsk(id, 'v' + k)); } catch (e) {} return s != null ? lire(s) : PJ.idb ? DB.op(d => rq(d.transaction('data').objectStore('data').get(id + '#' + k))) : null; },
+    async delV(id, k) { try { localStorage.removeItem(lsk(id, 'v' + k)); } catch (e) {} if (PJ.idb) await DB.op(d => { const tx = d.transaction('data', 'readwrite'), f = txDone(tx); tx.objectStore('data').delete(id + '#' + k); return f; }); }
   };
+  /* enregistre un dossier complet ; rend la comptabilité retenue, et ok = false s'il ne tient que dans la mémoire de la page */
+  async function poser(meta, data, ds) {
+    try { await DB.put(meta, data); return { ok: true, data }; } catch (e) {}
+    if (ds && data && data.v === 2) try { const light = packLight(ds); await DB.put(meta, light); return { ok: true, data: light }; } catch (e) {}
+    PJ.mem.set(meta.id, { meta, data, t: Date.now() }); return { ok: false, data };
+  }
+  const causeStock = () => t(/Quota/i.test(PJ.err) ? 'st.plein' : /Security|NotAllowed/i.test(PJ.err) ? 'st.bloque' : 'st.autre') + (PJ.err ? ' [' + PJ.err + ']' : '');
   const isSaved = id => PJ.list.some(m => m.id === id);
   const byRecent = () => PJ.list.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
   const metaObj = () => JSON.parse(JSON.stringify({ id: PJ.id, file: S.name, company: S.company.trim(), cutoff: S.cutoff, updated: Date.now(), sum: resume(), vers: versionsDe(PJ.id), state: stateObj() }));
@@ -222,10 +272,9 @@
   /* enregistre le fichier et les saisies du projet courant */
   function keepProject() {
     const id = PJ.id, meta = metaObj(); S.kept = null; store.set('active', id);
-    DB.put(meta, S.packed).then(() => true, () => false).then(async ok => {
-      if (!ok && S.packed && S.packed.v === 2 && PJ.id === id) { const light = packLight(S.ds); try { await DB.put(meta, light); S.packed = light; ok = true; } catch (e) {} }
-      if (ok) upsert(meta); else { DB.del(id).catch(() => {}); PJ.list = PJ.list.filter(m => m.id !== id); renderProjects(); }
-      if (PJ.id === id && !S.sample && !S.empty) { S.kept = ok; renderInfo(); }
+    poser(meta, S.packed, S.ds).then(r => {
+      upsert(meta); if (PJ.id !== id || S.sample || S.empty) return;
+      if (r.ok) S.packed = r.data; S.kept = r.ok; renderInfo();
     });
   }
   /* enregistre les saisies du projet courant (le fichier, lui, ne change pas) */
@@ -241,7 +290,7 @@
   }
   async function openProject(id) {
     flushNow();
-    let sv = null; try { sv = await DB.get(id); } catch (e) {}
+    let sv = null; try { sv = await DB.get(id); } catch (e) { pjMsg('st.lecture', true); if (PJ.id === id && !courant()) PJ.id = newId(); return false; }      /* lecture impossible : rien n'est effacé */
     if (!sv) { try { await DB.del(id); } catch (e) {} PJ.list = PJ.list.filter(m => m.id !== id); renderProjects(); return false; }
     try { const last = JSON.parse(localStorage.getItem('zakat.last')); if (last && last.id === id && last.state && (last.state.ts || 0) > ((sv.state && sv.state.ts) || 0)) sv.state = last.state; } catch (e) {}
     PJ.id = id; store.set('active', id); S.madeNew = false; showError('');
@@ -302,7 +351,7 @@
       if (r === 'maj') { id = meme.id; if (!(courant() && PJ.id === id) && !(await openProject(id))) return false; await figerDonnees('avant'); quitterCourant(); st.ts = Date.now(); }
     }
     const meta = { id, file: st.name || '', company: String(st.company || '').trim(), cutoff: st.cutoff, updated: Date.now(), vers: versionsDe(id), state: st };
-    try { await DB.put(meta, sv.data); } catch (e) { pjMsg('pj.full', true); return false; }
+    const pose = await poser(meta, sv.data);
     upsert(meta);
     await hvReposer(id, sv.H);
     const ok = await openProject(id); pjMsg(ok ? 'pj.imported' : 'pj.bad', !ok);
@@ -354,7 +403,7 @@
     {
       if (!sv.state) return false;
       const st = sv.state, ds = unpackData(sv.data);
-      S.ds = ds; S.packed = sv.data; S.tbl = null; S.cols = null; S.sample = false; S.empty = false; S.kept = true; S.name = st.name || ''; S.kind = ds.kind; S.id = st.id || '';
+      S.ds = ds; S.packed = sv.data; S.tbl = null; S.cols = null; S.sample = false; S.empty = false; S.kept = !PJ.mem.has(PJ.id); S.name = st.name || ''; S.kind = ds.kind; S.id = st.id || '';
       S.chart = ZAKAT.CHART_IDS.includes(st.chart) ? st.chart : 'pcg'; S.custom = st.custom && st.custom.length ? new Map(st.custom.map(r => [r[0], r])) : null; S.overrides = st.overrides || {}; S.arb = st.arb || {};
       S.cutoff = st.cutoff; S.cloture = st.cloture; S.tauxAuto = !!st.tauxAuto; S.gold = st.gold || null; S.silver = st.silver || null;
       if ('company' in st) setCompany(st.company || '');
@@ -516,7 +565,7 @@
       (S.reloaded ? `<p class="small"><span class="tag ok">${esc(t('st.done'))}</span> ${esc(t('f.reloaded'))}</p>` : '') +
       (f.bad ? `<p class="error small">${esc(t('w.skipped', { n: f.bad }))}</p>` : '') +
       (S.madeNew ? `<p class="small">${esc(t('f.newpj'))}</p>` : '') +
-      precInfo() + plInfo() + (S.sample || S.kept == null ? '' : `<p class="small muted">${esc(t(S.kept ? 'f.kept' : 'f.notkept'))}</p>`);
+      precInfo() + plInfo() + (S.sample || S.kept == null ? '' : S.kept ? `<p class="small muted">${esc(t('f.kept'))}</p>` : `<div class="note-box small" id="non-garde"><p>${esc(t('f.notkept'))} ${esc(causeStock())}</p>${PJ.dl ? `<button type="button" data-gd="exp">${esc(t('pj.export1'))}</button>` : ''}</div>`);
   }
   function renderResult() {
     const r = S.res, h = hijri(S.cutoff), np = noPrice();
@@ -924,7 +973,7 @@
   $('btn-sample').addEventListener('click', loadSample);
   /* dossiers : la barre ouvre un dossier ; créer, renommer, exporter, supprimer sont dans gestion.js */
   $('pj-select').addEventListener('change', e => { const v = e.target.value; if (v === '__sample') return; if (isSaved(v)) openProject(v); else { PJ.id = v || newId(); loadEmpty(); } });
-  $('pj-file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) importProject(new TextDecoder().decode(await f.arrayBuffer())); });
+  $('pj-file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) try { await importProject(new TextDecoder().decode(await f.arrayBuffer())); } catch (x) { pjMsg('pj.bad', true); } });
   window.addEventListener('pagehide', flushNow);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
   /* mise à jour à la demande : tout est relu depuis le fichier chargé (soldes, classement, points à vérifier, résultat, rapport) */
@@ -936,7 +985,7 @@
 
   function bindAll() {
     const sync = (key, ids) => ids.forEach(id => { const el = $(id); el.value = S[key]; el.addEventListener('input', e => { S[key] = e.target.value; store.set(key, S[key]); ids.forEach(o => { if (o !== id) $(o).value = S[key]; }); renderCompany(); if (S.tab === 'rapport') renderReport(); }); });
-    sync('company', ['p-company', 'rp-company']); sync('by', ['rp-by']); renderCompany();
+    sync('company', ['p-company', 'rp-company']); sync('by', ['rp-by']); for (const id of ['p-company', 'rp-company']) $(id).addEventListener('input', () => saveState()); renderCompany();
     const flash = id => { $(id).hidden = false; setTimeout(() => { $(id).hidden = true; }, 2500); };
     $('btn-rp-copy').addEventListener('click', () => copyText(rpClient() ? clientText(clientModel()) : reportText(reportModel()), 'rp-copied', 'rp-fallback'));
     /* enregistrement du rapport : seulement là où la page a reçu la capacité « downloads » */
