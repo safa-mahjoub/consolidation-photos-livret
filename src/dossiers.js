@@ -80,7 +80,7 @@
     const ctl = PENNYLANE.rapprocher(L.items, bal, ch.fy.start), nom = String(co.name || c.nom), cree = PENNYLANE.d8(co.creation_date);
     return { ds, as, nom, siren: String(co.siret || c.siren || '').replace(/\s/g, ''), forme: String(co.legal_form || c.forme || ''), activite: String(co.activity || '').trim().slice(0, 160), cutoff: ch.cutoff,
       premier: !an && !!cree && cree >= PENNYLANE.jour(deb.start, -31), pays: String(co.country || 'FR'),
-      pl: { v: 1, id: c.id, at: nowIso(), du: deb.start, au: ch.cutoff, fin: ch.fy.finish, clos: ch.fy.closed, enc: choix.mode === 'encours', chaine: deb !== ch.fy, an, n: ds.lines, ctl: ctl.st, nDiff: ctl.n || 0, diffs: ctl.diffs, cash: !!co.accounting_method && co.accounting_method !== 'accrual',
+      pl: { v: 1, exo: ch.fy.start, id: c.id, at: nowIso(), du: deb.start, au: ch.cutoff, fin: ch.fy.finish, clos: ch.fy.closed, enc: choix.mode === 'encours', chaine: deb !== ch.fy, an, n: ds.lines, ctl: ctl.st, nDiff: ctl.n || 0, diffs: ctl.diffs, cash: !!co.accounting_method && co.accounting_method !== 'accrual',
         as: { st: as.st, n: as.list.length, pm: as.pm || 0, somme: as.somme || 0, autre: as.autre || 0, change: !!as.change, demembre: !!as.demembre, garde: false }, sig: '' } };
   }
   async function pnProjet(c, D) {
@@ -91,7 +91,7 @@
     if (S.cur !== 'EUR' && D.pays === 'FR') { S.cur = 'EUR'; store.set('cur', 'EUR'); setLocale(); }
     const f = PENNYLANE.fusionner(ex ? S.associes : [{ nom: '', pct: 100, fpz: 0 }], sigAvant, D.as.list);
     PN.muet = true; let p; try { load(D.ds, nomF, false); } finally { PN.muet = false; }
-    S.madeNew = false; S.name = PENNYLANE.nomFichier(c.id, D.nom, D.cutoff); S.cutoff = S.cloture = D.cutoff;
+    S.madeNew = false; S.name = PENNYLANE.nomFichier(c.id, D.nom, D.cutoff); { const av = S.cutoff; S.cutoff = S.cloture = D.cutoff; if (av !== S.cutoff) perSuit(); }
     if (!ex) { setCompany(D.nom); S.id = D.siren.slice(0, 14); if (/individuel/i.test(D.forme)) S.forme = 'ind'; }
     S.associes = f.list; S.pl = D.pl; S.pl.as.garde = f.garde; S.pl.sig = PENNYLANE.signature(f.garde ? D.as.list : S.associes);
     if (D.premier && !S.firstYear) { S.firstYear = true; }

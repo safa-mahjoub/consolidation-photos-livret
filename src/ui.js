@@ -14,7 +14,7 @@
 
   const navLang = (navigator.language || 'fr').slice(0, 2);
   const S = { arb: {}, lang: LANGS.includes(store.get('lang')) ? store.get('lang') : (LANGS.includes(navLang) ? navLang : 'fr'), tab: 'guide', cur: /^[A-Z]{3}$/.test(store.get('cur') || '') ? store.get('cur') : 'EUR',
-    ds: null, tbl: null, cols: null, name: '', sample: false, kind: 'journal', id: '', chart: 'pcg', chartUser: null, custom: null, chartSeen: false, firstYear: false, showInfos: null,
+    ds: null, tbl: null, cols: null, name: '', sample: false, kind: 'journal', id: '', chart: 'pcg', chartUser: null, custom: null, chartSeen: false, firstYear: false, per: { m: 'ex', du: 0 }, showInfos: null,
     cutoff: 0, cloture: 0, tauxAuto: true, gold: null, silver: null, bals: null, cls: null, det: null, lic: null, res: null, overrides: {},
     p: Object.assign({}, ZAKAT.DEFAULTS), forme: 'cap', associes: [], fpzWho: 0, rc: { ac: 0, ai: 0, dct: 0 }, act: { nct: 0, nlt: 0, v: 0, d: 0, r: 50, f: 0 },
     company: store.get('company') || '', by: store.get('by') || '', needs: {}, open: new Set(['LIQ', 'CRE', 'STK', 'DCT']), back: null };
@@ -82,7 +82,10 @@
       F('p-company', 'p.company', { html: '<input type="text" id="p-company" autocomplete="organization" maxlength="120">', hint: 'p.company.hint' }) +
       F('p-metier', 'p.metier', { html: '<input type="text" id="p-metier" autocomplete="off" maxlength="160">', dyn: 'h-metier' }) +
       F('p-mtype', 'p.mtype', { m: 'stocks', html: '<select id="p-mtype"></select>', dyn: 'h-mtype' }) +
-      F('p-date', '', { lid: 'l-date', m: 'taux', html: '<input type="date" id="p-date">', dyn: 'p-hijri' }) +
+      `<fieldset class="per"><legend><span data-i18n="per.t"></span>${ib('taux')}</legend><div class="per-g">` +
+      F('p-per', 'per.m', { html: '<select id="p-per"></select>' }) + F('p-lun', 'per.l', { html: '<select id="p-lun"></select>' }) +
+      F('p-du', 'per.du', { html: '<input type="date" id="p-du">' }) + F('p-date', '', { lid: 'l-date', html: '<input type="date" id="p-date">' }) +
+      '</div><p class="hint" id="p-hijri"></p><p class="note-box small" id="per-inter" hidden></p><p class="hint" id="per-note" hidden></p><p class="error small" id="per-err" role="alert" hidden></p></fieldset>' +
       F('p-clos', 'p.clos', { html: '<select id="p-clos"></select>', hint: 'p.clos.hint' }) +
       F('p-taux', 'p.rate', { m: 'taux', html: '<select id="p-taux"></select>', hint: 'p.rate.hint' }) +
       F('p-tauxp', 'p.ratep', { hint: 'p.ratep.hint' }) + F('p-tauxj', 'p.ratej', { html: '<input type="text" id="p-tauxj" maxlength="300">', hint: 'p.ratej.hint' }) +
@@ -388,7 +391,7 @@
     return pk.E ? Object.assign({ journals: new Map(pk.J.map((j, i) => [j, pk.JL[i]])), entries: pk.E.map(g => Object.assign(base(g), { j: pk.J[g[6]], l: pk.L[g[7]], n: pk.L[g[8]], lt: pk.L[g[9]] })) }, pk.m)
       : Object.assign({ journals: new Map(), entries: pk.R.map(g => Object.assign(base(g), { j: '', l: '' })) }, pk.m); };
   const stateObj = () => ({ v: 2, ts: Date.now(), company: S.company, cur: S.cur, name: S.name, id: S.id, chart: S.chart, custom: S.custom ? [...S.custom.values()] : null, overrides: S.overrides, arb: S.arb, cutoff: S.cutoff, cloture: S.cloture, tauxAuto: S.tauxAuto,
-    gold: S.gold, silver: S.silver, p: S.p, forme: S.forme, associes: S.associes, rc: S.rc, firstYear: S.firstYear, chartSeen: S.chartSeen, tab: S.tab,
+    gold: S.gold, silver: S.silver, p: S.p, forme: S.forme, associes: S.associes, rc: S.rc, firstYear: S.firstYear, per: S.per, chartSeen: S.chartSeen, tab: S.tab,
     meth: S.meth, mat: S.mat, dec: S.dec, hist: S.hist, rapproche: S.rapproche, anomVues: S.anomVues, pxm: S.pxm, pxRefOk: S.pxRefOk, paye: S.paye, loan: S.loan, tauxPerso: S.tauxPerso, tauxJust: S.tauxJust, stk: S.stk, metier: S.metier, pl: S.pl, clos: S.clos, aj: S.aj, rules: RULES.VERSION });
   const readSession = () => {                 /* ancien emplacement : un seul fichier */
     try { const b = sess.get('data'); if (!b) return null; let state = null; try { state = JSON.parse(sess.get('state')); } catch (e) {} return { state, data: JSON.parse(b) }; } catch (e) { return null; }
@@ -412,7 +415,7 @@
       if (st.rc) S.rc = st.rc; S.firstYear = !!st.firstYear; S.chartSeen = !!st.chartSeen; S.showInfos = null; S.fpzWho = 0; S.cls = null; S.restoredTab = st.tab;
       /* dossiers enregistrés avant la version cabinet : ces champs manquent, ils prennent leur valeur de départ */
       proReset(); Object.assign(S, { meth: st.meth || {}, mat: Object.assign({}, RULES.MATERIALITE, st.mat || {}), dec: st.dec || {}, hist: Array.isArray(st.hist) ? st.hist : [], rapproche: !!st.rapproche, anomVues: !!st.anomVues,
-        pxm: st.pxm || {}, pxRefOk: !!st.pxRefOk, paye: st.paye || 0, loan: st.loan || null, tauxPerso: !!st.tauxPerso, tauxJust: st.tauxJust || '', stk: st.stk || {}, metier: litMetier(st.metier), pl: st.pl && typeof st.pl === 'object' ? st.pl : null, clos: ['oui', 'non'].includes(st.clos) ? st.clos : '', aj: litAj(st.aj) });
+        pxm: st.pxm || {}, pxRefOk: !!st.pxRefOk, paye: st.paye || 0, loan: st.loan || null, tauxPerso: !!st.tauxPerso, tauxJust: st.tauxJust || '', stk: st.stk || {}, metier: litMetier(st.metier), pl: st.pl && typeof st.pl === 'object' ? st.pl : null, clos: ['oui', 'non'].includes(st.clos) ? st.clos : '', aj: litAj(st.aj), per: litPer(st.per, st) });
       refresh(true); setInputs(); renderAssoc(); renderCols(); renderMeth(); loadPx(true);
       if (S.custom) { $('btn-mapclear').hidden = false; const ms = $('map-status'); ms.hidden = false; ms.textContent = t('s1.map.ok', { n: S.custom.size }); }
       return true;
@@ -433,6 +436,7 @@
       if (rempl && S.name !== name) { log('import', ['gd.log'], S.name, name); const f2 = FEC.fromFilename(name); S.name = name; S.id = (f2 && f2.siren) || S.id; S.pl = null; if (ds.kind !== 'journal' && f2 && f2.cloture) S.cutoff = S.cloture = f2.cloture; }
       S.kind = ds.kind; S.ds = ds; S.showInfos = null; S.reloaded = true;
       if (ds.kind === 'journal') { const fn = FEC.fromFilename(name); S.cloture = fn && fn.cloture >= ds.dmin && fn.cloture <= ds.dmax ? fn.cloture : ds.dmax; if (auBout || !(avant >= ds.dmin && avant <= dateMax(ds))) { S.cutoff = S.cloture; if (avant > S.cloture && avant <= dateMax(ds)) S.cutoff = S.cloture = avant; } }
+      if (S.cutoff !== avant) perSuit();
       S.packed = pareil ? S.packed : pk; S.kept = null; S.hw = null;
       refresh(true); setInputs(); renderAssoc(); renderCols(); flashResult(); if (!PN.muet) { loadPx(); keepProject(); }
       return;
@@ -448,7 +452,7 @@
     S.id = (fn && fn.siren) || '';
     if (ds.kind === 'journal') S.cutoff = fn && fn.cloture >= ds.dmin && fn.cloture <= ds.dmax ? fn.cloture : ds.dmax;
     else S.cutoff = fn && fn.cloture ? fn.cloture : today();
-    S.cloture = S.cutoff; S.tauxAuto = !sample;
+    S.cloture = S.cutoff; S.per = { m: 'ex', du: 0 }; S.tauxAuto = !sample;
     S.chart = sample || ds.fec ? 'pcg' : S.chartUser;
     Object.assign(S.p, { taux: sample ? LUN : SOL, moisActivite: null, ratioTitresLT: ZAKAT.DEFAULTS.ratioTitresLT, valeurTIT: null, valeurTLT: null, complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0,
       interetsAutres: 0, interetsRecus: 0, prixOr: sample ? 50 : S.gold, prixArgent: sample ? 0.6 : S.silver });
@@ -519,9 +523,7 @@
   }
 
   function setInputs() {
-    const j = S.kind === 'journal', d = $('p-date');
-    d.value = iso(S.cutoff); d.min = j ? iso(S.ds.dmin) : ''; d.max = j ? iso(dateMax()) : '';
-    $('l-date').textContent = t(j ? 'p.date' : 'p.date.balance');
+    renderPer();
     $('p-taux').value = S.tauxPerso ? 'perso' : String(S.p.taux); $('f-p-tauxp').hidden = $('f-p-tauxj').hidden = !S.tauxPerso;
     $('p-tauxp').value = S.tauxPerso ? new Intl.NumberFormat(S.lang === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: 4 }).format(S.p.taux * 100) : ''; $('p-tauxj').value = S.tauxJust; $('p-paye').value = fmtIn(S.paye);
     $('p-mois').value = S.p.moisActivite ? String(S.p.moisActivite) : '';
@@ -576,7 +578,7 @@
     $('res-date').textContent = t('r.at', { date: fmtDate(S.cutoff) }) + (h ? ' · ' + h : '');
     $('res-nisab').textContent = np ? '—' : money(r.nisab);
     $('res-seuil').innerHTML = S.empty ? '' : np ? `<span class="tag">${esc(t('r.nogold'))}</span>` : r.auDessus ? `<span class="tag ok">${esc(t('r.above'))}</span>` : `<span class="tag">${esc(t('r.below'))}</span>`;
-    $('p-hijri').textContent = h;
+    renderPer();
   }
   function calcRows() {
     const r = S.res, tt = r.t, p = r.p, cnt = c => { const n = S.rows.filter(x => x.cat === c).length; return n === 1 ? t('l.src.one') : t('l.src.n', { n }); };
@@ -728,10 +730,14 @@
     const mois = j ? moisEntre(f.dmin, S.cutoff) : 12;
     if (p.moisActivite) add('done', 'shortdone', 'taux', b('shortdone', { n: numf(p.moisActivite) }), { arb: 1, opts: O('short', ['yes', 'no'], { n: numf(p.moisActivite) }), sel: 'yes' });
     else if (j && !f.hasAN && mois > 0 && mois < 12) add(A.short === 'no' ? 'done' : 'todo', 'short', 'taux', b('short', { n: mois }), { arb: 1, opts: O('short', ['yes', 'no'], { n: mois }), sel: A.short === 'no' ? 'no' : null });
+    const natP = perNature(), nP = perJours();
+    if (natP === 'autre' && nP < 353 && !p.moisActivite && (A.perlib === 'prorata' || !S.tauxPerso)) { const v = { n: numf(nP), rate: pct(prorataJ(), 4) }; add(A.perlib ? 'done' : 'todo', 'perlib', 'taux', b('perlib', v), { arb: 1, opts: O('perlib', ['plein', 'prorata'], v), sel: A.perlib || 'plein' }); }
     if (S.tauxPerso) add(S.tauxJust.trim() ? 'done' : 'todo', 'ratecustom', 'taux', b('ratecustom', { rate: pct(p.taux, 4) }));
     if (!p.moisActivite && !S.tauxPerso) {
       const lun = p.taux === LUN, rate = O('rate', ['sol', 'lun']);
-      if (lun && S.cutoff === S.cloture && !S.sample) add(A.rate === 'lun' ? 'done' : 'todo', 'lunar', 'taux', b('lunar'), { arb: 1, opts: rate, sel: A.rate === 'lun' ? 'lun' : null });
+      if (lun && natP === 'sol') add(A.rate === 'lun' ? 'done' : 'todo', 'lunar', 'taux', t('k.lunar.b2'), { arb: 1, opts: rate, sel: A.rate === 'lun' ? 'lun' : null });
+      else if (!lun && natP === 'lun') add(A.rate === 'sol' ? 'done' : 'todo', 'solar', 'taux', t('k.solar.b2'), { arb: 1, opts: rate, sel: A.rate === 'sol' ? 'sol' : null });
+      else if (lun && natP === 'ex' && S.cutoff === S.cloture && !S.sample) add(A.rate === 'lun' ? 'done' : 'todo', 'lunar', 'taux', b('lunar'), { arb: 1, opts: rate, sel: A.rate === 'lun' ? 'lun' : null });
       else if (!lun) add(A.rate === 'sol' ? 'done' : 'def', 'solar', 'taux', b('solar'), { arb: 1, opts: rate, sel: 'sol' });
     }
     recl('doubtful', one); recl('depstock', one);
@@ -760,6 +766,7 @@
     if (id === 'metier') { choisirMetier(v); return; }
     if (id === 'lunar' || id === 'solar') { p.taux = v === 'lun' ? LUN : SOL; S.tauxAuto = false; A.rate = v; }
     else if (id === 'short' || id === 'shortdone') { A.short = v; if (v === 'no') p.moisActivite = null; else if (!p.moisActivite) p.moisActivite = moisEntre(S.ds.dmin, S.cutoff); }
+    else if (id === 'perlib') { finProrata(); if (v === 'prorata') { S.tauxPerso = true; p.taux = prorataJ(); S.tauxJust = t('per.just', { n: numf(perJours()) }); } else { p.taux = tauxDePer(); } A.perlib = v; }
     else if (id === 'tlt') { A.tlt = v; if (v === 'no') { p.valeurTLT = null; p.ratioTitresLT = ZAKAT.DEFAULTS.ratioTitresLT; } else focus = '#p-vtlt'; }
     else if (id === 'gains') {
       const on = A.gains === 'yes';
@@ -907,6 +914,7 @@
     $('btn-act').hidden = !any;
   }
 
+/*{{PERIODE}}*/
 /*{{PRO}}*/
 /*{{REPORT}}*/
 /*{{CLIENT}}*/
@@ -1017,16 +1025,9 @@
       const err = $('rp-error'); err.hidden = true;
       dl.save({ filename: reportFilename(), data: rpClient() ? clientFile() : reportFile() }).then(() => { flash('rp-saved'); versionner('rapport'); }, saveFail);
     });
-    $('p-date').addEventListener('change', e => {
-      const d = FEC.date(e.target.value), j = S.kind === 'journal';
-      if (d && (!j || (d >= S.ds.dmin && d <= dateMax()))) {
-        S.cutoff = d; if (!j || d >= S.ds.dmax) S.cloture = d;
-        if (S.tauxAuto && !S.tauxPerso) { S.p.taux = d === S.cloture ? SOL : LUN; $('p-taux').value = String(S.p.taux); }
-        const suit = compSuit(); S.pxRefOk = false; refresh(j); if (suit) { compReestime(); refresh(); } loadPx();
-      } else e.target.value = iso(S.cutoff);
-    });
+    bindPer();
     $('p-taux').addEventListener('change', e => {
-      const de = tauxLabel(); S.tauxAuto = false; S.tauxPerso = e.target.value === 'perso';
+      const de = tauxLabel(); S.tauxAuto = false; delete S.arb.perlib; S.tauxPerso = e.target.value === 'perso';
       if (!S.tauxPerso) { S.p.taux = parseFloat(e.target.value); S.arb.rate = S.p.taux === LUN ? 'lun' : 'sol'; }
       log('taux', ['p.rate'], de, S.tauxPerso ? ['p.rate.custom'] : tauxLabel()); setInputs(); refresh();
     });

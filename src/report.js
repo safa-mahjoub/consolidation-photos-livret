@@ -66,7 +66,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     /* 1 — synthèse dirigeant */
     const res = fia.controles.filter(c => c.st === 'block' || c.st === 'warn').map(c => t('fc.' + c.id + '.t') + ' — ' + fiaText(c));
     sec(t('rp.s.summary'), [
-      { kpis: [[t('r.due'), money(r.zakatDue), 1], [t('r.fz'), money(r.fczCorrigee)], [t('sc.per'), j ? t('sc.per.v', { du: fmtDate(f.dmin), au: fmtDate(S.cutoff) }) : t('sc.per.b', { date: fmtDate(S.cutoff) })],
+      { kpis: [[t('r.due'), money(r.zakatDue), 1], [t('r.fz'), money(r.fczCorrigee)], [t('sc.per'), t('sc.per.v', { du: fmtDate(perDu()), au: fmtDate(S.cutoff) }) + ' — ' + t('per.n.' + S.per.m)],
         [t(silver ? 'sc.px.ag' : 'sc.px.or'), np ? t('r.nogold') : money(silver ? p.prixArgent : p.prixOr) + pxNote()], [t('r.nisab'), np ? t('r.nogold') : money(r.nisab) + ' — ' + t(r.auDessus ? 'r.above' : 'r.below')], [t('rp.k.rate'), tauxLabel()],
         [t('rp.k.date'), fmtDate(S.cutoff) + (h ? ' · ' + h : '')], [t('rp.k.status'), t('fs.' + fia.statut)], [t('rp.k.open'), numf(nR + nO + todo)]] },
       { p: $('res-sub').textContent },
@@ -127,7 +127,8 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     const nd = nisabData(), hv = hawlView();
     const pxr = pxRows(), CP = ZAKAT.composition(S.rows, r), nega = v => v < 0 ? sgn(v) : money(v);
     /* période : ce que couvre le fichier, puis ce qui est suivi jusqu'à la date du calcul */
-    const per = j ? [[t('sc.per.file'), t('sc.per.v', { du: fmtDate(f.dmin), au: fmtDate(f.dmax) })], [t('sc.per.suivi'), t('sc.per.v', { du: fmtDate(f.dmin), au: fmtDate(S.cutoff) }) + ' — ' + t('sc.per.j', { n: ANALYSE.jours(f.dmin, S.cutoff) + 1 })]] : [[t('sc.per.file'), t('sc.per.b', { date: fmtDate(S.cutoff) })]];
+    const per = j ? [[t('sc.per.file'), t('sc.per.v', { du: fmtDate(f.dmin), au: fmtDate(f.dmax) })], [t('sc.per.suivi'), t('sc.per.v', { du: fmtDate(perSuiviDu()), au: fmtDate(S.cutoff) }) + ' — ' + t('sc.per.j', { n: ANALYSE.jours(perSuiviDu(), S.cutoff) + 1 })]] : [[t('sc.per.file'), t('sc.per.b', { date: fmtDate(S.cutoff) })]];
+    per.unshift([t('per.t'), perTxt()]); if (perHij()) per.splice(1, 0, [t('per.hij'), perHij()]);
     per.push([t('rp.k.date'), fmtDate(S.cutoff) + (h ? ' · ' + h : '')]); if (p.moisActivite) per.push([t('p.months'), numf(p.moisActivite)]);
     /* comptes de la fortune comparée au seuil : les plus gros de chaque catégorie, le reste regroupé sur une ligne (tous sont en annexe) */
     const MAXC = 10, cr = [], cc = [];
@@ -187,7 +188,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
       { head: [T(t('ref.c.text')), T(t('ref.c.read')), T(t('ref.c.res'))], rows: Object.keys(RULES.REFS).map(id => { const x = RULES.REFS[id]; return [refName(id) + (x.url ? ' — ' + x.url : ''), t(x.lu), x.reserve ? t(x.reserve) : '—']; }), cls: 'wide' }]);
     const H = histRows();
     sec(t('rp.s.hist'), [H.length ? { head: [T(t('hi.c.at')), T(t('hi.c.by')), T(t('hi.c.type')), T(t('hi.c.obj')), T(t('hi.c.ch')), T(t('hi.c.just'))], rows: H.map(x => [x.at, x.by, x.type, x.objet, x.ch, x.just || '—']), cls: 'wide hist' } : { p: t('hi.none') }]);
-    const params = [[t(j ? 'p.date' : 'p.date.balance'), fmtDate(S.cutoff) + (h ? ' · ' + h : '')], [t('p.rate'), tauxLabel()], [t('p.nisab'), t(silver ? 'p.nisab.silver' : 'p.nisab.gold')],
+    const params = [[t('per.t'), perTxt()], [t(j ? 'p.date' : 'p.date.balance'), fmtDate(S.cutoff) + (h ? ' · ' + h : '')], [t('p.rate'), tauxLabel()], [t('p.nisab'), t(silver ? 'p.nisab.silver' : 'p.nisab.gold')],
       [t(silver ? 'p.silver' : 'p.gold'), np ? '—' : money(silver ? p.prixArgent : p.prixOr) + pxNote()], [t('p.currency'), S.cur], [t('p.form'), t('form.' + S.forme)], [t('f.file'), S.name], [t('f.kind'), t('f.kind.' + S.kind)]];
     if (metierTxt()) params.push([t('p.metier'), metierTxt()]);
     if (S.p.complementStocks > 0 && S.valo.taux > 0 && !toutVente()) params.push([t('vv.t'), valoTxt()]);
@@ -319,7 +320,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     const plain = s => String(s == null ? '' : s).replace(/[⁨⁩‏]/g, ''), sl = soldesAssoc(), hv = S.kind === 'journal' ? hawlData() : null;
     const sh1 = [[{ v: t('rp.title'), s: 't' }], [S.company.trim() || t('rp.noname')], [t('fs.' + fia.statut) + ' — ' + plain(t('fs.' + fia.statut + '.rp'))], [],
       H([t('rp.x.item'), t('rp.col.amount')]), [B(t('r.due')), { v: r.zakatDue, s: 'bn' }], [t('r.fz'), r.fczCorrigee], [t('r.nisab'), r.nisabConnu ? r.nisab : t('r.nogold')], [t('rp.k.rate'), { v: r.taux, s: 'p' }],
-      [t('rp.k.date'), { v: S.cutoff, s: 'd' }], [t('rp.k.open'), fia.controles.length ? (S.dos.filter(d => ['todo', 'reco'].includes(dosEtat(d).st)).length) : 0], [],
+      [t('per.t'), plain(perTxt())], [t('rp.k.date'), { v: S.cutoff, s: 'd' }], [t('rp.k.open'), fia.controles.length ? (S.dos.filter(d => ['todo', 'reco'].includes(dosEtat(d).st)).length) : 0], [],
       H([t('sy.h'), t('rp.col.amount')]), [t('sy.init'), syn.initiale], [t('sy.pos'), syn.positifs], [t('sy.neg'), syn.negatifs], [B(t('sy.corr')), { v: syn.corrigee, s: 'bn' }], [t('sy.zmin'), syn.zMin], [B(t('sy.zret')), { v: syn.zRetenue, s: 'bn' }], [t('sy.zmax'), syn.zMax], [],
       H([t('rp.s.fia'), t('rp.arb.col.st'), t('rp.fia.f')])].concat(fia.controles.map(c => [t('fc.' + c.id + '.t'), t('fst.' + c.st), W(plain(fiaText(c)))]));
     const sh2 = [H(['', t('rp.x.item'), t('rp.x.src'), t('rp.col.amount')])].concat(calcRows().map(([sg, lbl, src, v, cls]) => [sg, cls ? B(lbl) : lbl, plain(src), cls ? { v, s: 'bn' } : v]),

@@ -386,3 +386,7 @@ dialog.hvd { width: min(980px, calc(100vw - 24px)); } #hv-body { display: grid; 
 .enc { border: 1px solid var(--line); border-inline-start: 4px solid var(--gold); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 12px; margin-block-end: 18px; } .enc h3 { margin: 0; } .enc p { margin: 0; }
 .enc-l { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; } .enc-l li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(150px, auto); gap: 4px 16px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); }
 @media (max-width: 760px) { .enc-l li { grid-template-columns: minmax(0, 1fr) auto; } .enc-l li > :last-child { grid-column: 1 / -1; } .hv thead { display: none; } .hv tbody tr { display: grid; gap: 4px; padding: 12px 8px; border-bottom: 1px solid var(--line); } .hv tbody td { border: 0; padding: 0; text-align: start; } .hv td[data-l]::before { content: attr(data-l) ' : '; color: var(--muted); font-weight: 400; } .hv .hv-a { text-align: start; } }
+/* période de calcul */
+.per { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 16px; margin: 0; min-width: 0; display: grid; gap: 10px; }
+.per legend { font-weight: 600; padding: 0 6px; } .per p { margin: 0; }
+.per-g { display: grid; gap: 14px 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); align-items: start; } .per-g > * { min-width: 0; } #f-p-per, #f-p-lun { grid-column: 1 / -1; } .per-g select, .per-g input { width: 100%; min-width: 0; }

@@ -51,7 +51,7 @@
   /* le calcul de la valeur de vente, en toutes lettres, puis ses points faibles */
   function valoTxt() {
     const v = S.valo, d = S.det; if (!v || !(v.achat > 0)) return '';
-    return (v.taux > 0 ? t('vv.calc', { taux: pct(v.taux, 2), ventes: money(d.ventesM), cout: money(d.coutM), achat: money(v.achat), val: money(v.valeur), est: money(v.complement) }) : '') + v.alertes.map(a => ' ' + t('vv.' + a, { amount: money(d.stockVente - v.achat) })).join('');
+    return (v.taux > 0 ? t('vv.calc', { taux: pct(v.taux, 2), ventes: money(d.ventesM), cout: money(d.coutM), achat: money(v.achat), val: money(v.valeur), est: money(v.complement) }) + (S.kind === 'journal' && S.per.m !== 'ex' ? ' ' + t('per.marge', { du: fmtDate(S.ds.dmin), au: fmtDate(S.cutoff) }) : '') : '') + v.alertes.map(a => ' ' + t('vv.' + a, { amount: money(d.stockVente - v.achat) })).join('');
   }
   function setMetier(x) { S.metier = litMetier(Object.assign({}, S.metier, x)); }
   function choisirMetier(type) { const de = metierTxt(); setMetier({ type, src: 'user', choisi: !!type }); if (type) S.arb.metier = 'ok'; else delete S.arb.metier; log('correction', ['p.mtype'], de, metierTxt()); refresh(); }
@@ -103,7 +103,7 @@
     const f = S.ds, j = S.kind === 'journal', M = RULES.methode(S.meth), et = [...S.ap.etats.values()], px = pxInfo();
     let sD = 0, sC = 0; for (const b of S.bals) { const c = ZAKAT.cents(b.solde); if (c > 0) sD += c; else sC -= c; }
     const hw = M.nisab !== 'fin' ? hawlData() : null;
-    return { vide: !!S.empty, kind: S.kind, ecart: f.ecart, hasAN: f.hasAN, premier: S.firstYear || !!S.p.moisActivite, jours: j && f.dmin ? ANALYSE.jours(f.joint || f.dmin, f.dmax) + 1 : 0, cutoff: S.cutoff, dmax: S.pl && S.pl.fin > f.dmax && !encours() ? S.pl.fin : f.dmax, encours: encours(), closOui: S.clos === 'oui',
+    return { vide: !!S.empty, kind: S.kind, ecart: f.ecart, hasAN: f.hasAN, premier: S.firstYear || !!S.p.moisActivite, jours: j && f.dmin ? S.per.m === 'ex' ? ANALYSE.jours(f.joint || f.dmin, f.dmax) + 1 : perJours() : 0, cutoff: S.cutoff, dmax: S.pl && S.pl.fin > f.dmax && !encours() ? S.pl.fin : f.dmax, encours: encours(), closOui: S.clos === 'oui',
       nClo: S.pr.nClo, detail: S.pr.detail, rapproche: S.rapproche, soldesD: sD / 100, soldesC: sC / 100, inconnus: S.det.inconnus, inconnusMontant: S.det.inconnusMontant, inconnusMateriel: materiel(S.det.inconnusMontant || 0),
       rouges: et.filter(e => e.st === 'todo').length, oranges: et.filter(e => e.st === 'reco').length, points: L.filter(c => c.st === 'todo' && !FIA_OWN.has(c.id)).length,
       anomR: S.anom.filter(a => a.niv === 'R').length, anomO: S.anom.filter(a => a.niv === 'O').length, anomVues: S.anomVues,
@@ -335,7 +335,7 @@
     if (id === 'an') return [['step1', t('prec.btn')], ['point:noan', t('k.noan.t')]];
     if (id === 'cloture' && code === 'encours') return [['enc', t('enc.voir')], ['field:p-clos', t('p.clos')]];
     if (id === 'cloture' && code === 'aucune') return [['field:p-clos', t('p.clos')]];
-    if (id === 'periode' || (id === 'cloture' && code === 'intermediaire')) return [['field:p-date', t('p.date')]];
+    if (id === 'periode' || (id === 'cloture' && code === 'intermediaire')) return [['field:p-date', t('per.t')]];
     if (id === 'hawl') return [['nis', t('fg.nis')]];
     if (id === 'anomalies') return [];
     return [['step1', t('fg.file')]];
@@ -444,9 +444,9 @@
     if (S.kind !== 'journal' || S.empty || !S.ds.dmin || !S.cutoff) return null;
     const P = methP(), decs = new Map();
     for (const d of S.dos) { const e = S.ap.etats.get(d.id); if (e && e.opt && e.opt.cat && e.part == null && e.valeur == null && (e.src === 'user' || e.src === 'auto')) decs.set(d.key, e.opt.cat); }
-    const key = [S.cutoff, P.ratioTitresLT, P.sansDettes, JSON.stringify([...decs]), JSON.stringify(RULES.methode(S.meth)), S.res.nisab].join('|');
+    const key = [S.cutoff, perDu(), P.ratioTitresLT, P.sansDettes, JSON.stringify([...decs]), JSON.stringify(RULES.methode(S.meth)), S.res.nisab].join('|');
     if (S.hw && S.hw.cls === S.cls && S.hw.key === key) return S.hw;
-    const s = ANALYSE.serie(S.ds, S.cutoff, ARBITRAGE.categoriseur(S.overrides, S.chart, S.custom, S.meth, decs), P, S.pr);
+    const s = ANALYSE.serie(S.ds, S.cutoff, ARBITRAGE.categoriseur(S.overrides, S.chart, S.custom, S.meth, decs), P, S.pr, perDu());
     const libs = new Map(S.bals.map(b => [b.compte, b.lib])), lib = c => libs.get(c) || (S.pr.P.get(c) || {}).lib || '';
     const h = s && S.res.nisab > 0 ? ANALYSE.hawl(s, S.res.nisab) : null;
     const v = (s ? ANALYSE.variations(s, lib) : []).map(x => Object.assign(x, { comptes: x.comptes.map(c => Object.assign(c, { ctl: ANALYSE.controle(c.compte, ZAKAT.ruleFor(c.compte, S.chart, c.lib, '', S.custom)[3], c.lib, S.chart) })) }));
@@ -467,6 +467,7 @@
       warn: x.cloture ? t('hw.v.clo', { pct: pct(Math.min(1, Math.abs(x.partClo)), 0) }) : x.diverses ? t('hw.v.od', { pct: pct(Math.min(1, Math.abs(x.partOD)), 0) }) : '' })) };
     if (!S.pr.detail) out.limits.push(t('hw.lim.detail'));
     if (!S.ds.hasAN) out.limits.push(t('nis.y.noan'));
+    if (perManque()) out.limits.push(t('per.manque', { date: fmtDate(S.ds.dmin) }));
     if (hw.v.some(x => x.cloture)) out.limits.push(t('hw.lim.clo'));
     if (!h) { out.concl = t('nis.noprice'); out.cas = 'X'; return out; }
     const nSous = h.sous.reduce((a, x) => a + x.jours, 0);

@@ -89,8 +89,8 @@
     if (pxInfo().src !== 'manuel') pxRows().slice(0, -3).forEach(x => b2.push({ kv: x }));
     b2.push({ h3: t('cr.ded.h') }, { p: t('cr.ded.p') });
     b2.push({ h3: t('cr.an.h') });
+    b2.push({ p: t('cr.per', { du: fmtLong(perDu()), au: date, n: numf(perJours()) }) + ' ' + t('per.c.' + S.per.m, { h: perHij() || '—' }) + (perManque() ? ' ' + t('per.manque', { date: fmtLong(f.dmin) }) : '') + (j && S.cutoff < f.dmax ? ' ' + t('per.inter.c') : '') });
     if (j) {
-      b2.push({ p: t('cr.per', { du: fmtLong(f.dmin), au: date, n: numf(ANALYSE.jours(f.dmin, S.cutoff) + 1) }) });
       const v = hawlView();
       if (v.msg) b2.push({ p: v.msg }); else {
         const h = v.hw.h, ch = hawlChart(v, true);
