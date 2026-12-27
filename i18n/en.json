@@ -1262,8 +1262,8 @@
   "stk.reset": "Go back to the book inventory",
   "stk.open": "Correct the inventory",
   "stk.rp": "Actual amounts entered {base}. Justification: {just}",
-  "stk.n.date": "An actual inventory was entered for {date}; it does not apply to {now}.",
-  "stk.n.copy": "Use it for this date",
+  "stk.n.date": "This stock was entered for {date}. It is kept at {now}: check that it is still right.",
+  "stk.n.copy": "Yes, it is right",
   "stk.n.vente": "All inventory to be revalued is entered at selling price: no valuation adjustment is added.",
   "stk.n.methode": "However, the selected method keeps inventory at cost: check this choice.",
   "stk.n.auto": "The adjustment to selling price ({amount}) is estimated from the actual inventory entered.",
@@ -1950,9 +1950,6 @@
   "stk.src.plus": "{amount} in the books, plus added stock",
   "stk.src.seul": "actual amount entered",
   "stk.remp": "Actual amount entered, replacing {amount} in the books",
-  "stk.n.plus": "Warning: {hors} of stock is added to the {amount} in the books.",
-  "stk.n.remp": "Replace the book stock",
-  "stk.n.ajout": "It really is additional stock",
   "stk.n.ligne": "Add stock that is in none of these accounts",
   "d.stkrefus": "stock account: the former classification as “{cat}” no longer applies"
 }

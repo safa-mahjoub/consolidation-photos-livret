@@ -173,14 +173,23 @@ const ZAKAT = (() => {
   const estDepStock = r => r.tags.indexOf('depstock') >= 0;
   /* montant saisi pour un compte, signé, en centimes ; null si le compte n'est pas corrigé */
   function stockSaisi(r, stk) { const v = stk && stk.v ? stk.v[cleBase(r.key)] : null; return v == null ? null : (estDepStock(r) ? -1 : 1) * cents(v) || 0; }
+  /* Un stock saisi globalement (hors) remplace celui de la comptabilité : les comptes non corrigés passent à zéro, ou, s'il n'y a qu'un compte de stock,
+     c'est lui qui porte le montant. Il ne s'ajoute que si l'utilisateur l'a demandé (ajout), ou si la comptabilité n'a aucun stock. */
+  function normStk(rows, stk) {
+    if (!stk || !(stk.hors > 0) || stk.ajout) return stk;
+    const m = new Map(); for (const r of rows) if (r.cat === 'STK' && estStock(r.defCat, r.tags)) m.set(cleBase(r.key), r);      /* un immeuble à revendre n'est pas concerné */
+    const libres = [...m.keys()].filter(k => !stk.v || stk.v[k] == null); if (!libres.length) return stk;
+    const v = Object.assign({}, stk.v), seuls = [...m].filter(([, r]) => !estDepStock(r)).map(([k]) => k); let hors = stk.hors;
+    for (const k of libres) v[k] = 0;
+    if (seuls.length === 1 && libres.includes(seuls[0])) { v[seuls[0]] = hors; hors = 0; }
+    return Object.assign({}, stk, { v, hors });
+  }
   function stocks(rows, stk) {
     const m = new Map();
     for (const r of rows) if (r.cat === 'STK') { const k = cleBase(r.key), e = m.get(k) || { key: k, compte: r.compte, lib: r.lib, dep: estDepStock(r), livre: 0, saisi: stockSaisi(r, stk) }; e.livre += cents(r.montant); m.set(k, e); }
     const hors = stk && stk.hors > 0 ? cents(stk.hors) : 0; let livre = 0, corr = hors, n = hors ? 1 : 0;
     const lignes = [...m.values()].map(e => { const reel = e.saisi == null ? e.livre : e.saisi; livre += e.livre; corr += reel - e.livre; if (e.saisi != null) n++; return { key: e.key, compte: e.compte, lib: e.lib, dep: e.dep, livre: e.livre / 100, reel: reel / 100, corrige: e.saisi != null, ecart: (reel - e.livre) / 100 }; });
-    return { lignes, hors: hors / 100, livre: livre / 100, corr: corr / 100, reel: (livre + corr) / 100, n,
-      /* stock ajouté alors que celui de la comptabilité reste compté : à remplacer, ou à confirmer (stk.ajout) */
-      doublon: hors > 0 && !stk.ajout && [...m.values()].some(e => !e.dep && e.saisi == null && e.livre) };
+    return { lignes, hors: hors / 100, livre: livre / 100, corr: corr / 100, reel: (livre + corr) / 100, n };
   }
   /* Montant retenu pour chaque ligne de stock : le montant réel saisi prend la place de celui de la comptabilité (livre). Un compte partagé
      en plusieurs lignes ne porte le montant réel qu'une fois. */
@@ -405,7 +414,7 @@ const ZAKAT = (() => {
     return { groupes, hors, total: (groupes.reduce((s, g) => s + cents(g.total), 0) || 0) / 100 };
   }
 
-  return { TYPES, typeActivite, valeurVente, CATS, ORDER, CHOICES, CHART_IDS, ruleFor, classify, detect, stocks, retenus, choix, permis, stockSaisi, compute, composition, totalBilan, licite, fpz, metal, ratioTitres, valeurComptableAction, actions, fondsPropres,
+  return { TYPES, typeActivite, valeurVente, CATS, ORDER, CHOICES, CHART_IDS, ruleFor, classify, detect, stocks, normStk, retenus, choix, permis, stockSaisi, compute, composition, totalBilan, licite, fpz, metal, ratioTitres, valeurComptableAction, actions, fondsPropres,
            nisabAnalyse, nisabCas, poids, zakatPour, cents, fois, generic, norm, estActif, TAUX_LUNAIRE, TAUX_SOLAIRE, DEFAULTS, NISAB_GRAMMES, NISAB_ARGENT, r2 };
 })();
 if (typeof module !== 'undefined') module.exports = ZAKAT;

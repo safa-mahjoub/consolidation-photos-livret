@@ -15,5 +15,10 @@ eq([g.lignes.map(l => [l.row.compte, l.montant, l.livre]), g.ajouts, g.total], [
 eq(R.find(r => r.compte === '310').montant, 6876, 'La ligne de la comptabilité n’est pas modifiée');
 const M = R.filter(r => r.compte !== '310').concat([Object.assign({}, R.find(r => r.compte === '310'), { key: '310|D#1', solde: 4000, montant: 4000 }), Object.assign({}, R.find(r => r.compte === '310'), { key: '310|D#2', solde: 2876, montant: 2876 })]);
 eq(Z.composition(M, Z.compute(M, P(k))).total, 51000, 'Compte partagé en deux lignes : le montant réel compte une seule fois');
-eq([{ v: {}, hors: 9000 }, { v: {}, hors: 9000, ajout: true }, { v: { '310|D': 0 }, hors: 9000 }, k].map(s => Z.stocks(R, s).doublon), [true, false, false, false], 'Stock ajouté sans toucher à la comptabilité : signalé jusqu’à la réponse');
+const N = (rows, s) => { const n = Z.normStk(rows, s); return [n.v, n.hors, Z.stocks(rows, n).reel]; };
+eq(N(R, { v: {}, hors: 9000 }), [{ '310|D': 9000 }, 0, 9000], 'Stock global saisi, un seul compte : il remplace la comptabilité');
+eq(N(R, { v: {}, hors: 9000, ajout: true }), [{}, 9000, 15876], 'Stock demandé en plus : il s’ajoute');
+const R2 = Z.classify(bal([['310', 6876], ['370', 4000], ['391', -500]]), {}, 'pcg').rows;
+eq(N(R2, { v: {}, hors: 9000 }), [{ '310|D': 0, '370|D': 0, '391|C': 0 }, 9000, 9000], 'Stock global, plusieurs comptes : dépréciation et comptes remplacés');
+eq(N(R2, { v: { '310|D': 5000 }, hors: 0 })[2], 8500, 'Un compte corrigé : seul son montant est remplacé');
 eq(Z.ruleFor('X', 'gen', 'Stock approvisionnements').slice(1, 2), ['STK'], 'Classement par libellé : « approvisionnements » n’est pas une provision');

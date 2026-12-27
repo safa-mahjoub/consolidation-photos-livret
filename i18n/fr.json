@@ -1262,8 +1262,8 @@
   "stk.reset": "Revenir au stock de la comptabilité",
   "stk.open": "Corriger le stock",
   "stk.rp": "Montants réels saisis {base}. Justification : {just}",
-  "stk.n.date": "Un stock réel a été saisi pour le {date} ; il ne s’applique pas au {now}.",
-  "stk.n.copy": "Le reprendre à cette date",
+  "stk.n.date": "Ce stock a été saisi pour le {date}. Il est gardé au {now} : vérifiez qu’il est toujours juste.",
+  "stk.n.copy": "Oui, il est juste",
   "stk.n.vente": "Tout le stock à revaloriser est saisi au prix de vente : aucun complément d’évaluation n’est ajouté.",
   "stk.n.methode": "La méthode choisie laisse pourtant les stocks au coût : vérifiez ce choix.",
   "stk.n.auto": "Le complément d’évaluation au prix de vente ({amount}) est estimé d’après le stock réel saisi.",
@@ -1950,9 +1950,6 @@
   "stk.src.plus": "{amount} en comptabilité, plus un stock ajouté",
   "stk.src.seul": "montant réel saisi",
   "stk.remp": "Montant réel saisi, à la place de {amount} en comptabilité",
-  "stk.n.plus": "Attention : {hors} de stock s’ajoutent aux {amount} de la comptabilité.",
-  "stk.n.remp": "Remplacer le stock comptable",
-  "stk.n.ajout": "C’est bien un stock en plus",
   "stk.n.ligne": "Ajouter un stock qui n’est dans aucun de ces comptes",
   "d.stkrefus": "compte de stock : l’ancien classement en « {cat} » n’est plus appliqué"
 }

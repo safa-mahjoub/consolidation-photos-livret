@@ -587,7 +587,7 @@
     if (tt.TIT || p.valeurTIT != null) rows.push(['+', t('l.tit'), p.valeurTIT != null ? t('l.src.market') : cnt('TIT'), r.titresCT, '', 'titres']);
     rows.push(['+', t('l.cre'), cnt('CRE'), tt.CRE, '', 'creances']);
     if (r.ajCre) rows.push(['+', t('rc.ajcre'), t('l.src.entered'), r.ajCre, '', 'creances']);
-    rows.push(['+', t('l.stk'), stkActif() ? (tt.STK ? t(stkData().doublon || stkActif().ajout && stkActif().hors > 0 ? 'stk.src.plus' : 'stk.src', { amount: money(tt.STK) }) : t('stk.src.seul')) : cnt('STK'), ZAKAT.r2(tt.STK + r.stockCorr), '', 'stocks']);
+    rows.push(['+', t('l.stk'), stkActif() ? (tt.STK ? t(stkActif().hors > 0 && stkActif().ajout ? 'stk.src.plus' : 'stk.src', { amount: money(tt.STK) }) : t('stk.src.seul')) : cnt('STK'), ZAKAT.r2(tt.STK + r.stockCorr), '', 'stocks']);
     if (p.complementStocks) rows.push(['+', t('l.stkadj'), S.arb.stockRule ? t('l.src.marge', { pct: pct(S.valo.taux, 2) }) : t('l.src.entered'), p.complementStocks, '', 'stocks']);
     rows.push(['=', t('l.ac'), '', r.actifsCirculants, 'tot']);
     if (p.creancesPerdues) rows.push(['–', t('l.lost'), t('l.src.entered'), p.creancesPerdues, '', 'creances']);
@@ -715,7 +715,7 @@
       else if (!M.type && d.stockMarch > 0) add('todo', 'metier', 'stocks', t('k.metier.vide'), Object.assign(ch, { sel: null }));
       else if (M.type === 'autre' && deduit()) add('todo', 'metier', 'stocks', t('k.metier.ecart', Object.assign({ x: metierTxt() }, vm)), Object.assign(ch, { sel: M.type }));
     }
-    if (stkActif()) { const q = stkData(); add(q.doublon ? 'todo' : 'done', 'stockreel', 'stocks', b('stockreel', { book: money(q.livre), real: money(q.reel), gap: sgn(q.corr) || money(0) }) + (q.doublon ? ' ' + t('stk.n.plus', { hors: money(q.hors), amount: money(q.livre) }) : ''), { act: ['stk', t('stk.open')] }); }
+    if (stkActif()) { const q = stkData(); add(stkReport() ? 'todo' : 'done', 'stockreel', 'stocks', b('stockreel', { book: money(q.livre), real: money(q.reel), gap: sgn(q.corr) || money(0) }) + (stkReport() ? ' ' + t('stk.n.date', { date: fmtDate(stkReport()), now: fmtDate(S.cutoff) }) : ''), { act: ['stk', t('stk.open')] }); }
     if (d.stockVente > 0 && Mt.stocks === 'cout') add('info', 'stockcout', 'stocks', b('stockcout', { amount: money(d.stockVente) }));
     amount(d.stockVente > 0 && Mt.stocks === 'vente', 'stock', 'stocks', b('stock', { amount: money(d.stockVente) }) + (valoTxt() ? ' ' + valoTxt() : '') + (A.stockRule && S.valo.taux > 0 ? ' ' + t('k.stock.regle') : ''));
     amount(d.emprunts > 0, 'ct', 'dettes', b('ct', { amount: money(d.emprunts) }) + (d.partCT > 0 ? ' ' + t('k.ct.est', { est: money(d.partCT) }) : ''));
