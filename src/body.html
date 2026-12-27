@@ -18,19 +18,19 @@
   <div class="pjbar" id="pjbar">
     <label for="pj-select" data-i18n="pj.label"></label>
     <select id="pj-select"></select>
-    <button type="button" id="pj-new" data-i18n="pj.new"></button>
-    <label class="btn" for="pj-file" data-i18n="pj.import"></label><input type="file" id="pj-file" accept=".json,application/json">
-    <button type="button" id="pj-exp" data-i18n="pj.export" hidden></button>
-    <button type="button" id="pj-del" data-i18n="pj.del" hidden></button>
-    <span class="small muted" id="pj-count"></span>
-    <span class="small" id="pj-msg" role="status" hidden></span>
+    <button type="button" id="pj-new" data-gd="new" data-i18n="pj.new"></button>
+    <button type="button" id="pj-liste" data-gd="liste" data-i18n="gd.gerer"></button>
+    <button type="button" id="pj-his" data-gd="his" data-i18n="hv.t" hidden></button>
+    <button type="button" id="pj-ren" data-gd="ren" data-i18n="gd.ren" hidden></button>
+    <button type="button" id="pj-exp" data-gd="exp" data-i18n="gd.exp" hidden></button>
+    <button type="button" id="pj-del" data-gd="sup" data-i18n="gd.sup" hidden></button>
   </div>
 
   <section class="tab" id="tab-guide"><div id="guide"></div></section>
 
   <p class="note-box small" id="pn-fige" data-i18n="pn.fige" hidden></p>
 
-  <section class="tab" id="tab-dossiers" hidden><section class="card" id="dos-pn"></section><section class="card" id="dos-vue"></section></section>
+  <section class="tab" id="tab-dossiers" hidden><section class="card" id="dos-vue"></section><section class="card" id="dos-pn"></section></section>
 
   <section class="tab" id="tab-simulation" hidden>
     <div class="sim">
@@ -44,7 +44,7 @@
               <div class="row">
                 <label class="btn primary" for="file" data-i18n="s1.choose"></label>
                 <input type="file" id="file" accept=".txt,.csv,.tsv,.fec,.xlsx,.xls,.ods,text/plain,text/csv">
-                <a class="btn" href="#dossiers" data-go="dossiers" data-i18n="pn.lien"></a>
+                <button type="button" data-gd="pn" data-i18n="pn.lien"></button>
                 <button type="button" id="btn-sample" data-i18n="s1.reload"></button>
               </div>
               <div id="import-error" class="error" hidden></div>
@@ -82,6 +82,20 @@
           <h3 class="sep first"><span data-i18n="ds.h"></span><button type="button" class="i" data-m="compta">i</button></h3>
           <p class="muted small" data-i18n="ds.p"></p>
           <div id="dossiers"></div>
+          <section class="enc" id="enc-box" hidden>
+            <h3 id="enc-t"></h3>
+            <p class="small" data-i18n="enc.p"></p>
+            <div id="enc-frais"></div>
+            <p class="lbl" data-i18n="enc.aj"></p>
+            <p class="small note" id="aj-note" hidden></p>
+            <div class="fields cols3">
+              <div class="field"><label for="aj-cre" data-i18n="rc.ajcre"></label><input type="text" inputmode="decimal" class="amt" id="aj-cre"><span class="hint" data-i18n="enc.cre.h"></span></div>
+              <div class="field"><label for="aj-det" data-i18n="rc.ajdet"></label><input type="text" inputmode="decimal" class="amt" id="aj-det"><span class="hint" data-i18n="enc.det.h"></span></div>
+              <div class="field"><label for="aj-liq" data-i18n="rc.ajliq"></label><input type="text" inputmode="decimal" class="amt" id="aj-liq"><span class="hint" data-i18n="enc.liq.h"></span></div>
+            </div>
+            <div class="field"><label for="aj-just" data-i18n="stk.just"></label><input type="text" id="aj-just" maxlength="600"></div>
+            <p class="small muted" data-i18n="enc.is"></p>
+          </section>
           <h3 class="sep"><span data-i18n="ds.global"></span></h3>
           <ul class="checks" id="checks"></ul>
           <button type="button" class="link" id="btn-infos" hidden></button>
@@ -217,6 +231,17 @@
   <button type="button" class="link" id="drawer-all" data-i18n="x.readall"></button>
 </aside>
 
+<dialog class="fzd gd" id="gd-dlg" aria-labelledby="gd-title">
+  <header><h2 id="gd-title"></h2><button type="button" class="x" id="gd-close" data-i18n-aria="gd.annuler">×</button></header>
+  <div id="gd-body"></div>
+</dialog>
+<input type="file" id="gd-file" accept=".txt,.csv,.tsv,.fec,.xlsx,.xls,.ods,text/plain,text/csv" tabindex="-1" aria-hidden="true"><input type="file" id="pj-file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+<input type="file" id="prec-file" accept=".txt,.csv,.tsv,.fec,.xlsx,.xls,.ods,text/plain,text/csv" tabindex="-1" aria-hidden="true">
+<dialog class="fzd hvd" id="hv-dlg" aria-labelledby="hv-title">
+  <header><h2 id="hv-title"></h2><button type="button" class="x" id="hv-close" data-i18n-aria="gd.annuler">×</button></header>
+  <div id="hv-body"></div>
+</dialog>
+<div id="pj-msg" class="gd-msg" role="status" hidden></div>
 <dialog class="fzd" id="fz-dlg" aria-labelledby="fz-title">
   <header><div><h2 id="fz-title" data-i18n="fz.h"></h2><p class="muted small" id="fz-date"></p></div><button type="button" class="x" id="fz-close">×</button></header>
   <div class="fz-tot"><span class="num" id="fz-total"></span></div>

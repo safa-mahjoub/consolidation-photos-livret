@@ -80,18 +80,18 @@
     const ctl = PENNYLANE.rapprocher(L.items, bal, ch.fy.start), nom = String(co.name || c.nom), cree = PENNYLANE.d8(co.creation_date);
     return { ds, as, nom, siren: String(co.siret || c.siren || '').replace(/\s/g, ''), forme: String(co.legal_form || c.forme || ''), activite: String(co.activity || '').trim().slice(0, 160), cutoff: ch.cutoff,
       premier: !an && !!cree && cree >= PENNYLANE.jour(deb.start, -31), pays: String(co.country || 'FR'),
-      pl: { v: 1, id: c.id, at: nowIso(), du: deb.start, au: ch.cutoff, fin: ch.fy.finish, clos: ch.fy.closed, chaine: deb !== ch.fy, an, n: ds.lines, ctl: ctl.st, nDiff: ctl.n || 0, diffs: ctl.diffs, cash: !!co.accounting_method && co.accounting_method !== 'accrual',
+      pl: { v: 1, id: c.id, at: nowIso(), du: deb.start, au: ch.cutoff, fin: ch.fy.finish, clos: ch.fy.closed, enc: choix.mode === 'encours', chaine: deb !== ch.fy, an, n: ds.lines, ctl: ctl.st, nDiff: ctl.n || 0, diffs: ctl.diffs, cash: !!co.accounting_method && co.accounting_method !== 'accrual',
         as: { st: as.st, n: as.list.length, pm: as.pm || 0, somme: as.somme || 0, autre: as.autre || 0, change: !!as.change, demembre: !!as.demembre, garde: false }, sig: '' } };
   }
   async function pnProjet(c, D) {
-    const ex = PJ.list.find(m => m.state && m.state.pl && m.state.pl.id === c.id && m.cutoff === D.cutoff);
+    const ex = PJ.list.find(m => m.state && m.state.pl && m.state.pl.id === c.id && m.cutoff === D.cutoff) || (D.pl.enc ? PJ.list.find(m => m.state && m.state.pl && m.state.pl.id === c.id && m.state.pl.enc && m.state.pl.fin === D.pl.fin) : null);
     if (ex) { if (!(await openProject(ex.id))) throw pnErr('stock'); }
     else { flushNow(); PJ.id = newId(); S.sample = false; S.empty = true; }
     const nomF = ex ? S.name : PENNYLANE.nomFichier(c.id, D.nom, D.cutoff), sigAvant = (S.pl && S.pl.sig) || '';
     if (S.cur !== 'EUR' && D.pays === 'FR') { S.cur = 'EUR'; store.set('cur', 'EUR'); setLocale(); }
     const f = PENNYLANE.fusionner(ex ? S.associes : [{ nom: '', pct: 100, fpz: 0 }], sigAvant, D.as.list);
     PN.muet = true; let p; try { load(D.ds, nomF, false); } finally { PN.muet = false; }
-    S.madeNew = false; S.cutoff = S.cloture = D.cutoff;
+    S.madeNew = false; S.name = PENNYLANE.nomFichier(c.id, D.nom, D.cutoff); S.cutoff = S.cloture = D.cutoff;
     if (!ex) { setCompany(D.nom); S.id = D.siren.slice(0, 14); if (/individuel/i.test(D.forme)) S.forme = 'ind'; }
     S.associes = f.list; S.pl = D.pl; S.pl.as.garde = f.garde; S.pl.sig = PENNYLANE.signature(f.garde ? D.as.list : S.associes);
     if (D.premier && !S.firstYear) { S.firstYear = true; }
@@ -196,20 +196,12 @@
     el.innerHTML = `<h2>${esc(t('pn.h'))}</h2><p>${esc(t('pn.p'))}</p><ul class="small pn-lit"><li>${esc(t('pn.p1'))}</li><li>${esc(t('pn.p2'))}</li><li>${esc(t('pn.p3'))}</li></ul>` + msg +
       (off ? `<p class="note-box small">${esc(t('pn.off'))}</p>` : debut ? `<div class="row"><button type="button" class="primary" data-pn="connect"${PN.st === 'charge' || PN.st === 'init' ? ' disabled' : ''}>${esc(t(PN.st === 'charge' ? 'pn.charge' : 'pn.connect'))}</button></div>` :
         `<fieldset class="pn-date"${PN.run ? ' disabled' : ''}><legend>${esc(t('pn.d.h'))}</legend><label><input type="radio" name="pn-mode" value="dernier"${PN.mode === 'dernier' ? ' checked' : ''}> ${esc(t('pn.d.dernier'))}</label>` +
-        `<label><input type="radio" name="pn-mode" value="date"${PN.mode === 'date' ? ' checked' : ''}> ${esc(t('pn.d.date'))}</label><input type="date" id="pn-date" max="${iso(today())}" value="${PN.date ? iso(PN.date) : ''}" aria-label="${esc(t('pn.d.date'))}"${PN.mode === 'date' ? '' : ' disabled'}></fieldset>` +
+        `<label><input type="radio" name="pn-mode" value="encours"${PN.mode === 'encours' ? ' checked' : ''}> ${esc(t('pn.d.encours'))}</label><label><input type="radio" name="pn-mode" value="date"${PN.mode === 'date' ? ' checked' : ''}> ${esc(t('pn.d.date'))}</label><input type="date" id="pn-date" max="${iso(today())}" value="${PN.date ? iso(PN.date) : ''}" aria-label="${esc(t('pn.d.date'))}"${PN.mode === 'date' ? '' : ' disabled'}></fieldset>` +
         `<div class="row pn-outils"><input type="search" id="pn-q" value="${esc(PN.q)}" placeholder="${esc(t('pn.q'))}" aria-label="${esc(t('pn.q'))}"><button type="button" data-pn="tous">${esc(t('pn.tous'))}</button><button type="button" data-pn="aucun">${esc(t('pn.rien'))}</button><button type="button" data-pn="connect"${PN.run ? ' disabled' : ''}>${esc(t('pn.actu'))}</button></div>` +
         `<p class="small muted" id="pn-nb"></p><div id="pn-table"></div><p class="small" id="pn-long" hidden>${esc(t('pn.long'))}</p><div class="row"><button type="button" class="primary" id="pn-go" data-pn="go"></button></div>`) +
       '<div id="pn-prog" role="status" hidden></div>';
     if (!debut) renderListe();
     renderRun(); renderVue();
-  }
-  function renderVue() {
-    const el = $('dos-vue'); if (!el) return;
-    const L = PJ.list.slice().sort((a, b) => (a.company || a.file || '').localeCompare(b.company || b.file || '', 'fr', { sensitivity: 'base', numeric: true }) || a.cutoff - b.cutoff), th = (k, c) => `<th${c ? ' class="num"' : ''}>${esc(t(k))}</th>`;
-    const m = (x, cur) => { if (x == null || !Number.isFinite(+x)) return '—'; let s; try { s = new Intl.NumberFormat(LOC[S.lang], { style: 'currency', currency: cur || S.cur, currencyDisplay: 'narrowSymbol' }).format(+x); } catch (e) { s = nf.format(+x); } return `<bdi>${esc(s)}</bdi>`; };
-    el.innerHTML = `<h2>${esc(t('pn.vue.h'))}</h2>` + (L.length ? `<p class="small muted">${esc(t('pn.vue.p'))}</p><div class="scroll"><table class="calc lic pn-vue"><thead><tr>${th('pn.v.client')}${th('pn.v.date')}${th('pn.v.fz', 1)}${th('pn.v.nis', 1)}${th('pn.v.z', 1)}${th('pn.v.st')}${th('pn.v.n', 1)}</tr></thead><tbody>` +
-      L.map(p => { const r = p.sum, st = r && ['vert', 'orange', 'rouge'].includes(r.st) ? r.st : ''; return `<tr><td><button type="button" class="link" data-pj="${esc(p.id)}"${PN.run ? ' disabled' : ''}><bdi>${esc(p.company || p.file || t('pj.noname'))}</bdi></button>${p.state && p.state.pl ? ' <span class="tag info">Pennylane</span>' : ''}${p.state && p.state.metier && p.state.metier.lib ? `<br><span class="small muted"><bdi>${esc(p.state.metier.lib)}</bdi></span>` : ''}</td><td class="num">${fmtDate(p.cutoff)}</td>` +
-        `<td class="num">${r ? m(r.fz, r.cur) : '—'}</td><td class="num">${r ? m(r.nis, r.cur) : '—'}</td><td class="num"><b>${r ? m(r.z, r.cur) : '—'}</b></td><td>${st ? `<span class="fia-badge ${st}">${esc(t('fs.' + st))}</span>` : esc(t('pn.v.ouvrir'))}${r && !r.as ? `<br><span class="small">${esc(t('pn.v.assoc'))}</span>` : ''}</td><td class="num">${r ? numf(+r.n || 0) : '—'}</td></tr>`; }).join('') + '</tbody></table></div>' : `<p class="small muted">${esc(t('pn.vue.vide'))}</p>`);
   }
   function bindDossiers() {
     const el = $('tab-dossiers');

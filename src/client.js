@@ -66,7 +66,8 @@
 
     /* 1 */
     const b1 = [{ hero: { t: t('cr.h', { y: an }), v: money(r.zakatDue), tag: t('cr.tag.' + fia.statut), l: [part, np ? t('r.nogold') : !r.auDessus ? t('cr.sous') : pts.length ? t('cr.evol') : t('fs.' + fia.statut + '.d', { b: fia.bloquants, w: fia.reserves })] } },
-      { h3: t('cr.how') }, { p: t('cr.how.p', { date }), cls: 'm' }];
+      encours() ? { p: t('enc.rp', { date }), pad: 1 } : null,
+      { h3: t('cr.how') }, { p: t('cr.how.p', { date }), cls: 'm' }].filter(Boolean);
     CP.groupes.forEach((g, i) => b1.push({ line: [t('cr.g.' + g.id), i ? sgn(g.total) : moins(g.total)] }));
     if (!CP.groupes.length) b1.push({ p: t('fz.none') });
     b1.push({ line: [t('cr.base'), moins(r.fczCorrigee)], tot: 1 });

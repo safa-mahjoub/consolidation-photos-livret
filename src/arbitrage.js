@@ -98,7 +98,7 @@ const ARBITRAGE = (() => {
      mini / maxi : ce que deviendrait la zakât si les dossiers encore ouverts recevaient leur réponse la plus basse ou la plus haute.
      hyp : hypothèses chiffrées encore ouvertes venant d'ailleurs que des dossiers ({ id, min, max } en écart d'assiette). */
   function synthese(ctx) {
-    const { cls, dossiers, dec, p, res, hyp } = ctx, ap = ctx.applique, P0 = Object.assign({}, p, { complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, valeurTIT: null, valeurTLT: null, stk: null,
+    const { cls, dossiers, dec, p, res, hyp } = ctx, ap = ctx.applique, P0 = Object.assign({}, p, { complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, valeurTIT: null, valeurTLT: null, stk: null, aj: null,
       ratioTitresLT: Z.DEFAULTS.ratioTitresLT, associes: p.associes });
     /* traitement standard : catégorie par défaut de chaque compte, dossiers à leur traitement automatique */
     const std = cls.rows.map(r => r.cat === r.defCat ? r : Object.assign({}, r, { cat: r.defCat, montant: r.solde * Z.CATS[r.defCat].sens || 0, modifie: false }));
@@ -112,6 +112,7 @@ const ARBITRAGE = (() => {
     }
     const sans = !!p.sansDettes, si = !!p.sansInterets;
     add('corr', 'stk', 'stockreel', res.stockCorr || 0);
+    add('corr', 'ajliq', 'ajliq', res.ajLiq || 0); add('corr', 'ajcre', 'ajcre', res.ajCre || 0); add('corr', 'ajdet', 'ajdet', -(res.ajDet || 0));
     add('corr', 'complementStocks', 'stock', p.complementStocks || 0);
     add('corr', 'partCT', 'ct', sans ? 0 : -(p.partCT || 0));
     add('corr', 'creancesPerdues', 'depcre', -(p.creancesPerdues || 0));
@@ -145,7 +146,8 @@ const ARBITRAGE = (() => {
     add('equilibre', Math.abs(f.ecart) < 0.01 ? 'ok' : 'block', null, { amount: f.ecart });
     add('an', !j ? 'na' : f.hasAN ? 'ok' : f.premier ? 'ok' : 'block', !j ? 'balance' : f.hasAN ? 'ok' : f.premier ? 'premier' : 'block');
     add('periode', !j ? 'na' : f.jours > 372 ? 'warn' : f.cutoff < f.dmax ? 'warn' : 'ok', !j ? 'balance' : f.jours > 372 ? 'longue' : f.cutoff < f.dmax ? 'intermediaire' : 'ok', { days: f.jours });
-    add('cloture', !j ? 'na' : f.cutoff < f.dmax ? 'warn' : f.nClo > 0 ? 'ok' : f.detail ? 'warn' : 'warn', !j ? 'balance' : f.cutoff < f.dmax ? 'intermediaire' : f.nClo > 0 ? 'ok' : f.detail ? 'aucune' : 'inconnu', { n: f.nClo });
+    add('cloture', f.encours ? 'warn' : f.closOui ? 'ok' : !j ? 'na' : f.cutoff < f.dmax ? 'warn' : f.nClo > 0 ? 'ok' : f.detail ? 'warn' : 'warn', !j ? 'balance' : f.cutoff < f.dmax ? 'intermediaire' : f.nClo > 0 ? 'ok' : f.detail ? 'aucune' : 'inconnu', { n: f.nClo });
+    if (f.encours) C[C.length - 1].code = 'encours'; else if (f.closOui) C[C.length - 1].code = 'confirme';
     add('balance', !j ? 'ok' : f.rapproche ? 'ok' : 'warn', !j ? 'estbalance' : f.rapproche ? 'ok' : 'afaire', { debit: f.soldesD, credit: f.soldesC });
     add('classement', !f.inconnus ? 'ok' : f.inconnusMateriel ? 'block' : 'warn', null, { n: f.inconnus, amount: f.inconnusMontant });
     add('arbitrages', f.rouges ? 'warn' : f.oranges || f.points ? 'warn' : 'ok', f.rouges ? 'rouges' : f.oranges || f.points ? 'oranges' : 'ok', { red: f.rouges, orange: f.oranges, points: f.points });
@@ -184,6 +186,7 @@ const ARBITRAGE = (() => {
       else autres.push({ compte: r.compte, lib: r.lib, v: r.defCat === 'INT' || has('prov') ? 'N' : has('cc') || has('avr') || has('div') || has('regulp') || has('banque') || r.defCat === 'DLT' || (pcg && /^41/.test(r.compte)) ? 'A' : 'C', bilan: m, deduit: d });
     }
     const ct = p.sansDettes ? 0 : cents(p.partCT || 0); if (ct) { if (pcg) by['164'].deduit += ct; else autres.push({ compte: '', lib: null, ct: true, v: 'C', bilan: 0, deduit: ct }); }
+    const nd = p.sansDettes || !p.aj ? 0 : cents(p.aj.det || 0); if (nd) autres.push({ compte: '', lib: null, aj: true, v: 'C', bilan: 0, deduit: nd });
     let total = 0; for (const l of L.concat(autres)) { total += l.deduit; l.bilan /= 100; l.deduit /= 100; }
     return { lignes: L, autres, total: total / 100 };
   }

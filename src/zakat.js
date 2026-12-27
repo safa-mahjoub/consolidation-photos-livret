@@ -241,7 +241,7 @@ const ZAKAT = (() => {
 
   const TAUX_LUNAIRE = 0.025, TAUX_SOLAIRE = 0.02578;        /* 2,5 % x 365,25 / 354,25 = 2,5776 %, arrondi à 2,578 %  */
   /* aucun prix de l'or ou de l'argent par défaut : sans cours, le seuil est « non vérifié » */
-  const DEFAULTS = { sansDettes: false, sansInterets: false, societe: false, taux: TAUX_LUNAIRE, moisActivite: null, prixOr: null, prixArgent: null, baseNisab: 'or', ratioTitresLT: 0.5, valeurTIT: null, valeurTLT: null, complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, stk: null };
+  const DEFAULTS = { sansDettes: false, sansInterets: false, societe: false, taux: TAUX_LUNAIRE, moisActivite: null, prixOr: null, prixArgent: null, baseNisab: 'or', ratioTitresLT: 0.5, valeurTIT: null, valeurTLT: null, complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, stk: null, aj: null };
   const NISAB_GRAMMES = 85, NISAB_ARGENT = 595;             /* 20 dinars = 85 g d'or ; 200 dirhams = 595 g d'argent  */
 
   /* Un compte est-il un actif ? Les dépréciations (soldes créditeurs) viennent en déduction de l'actif. */
@@ -259,13 +259,15 @@ const ZAKAT = (() => {
     /* titres de placement : comme des marchandises, à leur valeur de cours au jour du calcul  */
     const titresCT = p.valeurTIT != null ? r2(p.valeurTIT) : t.TIT;
     const stockCorr = p.stk ? stocks(rows, p.stk).corr : 0;     /* écart entre le stock réel saisi et celui de la comptabilité */
-    const actifsCirculants = r2(t.LIQ + titresCT + t.CRE + t.STK + stockCorr + p.complementStocks);
+    /* montants saisis, pas encore comptabilisés à la date du calcul (exercice en cours) : trésorerie, créances, dettes à court terme */
+    const aj = p.aj || {}, ajLiq = r2(aj.liq || 0), ajCre = r2(aj.cre || 0), ajDet = p.sansDettes ? 0 : r2(aj.det || 0);
+    const actifsCirculants = r2(t.LIQ + ajLiq + titresCT + t.CRE + ajCre + t.STK + stockCorr + p.complementStocks);
     /* titres de participation : VZA = VA × ratio, ratio = FZE / Bilan de la société émettrice  */
     const titresLTBase = p.valeurTLT != null ? r2(p.valeurTLT) : t.TLT;
     const titresLT = fois(titresLTBase, p.ratioTitresLT);
     /* règles de méthode : dettes non déduites (p.sansDettes), intérêts laissés tels quels (p.sansInterets), zakât due par la société entière (p.societe) */
     const dctBilan = p.sansDettes ? 0 : r2(t.DCT + t.INT), partCT = p.sansDettes ? 0 : p.partCT;
-    const fcz = r2(actifsCirculants - p.creancesPerdues - p.stocksInvendus + titresLT - dctBilan - partCT);
+    const fcz = r2(actifsCirculants - p.creancesPerdues - p.stocksInvendus + titresLT - dctBilan - partCT - ajDet);
     const interetsAPayer = p.sansInterets || p.sansDettes ? 0 : r2(t.INT + p.interetsAutres);     /* intérêts courus (retirés des dettes) + intérêts payés rajoutés */
     const fczCorrigee = r2(fcz + interetsAPayer - (p.sansInterets ? 0 : p.interetsRecus));
     /* 85 g d'or dans les pays riches (préconisé), 595 g d'argent dans les pays pauvres  */
@@ -288,8 +290,8 @@ const ZAKAT = (() => {
     const totPct = liste.reduce((s, a) => s + (a.pct || 0), 0), pctConc = liste.reduce((s, a) => s + (a.concerne !== false ? (a.pct || 0) : 0), 0);
     const quoteConcernee = !p.societe && liste.length && Math.abs(totPct - 100) < 0.005 ? pctConc / 100 : 1;
     const zakat = auDessus ? zakatTheorique : 0;
-    const bilan = r2(totalBilan(rows) + stockCorr);
-    return { t, p, taux, stockCorr, actifsCirculants, titresCT, titresLTBase, titresLT, dctBilan, fcz, interetsAPayer, fczCorrigee, nisab, nisabConnu, auDessus, zakat, zakatDue: fois(zakat, quoteConcernee), quoteConcernee, zakatTheorique,
+    const bilan = r2(totalBilan(rows) + stockCorr + ajLiq + ajCre);
+    return { t, p, taux, stockCorr, ajLiq, ajCre, ajDet, actifsCirculants, titresCT, titresLTBase, titresLT, dctBilan, fcz, interetsAPayer, fczCorrigee, nisab, nisabConnu, auDessus, zakat, zakatDue: fois(zakat, quoteConcernee), quoteConcernee, zakatTheorique,
              totalBilan: bilan, ratioBilan: bilan > 0 ? fczCorrigee / bilan : null, associes };
   }
 
@@ -379,12 +381,12 @@ const ZAKAT = (() => {
       const aj = ajouts.map(([k, v]) => ({ id: k, montant: r2(v) || 0 })).filter(a => a.montant);
       if (lignes.length || aj.length) groupes.push({ id, lignes, ajouts: aj, total: (lignes.concat(aj).reduce((s, x) => s + cents(x.montant), 0) || 0) / 100 });
     };
-    groupe('LIQ', ['LIQ'], 1, []);
+    groupe('LIQ', ['LIQ'], 1, [['ajliq', r.ajLiq]]);
     groupe('TIT', ['TIT'], 1, [['valeurTIT', r.titresCT - t.TIT]]);
-    groupe('CRE', ['CRE'], 1, [['creancesPerdues', -p.creancesPerdues]]);
+    groupe('CRE', ['CRE'], 1, [['ajcre', r.ajCre], ['creancesPerdues', -p.creancesPerdues]]);
     groupe('STK', ['STK'], 1, [['stockCorr', r.stockCorr], ['complementStocks', p.complementStocks], ['stocksInvendus', -p.stocksInvendus]]);
     groupe('TLT', ['TLT'], 1, [['valeurTLT', r.titresLTBase - t.TLT], ['ratioTLT', r.titresLT - r.titresLTBase]]);
-    if (!p.sansDettes) groupe('DCT', ['DCT', 'INT'], -1, [['partCT', -p.partCT]]);
+    if (!p.sansDettes) groupe('DCT', ['DCT', 'INT'], -1, [['partCT', -p.partCT], ['ajdet', -r.ajDet]]);
     if (!p.sansInterets) groupe('INTERETS', [], 1, (p.sansDettes ? [] : [['interetsCourus', t.INT], ['interetsAutres', p.interetsAutres]]).concat([['interetsRecus', -p.interetsRecus]]));
     return { groupes, hors, total: (groupes.reduce((s, g) => s + cents(g.total), 0) || 0) / 100 };
   }

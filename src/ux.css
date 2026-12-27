@@ -260,4 +260,10 @@ body.ux footer[data-i18n=foot] { font-size:.78rem; color:#5f7580; text-align:cen
 }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } body.ux * { transition:none!important; animation:none!important; } }
 @media print { .ux-rail,.ux-wizard,.ux-stage-tools,#ux-mobile-result,.ux-filter-tools,.ux-tech { display:none!important; } body.ux .wrap { margin:0!important; width:100%!important; padding:0!important; transform:none!important; } }
-
+body.ux button.danger { background:var(--bad); border-color:var(--bad); color:#fff; }
+body.ux button.danger:hover { background:#742413; }
+body.ux .gd-choix button { background:#fff; }
+body.ux .gd-choix button.primary { background:#183742; }
+body.ux .gd-choix button.primary:hover { background:#244c5b; }
+body.ux .gd-msg button:hover { background:#ffffff1f; }
+body.ux #pj-del { color:var(--bad); }

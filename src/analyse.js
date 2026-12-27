@@ -412,6 +412,18 @@ const ANALYSE = (() => {
     return { n, capital12: c12 / 100, interets12: i12 / 100, capitalApres: apres / 100, rembourse: echu / 100, crd: crd != null ? crd : (c12 + apres) / 100, fin };
   }
 
-  return { echeancier, estCaisse, jtype, profils, principales, anciennete, parLibelle, plusBas, dossiers, anomalies, serie, hawl, variations, controle, jours, jd, dj, OPTS, TYPES };
+  /* Comptabilité tenue à jour ? Dernière écriture, hors soldes d'ouverture, de chaque grande famille de comptes, et stock resté à sa valeur d'ouverture. */
+  const FAMILLES = [['banque', /^51[24]/], ['ventes', /^70/], ['achats', /^60/], ['charges', /^6[12]/], ['paie', /^64/]];
+  function fraicheur(ds, cutoff) {
+    const last = {}, deb = ds.joint || ds.dmin; let stk = 0, mvt = false;
+    for (const e of ds.entries) {
+      if (e.d > cutoff) continue;
+      if (/^3/.test(e.c)) { stk += Math.round(e.db * 100) - Math.round(e.cr * 100); if (!e.an && e.d > deb) mvt = true; }
+      if (!e.an) for (const [id, re] of FAMILLES) if (re.test(e.c) && e.d > (last[id] || 0)) last[id] = e.d;
+    }
+    return { groupes: FAMILLES.filter(([id]) => last[id]).map(([id]) => ({ id, last: last[id], jours: jours(last[id], cutoff) })), stock: { solde: stk / 100, fige: stk > 0 && !mvt } };
+  }
+
+  return { fraicheur, echeancier, estCaisse, jtype, profils, principales, anciennete, parLibelle, plusBas, dossiers, anomalies, serie, hawl, variations, controle, jours, jd, dj, OPTS, TYPES };
 })();
 if (typeof module !== 'undefined') module.exports = ANALYSE;

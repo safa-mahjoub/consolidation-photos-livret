@@ -70,22 +70,26 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
         [t(silver ? 'sc.px.ag' : 'sc.px.or'), np ? t('r.nogold') : money(silver ? p.prixArgent : p.prixOr) + pxNote()], [t('r.nisab'), np ? t('r.nogold') : money(r.nisab) + ' — ' + t(r.auDessus ? 'r.above' : 'r.below')], [t('rp.k.rate'), tauxLabel()],
         [t('rp.k.date'), fmtDate(S.cutoff) + (h ? ' · ' + h : '')], [t('rp.k.status'), t('fs.' + fia.statut)], [t('rp.k.open'), numf(nR + nO + todo)]] },
       { p: $('res-sub').textContent },
+      encours() ? { p: t('enc.rp', { date: fmtDate(S.cutoff) }) } : null,
       syn && syn.ouverts ? { p: t('rp.range', { min: money(syn.zMin), max: money(syn.zMax), n: syn.ouverts }) } : null,
       { h4: t('rp.res.h') }, res.length ? { list: res } : { p: t('rp.res.none') }
     ]);
 
     /* 2 — détermination de l'assiette */
     const cnt = c => S.rows.filter(x => x.cat === c && Math.abs(x.solde) >= 0.005).length;
-    const act = ['LIQ', 'TIT', 'CRE', 'STK', 'TLT'].filter(c => cnt(c) || r.t[c] || (c === 'STK' && r.stockCorr)).map(c => [t('cat.' + c), numf(cnt(c)), money(r.t[c]), money(c === 'TIT' ? r.titresCT : c === 'TLT' ? r.titresLT : c === 'STK' ? ZAKAT.r2(r.t.STK + r.stockCorr) : r.t[c]) + (c === 'TLT' ? ' — ' + pct(p.ratioTitresLT, 0) : '')]);
+    const act = ['LIQ', 'TIT', 'CRE', 'STK', 'TLT'].filter(c => cnt(c) || r.t[c] || (c === 'STK' && r.stockCorr) || (c === 'LIQ' && r.ajLiq) || (c === 'CRE' && r.ajCre)).map(c => [t('cat.' + c), numf(cnt(c)), money(r.t[c]), money(c === 'LIQ' ? ZAKAT.r2(r.t.LIQ + r.ajLiq) : c === 'CRE' ? ZAKAT.r2(r.t.CRE + r.ajCre) : c === 'TIT' ? r.titresCT : c === 'TLT' ? r.titresLT : c === 'STK' ? ZAKAT.r2(r.t.STK + r.stockCorr) : r.t[c]) + (c === 'TLT' ? ' — ' + pct(p.ratioTitresLT, 0) : '')]);
     const det = [[t('cat.DCT') + (r.t.INT ? ' ' + t('l.src.accr', { amount: money(r.t.INT) }) : ''), numf(cnt('DCT') + cnt('INT')), money(r.t.DCT + r.t.INT), P.sansDettes ? t('rp.as.nodebt') : money(r.dctBilan)]];
     if (p.partCT) det.push([t('l.ct'), '', '', P.sansDettes ? t('rp.as.nodebt') : money(p.partCT)]);
+    if (r.p.aj && r.p.aj.det) det.push([t('rc.ajdet'), '', '', P.sansDettes ? t('rp.as.nodebt') : money(r.p.aj.det)]);
     const exc = ZAKAT.ORDER.filter(c => !ZAKAT.CATS[c].zak && c !== 'INT' && cnt(c)).map(c => [t('cat.' + c), numf(cnt(c)), money(ZAKAT.r2(S.rows.reduce((s, x) => s + (x.cat === c ? Math.abs(x.solde) : 0), 0))), t(NZ_WHY[c] || 'ex.NZ')]);
     const stq = stkActif() ? (q => ({ c: stkActif(), rows: q.lignes.filter(l => l.corrige).map(l => [l.compte + ' ' + (l.lib || ''), money(l.livre), money(l.reel), Math.abs(l.ecart) < 0.005 ? '—' : sgn(l.ecart)]).concat(q.hors ? [[t('stk.hors'), '—', money(q.hors), sgn(q.hors)]] : [], [[t('stk.total'), money(q.livre), money(q.reel), Math.abs(q.corr) < 0.005 ? '—' : sgn(q.corr)]]) }))(stkData()) : null;
+    const ajR = r.p.aj ? [['ajliq', r.p.aj.liq], ['ajcre', r.p.aj.cre], ['ajdet', r.p.aj.det]].filter(x => x[1]).map(([k, v]) => [t('rc.' + k), v < 0 ? sgn(v) : money(v)]) : null;
     const pass = [[t('sy.init'), money(syn.initiale)]].concat(syn.retraitements.map(x => [retrLabel(x), sgn(x.montant)]), [[t('sy.corr'), money(syn.corrigee)]]);
     sec(t('rp.s.base'), [
       { h4: t('rp.as.in') }, { head: [T(t('rp.col.cat')), N(t('rp.col.n')), N(t('rp.as.book')), N(t('rp.as.kept'))], rows: act },
       stq ? { h4: t('stk.h') } : null, stq ? { head: [T(t('rp.col.account')), N(t('stk.c.book')), N(t('stk.c.real')), N(t('stk.c.gap'))], rows: stq.rows } : null,
       stq ? { p: t('stk.rp', { base: t('stk.base.' + (stq.c.base || 'cout')), just: (stq.c.just || '').trim() || t('rp.nojust') }), cls: 'small' } : null,
+      ajR ? { h4: t('enc.aj.h', { date: fmtDate(S.cutoff) }) } : null, ajR ? { head: [T(t('rp.as.item')), N(t('rp.col.amount'))], rows: ajR } : null, ajR ? { p: t('rp.arb.col.just') + ' : ' + ((r.p.aj.just || '').trim() || t('rp.nojust')), cls: 'small' } : null,
       { h4: t('rp.as.debts') }, { head: [T(t('rp.col.cat')), N(t('rp.col.n')), N(t('rp.as.book')), N(t('rp.as.ded'))], rows: det },
       exc.length ? { h4: t('rp.as.out') } : null, exc.length ? { head: [T(t('rp.col.cat')), N(t('rp.col.n')), N(t('rp.col.amount')), T(t('rp.as.why'))], rows: exc } : null,
       { h4: t('rp.as.pass') }, { head: [T(t('rp.as.item')), N(t('rp.col.amount'))], rows: pass, rowCls: pass.map((x, i) => i === pass.length - 1 ? 'tot' : '') },

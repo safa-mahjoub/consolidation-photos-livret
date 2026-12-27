@@ -10,9 +10,9 @@
     S.hist.push(Object.assign({ at: nowIso(), by: S.by.trim(), type, objet, de: de || '', a: a || '' }, x || {}));
     if (S.hist.length > 600) S.hist.splice(0, S.hist.length - 600);
   }
-  const ZERO_CORR = { complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, valeurTIT: null, valeurTLT: null, stk: null };
+  const ZERO_CORR = { complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, valeurTIT: null, valeurTLT: null, stk: null, aj: null };
   /* paramètres du calcul selon la méthode : stocks laissés au coût → le complément d'évaluation au prix de vente n'est pas appliqué */
-  const methP = () => { const k = stkActif(), q = Object.assign({}, S.p, RULES.parametres(S.meth), { associes: S.associes, stk: k }); if (toutVente()) q.complementStocks = 0; return q; };
+  const methP = () => { const k = stkActif(), q = Object.assign({}, S.p, RULES.parametres(S.meth), { associes: S.associes, stk: k, aj: ajActif() }); if (toutVente()) q.complementStocks = 0; return q; };
   /* ----- Stock réel saisi par l'utilisateur -----
      Une correction vaut pour la date à laquelle elle a été saisie : S.stk = { date : { v, hors, base, just } }. Le solde du fichier reste affiché à côté. */
   const stkCur = () => S.stk[S.cutoff] || null;
@@ -29,7 +29,7 @@
   function grilleRows() {
     const pcg = !S.custom && (S.chart === 'pcg' || S.chart === 'dz'), G = ARBITRAGE.grilleDettes(S.cls.rows, S.rows, S.res.p, pcg), m = v => Math.abs(v) >= 0.005 ? money(v) : '—', z = (l, v) => l.bilan || l.deduit ? money(v) : '—';
     const rows = (pcg ? G.lignes : []).map(l => [l.id, t('de.n.' + l.id), detteV(l), m(l.bilan), z(l, l.deduit)]);
-    for (const a of G.autres.slice().sort((x, y) => y.bilan - x.bilan)) rows.push([a.compte, a.ct ? t('rc.ct') : a.lib || '—', detteAutre(a.v), m(a.bilan), money(a.deduit)]);
+    for (const a of G.autres.slice().sort((x, y) => y.bilan - x.bilan)) rows.push([a.compte, a.ct ? t('rc.ct') : a.aj ? t('rc.ajdet') : a.lib || '—', detteAutre(a.v), m(a.bilan), money(a.deduit)]);
     return { rows, total: G.total, pcg, n: pcg ? G.lignes.length : 0 };
   }
 
@@ -96,13 +96,14 @@
     let n = S.dos.filter(dosSansJust).length;
     if (S.tauxPerso && !S.tauxJust.trim()) n++;
     if (stkSansJust()) n++;
+    if (ajSansJust()) n++;
     return n;
   }
   function facts(L) {
     const f = S.ds, j = S.kind === 'journal', M = RULES.methode(S.meth), et = [...S.ap.etats.values()], px = pxInfo();
     let sD = 0, sC = 0; for (const b of S.bals) { const c = ZAKAT.cents(b.solde); if (c > 0) sD += c; else sC -= c; }
     const hw = M.nisab !== 'fin' ? hawlData() : null;
-    return { vide: !!S.empty, kind: S.kind, ecart: f.ecart, hasAN: f.hasAN, premier: S.firstYear || !!S.p.moisActivite, jours: j && f.dmin ? ANALYSE.jours(f.dmin, f.dmax) + 1 : 0, cutoff: S.cutoff, dmax: S.pl && S.pl.fin > f.dmax ? S.pl.fin : f.dmax,
+    return { vide: !!S.empty, kind: S.kind, ecart: f.ecart, hasAN: f.hasAN, premier: S.firstYear || !!S.p.moisActivite, jours: j && f.dmin ? ANALYSE.jours(f.joint || f.dmin, f.dmax) + 1 : 0, cutoff: S.cutoff, dmax: S.pl && S.pl.fin > f.dmax && !encours() ? S.pl.fin : f.dmax, encours: encours(), closOui: S.clos === 'oui',
       nClo: S.pr.nClo, detail: S.pr.detail, rapproche: S.rapproche, soldesD: sD / 100, soldesC: sC / 100, inconnus: S.det.inconnus, inconnusMontant: S.det.inconnusMontant, inconnusMateriel: materiel(S.det.inconnusMontant || 0),
       rouges: et.filter(e => e.st === 'todo').length, oranges: et.filter(e => e.st === 'reco').length, points: L.filter(c => c.st === 'todo' && !FIA_OWN.has(c.id)).length,
       anomR: S.anom.filter(a => a.niv === 'R').length, anomO: S.anom.filter(a => a.niv === 'O').length, anomVues: S.anomVues,
@@ -328,10 +329,12 @@
     const nom = d => d.compte + ' ' + (d.lib || ''), et = d => dosEtat(d).st;
     if (id === 'arbitrages') return S.dos.filter(d => et(d) === 'todo').concat(S.dos.filter(d => et(d) === 'reco')).map(d => ['dos:' + d.id, nom(d) + ' — ' + t('ds.' + et(d))])
       .concat(checks().filter(c => c.st === 'todo' && !FIA_OWN.has(c.id)).map(c => ['point:' + c.id, c.title]));
-    if (id === 'justification') return S.dos.filter(dosSansJust).map(d => ['just:' + d.id, nom(d)]).concat(S.tauxPerso && !S.tauxJust.trim() ? [['field:p-tauxj', t('p.ratej')]] : [], stkSansJust() ? [['field:stk-just', t('stk.h')]] : []);
+    if (id === 'justification') return S.dos.filter(dosSansJust).map(d => ['just:' + d.id, nom(d)]).concat(S.tauxPerso && !S.tauxJust.trim() ? [['field:p-tauxj', t('p.ratej')]] : [], stkSansJust() ? [['field:stk-just', t('stk.h')]] : [], ajSansJust() ? [['field:aj-just', t('enc.aj.h')]] : []);
     if (id === 'or') return [code === 'manuelsans' ? ['field:p-pxjust', t('p.pxjust')] : ['field:' + (S.p.baseNisab === 'argent' ? 'p-ag' : 'p-or'), t(S.p.baseNisab === 'argent' ? 'p.silver' : 'p.gold')]];
     if (id === 'classement') return [['acc:UNK', t('fg.unk')]];
-    if (id === 'an') return [['point:noan', t('k.noan.t')]];
+    if (id === 'an') return [['step1', t('prec.btn')], ['point:noan', t('k.noan.t')]];
+    if (id === 'cloture' && code === 'encours') return [['enc', t('enc.voir')], ['field:p-clos', t('p.clos')]];
+    if (id === 'cloture' && code === 'aucune') return [['field:p-clos', t('p.clos')]];
     if (id === 'periode' || (id === 'cloture' && code === 'intermediaire')) return [['field:p-date', t('p.date')]];
     if (id === 'hawl') return [['nis', t('fg.nis')]];
     if (id === 'anomalies') return [];
@@ -346,6 +349,7 @@
       el = [...document.querySelectorAll('#dossiers .dos')].find(x => x.dataset.id === v); focus = el && (k === 'just' ? el.querySelector('textarea[data-just]') : el.querySelector('summary'));
     } else if (k === 'point') { el = document.querySelector(`#checks li[data-id="${v}"]`); focus = el && el.querySelector('button:not(.i), input'); }
     else if (k === 'field') { focus = $(v); el = focus && focus.closest('.field'); }
+    else if (k === 'enc') { el = $('enc-box'); focus = el.querySelector('input'); }
     else if (k === 'stk') { el = $('stk-box'); el.open = true; focus = el.querySelector('table input'); }
     else if (k === 'acc') {
       const card = $('acc-card'), r = S.rows.find(x => x.compte === v); card.open = true; S.open.add(v === 'UNK' || (r && r.inconnu) ? 'UNK' : r ? r.cat : 'UNK'); renderAccounts();

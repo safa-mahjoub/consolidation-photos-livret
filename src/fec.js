@@ -241,6 +241,16 @@ const FEC = (() => {
     return out;
   }
 
+  /* Deux exercices qui se suivent, le second sans soldes d'ouverture : écritures mises bout à bout. joint : premier jour du second. Les fichiers d'origine ne changent pas. */
+  function joindre(a, b) {
+    if (a.kind !== 'journal' || b.kind !== 'journal') throw fail('err.join.kind');
+    if (b.hasAN) throw fail('err.join.an');
+    if (!(a.dmax < b.dmin)) throw fail('err.join.ordre');
+    const j = n => Date.UTC(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100) / 864e5; if (j(b.dmin) - j(a.dmax) > 190) throw fail('err.join.trou');
+    const c = v => Math.round(v * 100), som = k => (c(a[k]) + c(b[k])) / 100, journals = new Map([...(a.journals || []), ...(b.journals || [])]);
+    return { entries: a.entries.concat(b.entries), journals, totD: som('totD'), totC: som('totC'), ecart: Math.round(c(a.totD) + c(b.totD) - c(a.totC) - c(b.totC)) / 100, dmin: a.dmin, dmax: b.dmax, hasAN: !!a.hasAN, bad: (a.bad || 0) + (b.bad || 0), lines: a.entries.length + b.entries.length, kind: 'journal', fec: !!b.fec, joint: b.joint || b.dmin };
+  }
+
   /* Identifiant et date de clôture d'après un nom de fichier normalisé : 123456789FEC20251231.txt */
   function fromFilename(name) {
     const m = /(\d{9})FEC(\d{8})/i.exec(name || '');
@@ -249,6 +259,6 @@ const FEC = (() => {
     return d ? { siren: '', cloture: +d[1] * 10000 + +d[2] * 100 + +d[3] } : null;
   }
 
-  return { decode, parse, table, fromRows, guess, build, balances, fromFilename, num, date, detectDecimal, COLS };
+  return { joindre, decode, parse, table, fromRows, guess, build, balances, fromFilename, num, date, detectDecimal, COLS };
 })();
 if (typeof module !== 'undefined') module.exports = FEC;

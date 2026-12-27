@@ -21,7 +21,7 @@
   S.chartUser = ZAKAT.CHART_IDS.includes(store.get('chart')) ? store.get('chart') : (S.lang === 'fr' ? 'pcg' : 'gen');
   try { S.needs = JSON.parse(store.get('needs') || '{}') || {}; } catch (e) { S.needs = {}; }
   /* version cabinet : méthode par sujet, seuils de matérialité, décisions par dossier, journal des décisions, contrôles confirmés, origine du prix */
-  const proReset = () => Object.assign(S, { pl: null, meth: {}, mat: Object.assign({}, RULES.MATERIALITE), dec: {}, hist: [], rapproche: false, anomVues: false, pxm: {}, pxRefOk: false, paye: 0, loan: null, loanErr: false,
+  const proReset = () => Object.assign(S, { clos: '', aj: {}, fr: null, pl: null, meth: {}, mat: Object.assign({}, RULES.MATERIALITE), dec: {}, hist: [], rapproche: false, anomVues: false, pxm: {}, pxRefOk: false, paye: 0, loan: null, loanErr: false,
     tauxPerso: false, tauxJust: '', dosOpen: new Set(), dosAuto: false, dos: [], anom: [], anomAll: [], stk: {}, metier: { lib: '', type: '', src: '' }, valo: null, rows: [], hw: null, dosKey: null });
   proReset();
 
@@ -83,6 +83,7 @@
       F('p-metier', 'p.metier', { html: '<input type="text" id="p-metier" autocomplete="off" maxlength="160">', dyn: 'h-metier' }) +
       F('p-mtype', 'p.mtype', { m: 'stocks', html: '<select id="p-mtype"></select>', dyn: 'h-mtype' }) +
       F('p-date', '', { lid: 'l-date', m: 'taux', html: '<input type="date" id="p-date">', dyn: 'p-hijri' }) +
+      F('p-clos', 'p.clos', { html: '<select id="p-clos"></select>', hint: 'p.clos.hint' }) +
       F('p-taux', 'p.rate', { m: 'taux', html: '<select id="p-taux"></select>', hint: 'p.rate.hint' }) +
       F('p-tauxp', 'p.ratep', { hint: 'p.ratep.hint' }) + F('p-tauxj', 'p.ratej', { html: '<input type="text" id="p-tauxj" maxlength="300">', hint: 'p.ratej.hint' }) +
       F('p-or', 'p.gold', { m: 'seuil', dyn: 'h-or', hint: 'p.gold.hint' }) +
@@ -178,7 +179,7 @@
     del(k) { for (const st of stores()) { try { st.removeItem('zakat.' + k); } catch (e) {} } }
   };
   const forget = () => { sess.del('state'); sess.del('data'); sess.del('saved'); };
-  const PJ = { db: null, list: [], id: null, timer: null };
+  const PJ = { db: null, list: [], trash: [], id: null, timer: null, nom: '' };
   const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const rq = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
   const txDone = tx => new Promise((ok, ko) => { tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => ko(tx.error || new Error('tx')); });
@@ -206,14 +207,18 @@
       localStorage.setItem(lsk(meta.id, 'm'), JSON.stringify(meta));
     },
     async del(id) {
-      if (PJ.db) { const tx = PJ.db.transaction(['meta', 'data'], 'readwrite'); tx.objectStore('meta').delete(id); tx.objectStore('data').delete(id); return txDone(tx); }
-      try { localStorage.removeItem(lsk(id, 'm')); localStorage.removeItem(lsk(id, 'd')); } catch (e) {}
-    }
+      if (PJ.db) { const tx = PJ.db.transaction(['meta', 'data'], 'readwrite'); tx.objectStore('meta').delete(id); tx.objectStore('data').delete(id); tx.objectStore('data').delete(IDBKeyRange.bound(id + '#', id + '#\uffff')); return txDone(tx); }
+      try { const L = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(lsk(id, ''))) L.push(k); } L.forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    },
+    /* versions d'un dossier : saisies d'une version, ou comptabilité remplacée, sous une clé qui commence par celle du dossier */
+    async putV(id, k, o) { if (PJ.db) { const tx = PJ.db.transaction('data', 'readwrite'); tx.objectStore('data').put(o, id + '#' + k); return txDone(tx); } localStorage.setItem(lsk(id, 'v' + k), JSON.stringify(o)); },
+    async getV(id, k) { return PJ.db ? rq(PJ.db.transaction('data').objectStore('data').get(id + '#' + k)) : JSON.parse(localStorage.getItem(lsk(id, 'v' + k))); },
+    async delV(id, k) { if (PJ.db) { const tx = PJ.db.transaction('data', 'readwrite'); tx.objectStore('data').delete(id + '#' + k); return txDone(tx); } localStorage.removeItem(lsk(id, 'v' + k)); }
   };
   const isSaved = id => PJ.list.some(m => m.id === id);
   const byRecent = () => PJ.list.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
-  const metaObj = () => JSON.parse(JSON.stringify({ id: PJ.id, file: S.name, company: S.company.trim(), cutoff: S.cutoff, updated: Date.now(), sum: resume(), state: stateObj() }));
-  const upsert = m => { const i = PJ.list.findIndex(x => x.id === m.id); if (i >= 0) PJ.list[i] = m; else PJ.list.push(m); renderProjects(); };
+  const metaObj = () => JSON.parse(JSON.stringify({ id: PJ.id, file: S.name, company: S.company.trim(), cutoff: S.cutoff, updated: Date.now(), sum: resume(), vers: versionsDe(PJ.id), state: stateObj() }));
+  const upsert = m => { if (PJ.trash.some(x => x.id === m.id)) return; m.vers = versionsDe(m.id); const i = PJ.list.findIndex(x => x.id === m.id); if (i >= 0) PJ.list[i] = m; else PJ.list.push(m); renderProjects(); };
   /* enregistre le fichier et les saisies du projet courant */
   function keepProject() {
     const id = PJ.id, meta = metaObj(); S.kept = null; store.set('active', id);
@@ -245,6 +250,10 @@
     renderProjects();
     return ok;
   }
+  /*{{GESTION}}*/
+  /*{{VERSIONS}}*/
+  /*{{ENCOURS}}*/
+
   const pjLabel = m => t('pj.opt', { name: m.company || m.file || t('pj.noname'), date: fmtDate(m.cutoff) }) + (m.company && m.file ? ' — ' + m.file : '');
   function renderProjects() {
     const sel = $('pj-select'); if (!sel) return;
@@ -254,19 +263,26 @@
     for (const m of list) opts.push([m.id, pjLabel(m)]);
     sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
     sel.value = S.sample ? '__sample' : PJ.id || '';
-    const del = $('pj-del'); del.hidden = S.sample || !saved; delete del.dataset.armed; del.textContent = t('pj.del'); del.classList.remove('danger');
-    $('pj-exp').hidden = S.sample || !saved || !PJ.dl;
-    $('pj-count').textContent = t('pj.count', { n: list.length }); renderVue();
+    $('pjbar').classList.toggle('sans', S.sample || !saved); for (const id of ['pj-his', 'pj-ren', 'pj-exp', 'pj-del']) $(id).hidden = S.sample || !saved || (id === 'pj-exp' && !PJ.dl);
+    renderVue();
   }
   /* Projet en fichier : le fichier comptable importé et toutes les saisies, pour le reprendre sur un autre poste ou le transmettre. Rien n'est envoyé. */
   const PJ_APP = 'zakat-binomial';
-  function pjMsg(k, err) { const e = $('pj-msg'); e.textContent = t(k); e.className = 'small' + (err ? ' error' : ''); e.hidden = false; clearTimeout(PJ.msg); PJ.msg = setTimeout(() => { e.hidden = true; }, 8000); }
-  const projectFile = () => JSON.stringify({ app: PJ_APP, v: 1, state: stateObj(), data: S.packed });
+  /* message bref en bas de l'écran, avec au besoin un bouton (annuler une suppression) */
+  function pjMsg(k, err, act) {
+    const e = $('pj-msg'); e.className = 'gd-msg' + (err ? ' error' : ''); e.textContent = ''; const s = document.createElement('span'); s.textContent = t(k); e.append(s);
+    if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act.t; b.addEventListener('click', () => { e.hidden = true; act.f(); }); e.append(b); }
+    e.hidden = false; clearTimeout(PJ.msg); PJ.msg = setTimeout(() => { e.hidden = true; }, act ? 15000 : 8000);
+  }
   /* un fichier de projet vient de l'extérieur : textes neutralisés, nombres vérifiés, structure contrôlée avant toute reprise */
   function readProject(text) {
     const o = JSON.parse(text); if (!o || o.app !== PJ_APP || !o.state || !packed(o.data)) throw new Error('format');
+    return Object.assign(nettoyer(o.state, o.data), { H: hvLire(o, nettoyer) });
+  }
+  function nettoyer(state, data) {
+    if (!state || typeof state !== 'object') throw new Error('format');
     const propre = x => typeof x === 'string' ? x.replace(/[<>"]/g, c => ({ '<': '‹', '>': '›', '"': '”' }[c])) : Array.isArray(x) ? x.map(propre) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== '__proto__').map(([k, v]) => [k, propre(v)])) : x;
-    const nb = (v, d) => v == null || v === '' || !Number.isFinite(+v) ? d : +v, st = propre(o.state), d = o.data, p = {};
+    const nb = (v, d) => v == null || v === '' || !Number.isFinite(+v) ? d : +v, st = propre(state), d = data, p = {};
     for (const k in ZAKAT.DEFAULTS) if (st.p && k in st.p) { const def = ZAKAT.DEFAULTS[k], v = st.p[k]; p[k] = typeof def === 'boolean' ? !!v : k === 'baseNisab' ? (v === 'argent' ? 'argent' : 'or') : def === null || typeof def === 'number' ? nb(v, def) : v; }
     { const q = st.pl; st.pl = q && typeof q === 'object' && Number.isInteger(q.id) ? Object.assign(q, { du: nb(q.du, 0), au: nb(q.au, 0), fin: nb(q.fin, 0), n: nb(q.n, 0), nDiff: nb(q.nDiff, 0), as: q.as && typeof q.as === 'object' ? Object.assign(q.as, { n: nb(q.as.n, 0), pm: nb(q.as.pm, 0), somme: nb(q.as.somme, 0), autre: nb(q.as.autre, 0) }) : {} }) : null; }
     st.p = p; st.cutoff = nb(st.cutoff, 0); st.cloture = nb(st.cloture, st.cutoff); st.gold = nb(st.gold, null); st.silver = nb(st.silver, null); st.paye = nb(st.paye, 0); st.ts = Date.now();
@@ -279,9 +295,16 @@
   async function importProject(text) {
     let sv; try { sv = readProject(text); } catch (e) { pjMsg('pj.bad', true); return false; }
     flushNow();
-    const id = newId(), st = sv.state, meta = { id, file: st.name || '', company: String(st.company || '').trim(), cutoff: st.cutoff, updated: Date.now(), state: st };
+    const st = sv.state, co = String(st.company || '').trim(), meme = PJ.list.find(m => m.cutoff === st.cutoff && m.file === (st.name || '') && (m.company || '') === co); let id = newId();
+    if (meme) {
+      const r = await demander({ titre: t('gd.dej.t'), large: true, html: `<p>${esc(t('gd.dej.p', { name: pjCourt(meme) }))}</p>`, choix: [{ id: 'maj', t: t('gd.dej.maj'), d: t('gd.dej.maj.d') }, { id: 'neuf', t: t('gd.dej.deux'), d: t('gd.dej.deux.d'), cls: 'primary' }] });
+      if (!r) return false;
+      if (r === 'maj') { id = meme.id; if (!(courant() && PJ.id === id) && !(await openProject(id))) return false; await figerDonnees('avant'); quitterCourant(); st.ts = Date.now(); }
+    }
+    const meta = { id, file: st.name || '', company: String(st.company || '').trim(), cutoff: st.cutoff, updated: Date.now(), vers: versionsDe(id), state: st };
     try { await DB.put(meta, sv.data); } catch (e) { pjMsg('pj.full', true); return false; }
     upsert(meta);
+    await hvReposer(id, sv.H);
     const ok = await openProject(id); pjMsg(ok ? 'pj.imported' : 'pj.bad', !ok);
     if (ok) goTab('simulation');
     return ok;
@@ -296,7 +319,7 @@
       let xi = 0; if (e.a) { xi = aux.get(e.a); if (xi == null) { X.push([e.a, e.al || '']); xi = X.length; aux.set(e.a, xi); } }
       E.push([ai, xi, e.d, e.db, e.cr, e.an ? 1 : 0, str(jm, J, e.j || ''), str(lm, L, e.l || ''), str(lm, L, e.n || ''), str(lm, L, e.lt || '')]);
     }
-    return { v: 2, A, X, J, JL: J.map(j => (ds.journals && ds.journals.get && ds.journals.get(j)) || ''), L, E, m: { totD: ds.totD, totC: ds.totC, ecart: ds.ecart, dmin: ds.dmin, dmax: ds.dmax, hasAN: ds.hasAN, bad: ds.bad, lines: ds.lines, kind: ds.kind, fec: !!ds.fec } };
+    return { v: 2, A, X, J, JL: J.map(j => (ds.journals && ds.journals.get && ds.journals.get(j)) || ''), L, E, m: { totD: ds.totD, totC: ds.totC, ecart: ds.ecart, dmin: ds.dmin, dmax: ds.dmax, joint: ds.joint || 0, hasAN: ds.hasAN, bad: ds.bad, lines: ds.lines, kind: ds.kind, fec: !!ds.fec } };
   }
   /* forme allégée (écritures regroupées par compte, tiers et date : mêmes soldes, sans journaux ni libellés) : ancien format, et repli quand la place manque */
   function packLight(ds) {
@@ -309,7 +332,7 @@
       g[3] += e.db; g[4] += e.cr;
     }
     const R = [...agg.values()]; for (const g of R) { g[3] = Math.round(g[3] * 100) / 100; g[4] = Math.round(g[4] * 100) / 100; }
-    return { A, X, R, m: { totD: ds.totD, totC: ds.totC, ecart: ds.ecart, dmin: ds.dmin, dmax: ds.dmax, hasAN: ds.hasAN, bad: ds.bad, lines: ds.lines, kind: ds.kind, fec: !!ds.fec } };
+    return { A, X, R, m: { totD: ds.totD, totC: ds.totC, ecart: ds.ecart, dmin: ds.dmin, dmax: ds.dmax, joint: ds.joint || 0, hasAN: ds.hasAN, bad: ds.bad, lines: ds.lines, kind: ds.kind, fec: !!ds.fec } };
   }
   const packed = pk => !!pk && ((pk.E && pk.E.length) || (pk.R && pk.R.length));
   const unpackData = pk => { const A = pk.A, X = pk.X, base = g => ({ d: g[2], c: A[g[0]][0], cl: A[g[0]][1], ty: A[g[0]][2], a: g[1] ? X[g[1] - 1][0] : '', al: g[1] ? X[g[1] - 1][1] : '', db: g[3], cr: g[4], an: !!g[5] });
@@ -317,7 +340,7 @@
       : Object.assign({ journals: new Map(), entries: pk.R.map(g => Object.assign(base(g), { j: '', l: '' })) }, pk.m); };
   const stateObj = () => ({ v: 2, ts: Date.now(), company: S.company, cur: S.cur, name: S.name, id: S.id, chart: S.chart, custom: S.custom ? [...S.custom.values()] : null, overrides: S.overrides, arb: S.arb, cutoff: S.cutoff, cloture: S.cloture, tauxAuto: S.tauxAuto,
     gold: S.gold, silver: S.silver, p: S.p, forme: S.forme, associes: S.associes, rc: S.rc, firstYear: S.firstYear, chartSeen: S.chartSeen, tab: S.tab,
-    meth: S.meth, mat: S.mat, dec: S.dec, hist: S.hist, rapproche: S.rapproche, anomVues: S.anomVues, pxm: S.pxm, pxRefOk: S.pxRefOk, paye: S.paye, loan: S.loan, tauxPerso: S.tauxPerso, tauxJust: S.tauxJust, stk: S.stk, metier: S.metier, pl: S.pl, rules: RULES.VERSION });
+    meth: S.meth, mat: S.mat, dec: S.dec, hist: S.hist, rapproche: S.rapproche, anomVues: S.anomVues, pxm: S.pxm, pxRefOk: S.pxRefOk, paye: S.paye, loan: S.loan, tauxPerso: S.tauxPerso, tauxJust: S.tauxJust, stk: S.stk, metier: S.metier, pl: S.pl, clos: S.clos, aj: S.aj, rules: RULES.VERSION });
   const readSession = () => {                 /* ancien emplacement : un seul fichier */
     try { const b = sess.get('data'); if (!b) return null; let state = null; try { state = JSON.parse(sess.get('state')); } catch (e) {} return { state, data: JSON.parse(b) }; } catch (e) { return null; }
   };
@@ -340,7 +363,7 @@
       if (st.rc) S.rc = st.rc; S.firstYear = !!st.firstYear; S.chartSeen = !!st.chartSeen; S.showInfos = null; S.fpzWho = 0; S.cls = null; S.restoredTab = st.tab;
       /* dossiers enregistrés avant la version cabinet : ces champs manquent, ils prennent leur valeur de départ */
       proReset(); Object.assign(S, { meth: st.meth || {}, mat: Object.assign({}, RULES.MATERIALITE, st.mat || {}), dec: st.dec || {}, hist: Array.isArray(st.hist) ? st.hist : [], rapproche: !!st.rapproche, anomVues: !!st.anomVues,
-        pxm: st.pxm || {}, pxRefOk: !!st.pxRefOk, paye: st.paye || 0, loan: st.loan || null, tauxPerso: !!st.tauxPerso, tauxJust: st.tauxJust || '', stk: st.stk || {}, metier: litMetier(st.metier), pl: st.pl && typeof st.pl === 'object' ? st.pl : null });
+        pxm: st.pxm || {}, pxRefOk: !!st.pxRefOk, paye: st.paye || 0, loan: st.loan || null, tauxPerso: !!st.tauxPerso, tauxJust: st.tauxJust || '', stk: st.stk || {}, metier: litMetier(st.metier), pl: st.pl && typeof st.pl === 'object' ? st.pl : null, clos: ['oui', 'non'].includes(st.clos) ? st.clos : '', aj: litAj(st.aj) });
       refresh(true); setInputs(); renderAssoc(); renderCols(); renderMeth(); loadPx(true);
       if (S.custom) { $('btn-mapclear').hidden = false; const ms = $('map-status'); ms.hidden = false; ms.textContent = t('s1.map.ok', { n: S.custom.size }); }
       return true;
@@ -354,10 +377,14 @@
   const setCompany = v => { S.company = v; store.set('company', v); for (const id of ['p-company', 'rp-company']) { const el = $(id); if (el) el.value = v; } renderCompany(); };
   function load(ds, name, sample, empty) {
     /* même fichier rechargé (version corrigée de la comptabilité) : on garde les paramètres, les corrections, les associés et le classement */
-    if (!sample && !empty && !S.sample && !S.empty && S.ds && S.name === name && S.kind === ds.kind) {
-      S.ds = ds; S.showInfos = null; S.reloaded = true;
-      if (ds.kind === 'journal') { const fn = FEC.fromFilename(name); S.cloture = fn && fn.cloture >= ds.dmin && fn.cloture <= ds.dmax ? fn.cloture : ds.dmax; if (!(S.cutoff >= ds.dmin && S.cutoff <= ds.dmax)) S.cutoff = S.cloture; }
-      S.packed = packData(ds); S.kept = null; S.hw = null;
+    const rempl = !!name && S.remplace === name; if (!empty) S.remplace = null;            /* mise à jour demandée par l'utilisateur, même si le fichier porte un autre nom */
+    if (!sample && !empty && !S.sample && !S.empty && S.ds && (rempl || (S.name === name && S.kind === ds.kind))) {
+      ds = rejoindre(ds); const pk = packData(ds), pareil = memePack(pk, S.packed); if (!pareil) figerDonnees(PN.muet ? 'pennylane' : 'fichier');      /* l'ancienne comptabilité reste dans l'historique du dossier */
+      const auBout = S.cutoff === S.cloture, avant = S.cutoff;
+      if (rempl && S.name !== name) { log('import', ['gd.log'], S.name, name); const f2 = FEC.fromFilename(name); S.name = name; S.id = (f2 && f2.siren) || S.id; S.pl = null; if (ds.kind !== 'journal' && f2 && f2.cloture) S.cutoff = S.cloture = f2.cloture; }
+      S.kind = ds.kind; S.ds = ds; S.showInfos = null; S.reloaded = true;
+      if (ds.kind === 'journal') { const fn = FEC.fromFilename(name); S.cloture = fn && fn.cloture >= ds.dmin && fn.cloture <= ds.dmax ? fn.cloture : ds.dmax; if (auBout || !(avant >= ds.dmin && avant <= dateMax(ds))) { S.cutoff = S.cloture; if (avant > S.cloture && avant <= dateMax(ds)) S.cutoff = S.cloture = avant; } }
+      S.packed = pareil ? S.packed : pk; S.kept = null; S.hw = null;
       refresh(true); setInputs(); renderAssoc(); renderCols(); flashResult(); if (!PN.muet) { loadPx(); keepProject(); }
       return;
     }
@@ -444,7 +471,7 @@
 
   function setInputs() {
     const j = S.kind === 'journal', d = $('p-date');
-    d.value = iso(S.cutoff); d.min = j ? iso(S.ds.dmin) : ''; d.max = j ? iso(S.ds.dmax) : '';
+    d.value = iso(S.cutoff); d.min = j ? iso(S.ds.dmin) : ''; d.max = j ? iso(dateMax()) : '';
     $('l-date').textContent = t(j ? 'p.date' : 'p.date.balance');
     $('p-taux').value = S.tauxPerso ? 'perso' : String(S.p.taux); $('f-p-tauxp').hidden = $('f-p-tauxj').hidden = !S.tauxPerso;
     $('p-tauxp').value = S.tauxPerso ? new Intl.NumberFormat(S.lang === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: 4 }).format(S.p.taux * 100) : ''; $('p-tauxj').value = S.tauxJust; $('p-paye').value = fmtIn(S.paye);
@@ -468,7 +495,7 @@
       const inp = $('as-fpz-' + i); if (inp && document.activeElement !== inp) inp.value = fmtIn(a.fpz);
     });
     pipeline(recalc); afterCompute();
-    renderInfo(); renderResult(); renderCalc(); renderHints(); renderStock(); renderDossiers(); renderChecks(); renderSyn(); renderFia(); renderLoan(); renderForme(); renderLicite(); renderNisab(); updateAssoc(); renderPaye(); renderHist();
+    renderInfo(); renderResult(); renderCalc(); renderHints(); renderStock(); renderEnc(); renderDossiers(); renderChecks(); renderSyn(); renderFia(); renderLoan(); renderForme(); renderLicite(); renderNisab(); updateAssoc(); renderPaye(); renderHist();
     $('fpz-total').textContent = fpzTotal(); fpzHints();
     renderAccounts();
     if (S.tab === 'rapport') renderReport();
@@ -489,7 +516,7 @@
       (S.reloaded ? `<p class="small"><span class="tag ok">${esc(t('st.done'))}</span> ${esc(t('f.reloaded'))}</p>` : '') +
       (f.bad ? `<p class="error small">${esc(t('w.skipped', { n: f.bad }))}</p>` : '') +
       (S.madeNew ? `<p class="small">${esc(t('f.newpj'))}</p>` : '') +
-      plInfo() + (S.sample || S.kept == null ? '' : `<p class="small muted">${esc(t(S.kept ? 'f.kept' : 'f.notkept'))}</p>`);
+      precInfo() + plInfo() + (S.sample || S.kept == null ? '' : `<p class="small muted">${esc(t(S.kept ? 'f.kept' : 'f.notkept'))}</p>`);
   }
   function renderResult() {
     const r = S.res, h = hijri(S.cutoff), np = noPrice();
@@ -505,8 +532,10 @@
   function calcRows() {
     const r = S.res, tt = r.t, p = r.p, cnt = c => { const n = S.rows.filter(x => x.cat === c).length; return n === 1 ? t('l.src.one') : t('l.src.n', { n }); };
     const rows = [['', t('l.liq'), cnt('LIQ'), tt.LIQ, '', 'liquidites']];
+    if (r.ajLiq) rows.push([r.ajLiq > 0 ? '+' : '–', t('rc.ajliq'), t('l.src.entered'), Math.abs(r.ajLiq), '', 'liquidites']);
     if (tt.TIT || p.valeurTIT != null) rows.push(['+', t('l.tit'), p.valeurTIT != null ? t('l.src.market') : cnt('TIT'), r.titresCT, '', 'titres']);
     rows.push(['+', t('l.cre'), cnt('CRE'), tt.CRE, '', 'creances']);
+    if (r.ajCre) rows.push(['+', t('rc.ajcre'), t('l.src.entered'), r.ajCre, '', 'creances']);
     rows.push(['+', t('l.stk'), cnt('STK'), tt.STK, '', 'stocks']);
     if (Math.abs(r.stockCorr) >= 0.005) rows.push([r.stockCorr > 0 ? '+' : '–', t('l.stkcorr'), t('l.src.entered'), Math.abs(r.stockCorr), '', 'stocks']);
     if (p.complementStocks) rows.push(['+', t('l.stkadj'), S.arb.stockRule ? t('l.src.marge', { pct: pct(S.valo.taux, 2) }) : t('l.src.entered'), p.complementStocks, '', 'stocks']);
@@ -516,6 +545,7 @@
     if (tt.TLT || p.valeurTLT != null) rows.push(['+', t('l.tlt'), t('l.src.ratio', { pct: Math.round(p.ratioTitresLT * 100), amount: money(r.titresLTBase) }), r.titresLT, '', 'titres']);
     rows.push(['–', t('l.dct'), cnt('DCT') + (tt.INT ? ' · ' + t('l.src.accr', { amount: money(tt.INT) }) : ''), r.dctBilan, '', 'dettes']);
     if (p.partCT) rows.push(['–', t('l.ct'), t('l.src.entered'), p.partCT, '', 'dettes']);
+    if (r.ajDet) rows.push(['–', t('rc.ajdet'), t('l.src.entered'), r.ajDet, '', 'dettes']);
     rows.push(['=', t('l.fz'), '', r.fcz, 'tot']);
     rows.push(['+', t('l.intpay'), '', r.interetsAPayer, r.interetsAPayer ? '' : 'zero', 'interets']);
     rows.push(['–', t('l.intrec'), '', p.interetsRecus, p.interetsRecus ? '' : 'zero', 'interets']);
@@ -530,7 +560,7 @@
   }
   /* ----- Composition de la fortune zakatable : ouverte depuis le montant ----- */
   /* composition de la fortune : libellé d'une correction, et état d'un compte (arbitrage encore attendu, sinon décision prise). Sert au panneau et au rapport. */
-  const FZ_AJ = { valeurTIT: 'rc.tit', creancesPerdues: 'rc.depcre', stockCorr: 'rc.stockreel', complementStocks: 'rc.stock', stocksInvendus: 'rc.invendus', valeurTLT: 'fz.tlt', partCT: 'rc.ct', interetsCourus: 'fz.intcourus', interetsAutres: 'rc.intpaid', interetsRecus: 'rc.intrec' };
+  const FZ_AJ = { valeurTIT: 'rc.tit', creancesPerdues: 'rc.depcre', stockCorr: 'rc.stockreel', ajliq: 'rc.ajliq', ajcre: 'rc.ajcre', ajdet: 'rc.ajdet', complementStocks: 'rc.stock', stocksInvendus: 'rc.invendus', valeurTLT: 'fz.tlt', partCT: 'rc.ct', interetsCourus: 'fz.intcourus', interetsAutres: 'rc.intpaid', interetsRecus: 'rc.intrec' };
   const fzAjout = a => a.id === 'ratioTLT' ? t('fz.ratio', { pct: pctf(S.res.p.ratioTitresLT * 100, 1) }) : t(FZ_AJ[a.id]);
   const fzEtat = x => { const e = x.via ? S.ap.etats.get(x.via) : null; return e && (e.st === 'todo' || e.st === 'reco') ? t('ds.' + e.st) : x.partie || x.modifie || (e && e.src === 'user') ? rowOrigin(x) : ''; };
   const fzNom = id => id === 'INTERETS' ? t('fz.int') : t('cat.' + id);
@@ -723,7 +753,7 @@
     const r = S.res;
     $('forme-note').textContent = t('form.note.' + S.forme);
     $('ratio-info').textContent = r.ratioBilan != null ? t('a.ratio', { pct: pctf(r.ratioBilan * 100), fz: money(r.fczCorrigee), total: money(r.totalBilan) }) : '';
-    const fp = ZAKAT.fondsPropres(S.cls.rows, S.cls.resultat + r.stockCorr);
+    const fp = ZAKAT.fondsPropres(S.cls.rows, S.cls.resultat + r.stockCorr + r.ajLiq + r.ajCre - (r.p.aj ? r.p.aj.det || 0 : 0));
     $('fp-info').textContent = fp ? t('a.equity', { amount: money(fp) }) : '';
   }
   function renderLicite() {
@@ -886,25 +916,15 @@
   window.addEventListener('hashchange', () => { const h = location.hash.replace('#', ''); if (TABS.includes(h) && h !== S.tab) goTab(h, true); });
   $('guide').addEventListener('change', e => { const n = e.target.dataset.need; if (n) { S.needs[n] = e.target.checked; store.set('needs', JSON.stringify(S.needs)); } });
 
-  $('file').addEventListener('change', e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; });
+  $('file').addEventListener('change', e => { if (e.target.files[0]) importer(e.target.files[0]); e.target.value = ''; });
   const drop = $('drop');
   ['dragenter', 'dragover'].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) openFile(f); });
+  drop.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) importer(f); });
   $('btn-sample').addEventListener('click', loadSample);
-  /* projets : ouvrir, créer, supprimer (la suppression se confirme par un second clic) */
+  /* dossiers : la barre ouvre un dossier ; créer, renommer, exporter, supprimer sont dans gestion.js */
   $('pj-select').addEventListener('change', e => { const v = e.target.value; if (v === '__sample') return; if (isSaved(v)) openProject(v); else { PJ.id = v || newId(); loadEmpty(); } });
-  $('pj-new').addEventListener('click', () => { flushNow(); PJ.id = newId(); loadEmpty(); });
   $('pj-file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) importProject(new TextDecoder().decode(await f.arrayBuffer())); });
-  $('pj-exp').addEventListener('click', () => { if (!PJ.dl || !S.packed || S.sample || S.empty) return; PJ.dl.save({ filename: reportFilename('json').replace(/^[^-]+/, m => m === 'rapport' || m === 'report' ? 'projet' : m), data: projectFile() }).then(() => pjMsg('pj.exported'), e => { if (!e || e.code !== 'declined') pjMsg('pj.noexp', true); }); });
-  $('pj-del').addEventListener('click', async e => {
-    const b = e.currentTarget;
-    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = t('pj.del.confirm'); b.classList.add('danger'); setTimeout(() => { if (b.dataset.armed) renderProjects(); }, 5000); return; }
-    const id = PJ.id; clearTimeout(PJ.timer); PJ.timer = null; S.packed = null;
-    try { await DB.del(id); } catch (err) {}
-    PJ.list = PJ.list.filter(m => m.id !== id); try { localStorage.removeItem('zakat.last'); } catch (err) {}
-    PJ.id = newId(); loadEmpty();
-  });
   window.addEventListener('pagehide', flushNow);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
   /* mise à jour à la demande : tout est relu depuis le fichier chargé (soldes, classement, points à vérifier, résultat, rapport) */
@@ -936,22 +956,22 @@
       let data = null;
       try { data = await (rpClient() ? clientPdf() : reportPdf()); } catch (e) { err.textContent = t('rp.pdf.fail'); err.hidden = false; }
       b.disabled = false; b.textContent = t('rp.pdf');
-      if (data) dl.save({ filename: reportFilename('pdf'), data }).then(() => flash('rp-saved'), saveFail);
+      if (data) dl.save({ filename: reportFilename('pdf'), data }).then(() => { flash('rp-saved'); versionner('rapport'); }, saveFail);
     });
     $('btn-rp-xlsx').addEventListener('click', () => {
       if (!dl || S.empty) return; const err = $('rp-error'); err.hidden = true;
       let data = null; try { data = reportXlsx(); } catch (e) { err.textContent = t('rp.xlsx.fail'); err.hidden = false; return; }
-      dl.save({ filename: reportFilename('xlsx'), data }).then(() => flash('rp-saved'), saveFail);
+      dl.save({ filename: reportFilename('xlsx'), data }).then(() => { flash('rp-saved'); versionner('rapport'); }, saveFail);
     });
     $('btn-rp-save').addEventListener('click', () => {
       if (!dl) return;
       const err = $('rp-error'); err.hidden = true;
-      dl.save({ filename: reportFilename(), data: rpClient() ? clientFile() : reportFile() }).then(() => flash('rp-saved'), saveFail);
+      dl.save({ filename: reportFilename(), data: rpClient() ? clientFile() : reportFile() }).then(() => { flash('rp-saved'); versionner('rapport'); }, saveFail);
     });
     $('p-date').addEventListener('change', e => {
       const d = FEC.date(e.target.value), j = S.kind === 'journal';
-      if (d && (!j || (d >= S.ds.dmin && d <= S.ds.dmax))) {
-        S.cutoff = d; if (!j) S.cloture = d;
+      if (d && (!j || (d >= S.ds.dmin && d <= dateMax()))) {
+        S.cutoff = d; if (!j || d >= S.ds.dmax) S.cloture = d;
         if (S.tauxAuto && !S.tauxPerso) { S.p.taux = d === S.cloture ? SOL : LUN; $('p-taux').value = String(S.p.taux); }
         const suit = compSuit(); S.pxRefOk = false; refresh(j); if (suit) { compReestime(); refresh(); } loadPx();
       } else e.target.value = iso(S.cutoff);
@@ -1067,7 +1087,7 @@
 
   /* ----- Démarrage ----- */
   { const st = document.createElement('style'); st.textContent = RP_CSS + PDF_CSS + CL_CSS + CLP_CSS; document.head.appendChild(st); }
-  setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindDossiers(); applyStatic(); renderGuide(); renderMethod();
+  setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindDossiers(); bindGestion(); bindVersions(); bindEnc(); applyStatic(); renderGuide(); renderMethod();
   let restored = false;
   PJ.id = store.get('active') || newId();
   S.booting = true; loadEmpty(); S.booting = false;                    /* départ à zéro, le temps de retrouver le projet en cours */
@@ -1080,7 +1100,7 @@
       try { await DB.put(JSON.parse(JSON.stringify({ id, file: st.name || '', company: (st.company || '').trim(), cutoff: st.cutoff || today(), updated: Date.now(), state: st })), old.data); store.set('active', id); forget(); }
       catch (e) { restored = tryRestore(old); }
     }
-    try { PJ.list = await DB.list(); } catch (e) { PJ.list = []; }
+    try { ranger(await DB.list()); } catch (e) { PJ.list = []; }
     const act = store.get('active');
     if (!restored) { if (act && isSaved(act)) restored = await openProject(act); else if (!act && PJ.list.length) restored = await openProject(byRecent()[0].id); }
     if (restored && S.restoredTab && !TABS.includes(location.hash.replace('#', ''))) goTab(S.restoredTab, true);

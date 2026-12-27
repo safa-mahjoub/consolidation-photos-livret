@@ -248,4 +248,5 @@ require('./pennylane.js');
 require('./activite.js');
 require('./cours.js');
 require('./dettes.js');
+require('./encours.js');
 console.log('\nTous les tests passent.');
