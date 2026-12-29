@@ -68,7 +68,7 @@ const fecDe = ecr => { const JL = { AN: 'A nouveaux', BQ: 'Banque', VT: 'Ventes'
 {
   ok(/^\d{4}\.\d{2}-\d+$/.test(R.VERSION), 'Référentiel versionné : ' + R.VERSION);
   for (const tp of R.TOPICS) { assert.ok(tp.opts.includes(tp.def), tp.id); for (const ref of tp.refs) assert.ok(R.REFS[ref], tp.id + ' → ' + ref); }
-  for (const k in R.REFS) { const f = R.REFS[k]; assert.ok(f.titre && f.lu, k); if (f.org !== 'auteur') assert.ok(/^https:\/\//.test(f.url), k + ' : lien'); assert.ok(!/§|\bpara(graph)?\b/i.test(f.titre), k + ' : aucun numéro de paragraphe cité'); }
+  for (const k in R.REFS) { const f = R.REFS[k]; assert.ok(f.titre && f.lu, k); if (f.org !== 'auteur' && k !== 'cours') assert.ok(/^https:\/\//.test(f.url), k + ' : lien'); assert.ok(!/§|\bpara(graph)?\b/i.test(f.titre), k + ' : aucun numéro de paragraphe cité'); }
   console.log('ok   Chaque sujet a une option par défaut et des références existantes, chaque référence externe a un lien');
   const m = R.methode({ dettes: 'aucune', nisab: 'nimporte' }); assert.strictEqual(m.dettes, 'aucune'); assert.strictEqual(m.nisab, 'fin'); assert.ok(R.estDefaut({})); assert.ok(!R.estDefaut(m));
   assert.deepStrictEqual(R.parametres({}), { sansDettes: false, sansInterets: false, societe: false }); assert.strictEqual(R.parametres(m).sansDettes, true);

@@ -254,4 +254,5 @@ require('./personnel.js');
 require('./stock.js');
 require('./aaoifi.js');
 require('./cabinet.js');
+require('./sources.js');
 console.log('\nTous les tests passent.');

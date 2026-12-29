@@ -31,7 +31,7 @@ eq([inc.assiette, inc.fz], [-6000, c.res.fczCorrigee], 'L’incidence annoncée 
 ok(Math.abs(run(M).res.origine.nonDeduit - 8000) < 0.005, 'Intérêts courus : jamais déduits, hors de la règle de l’origine');
 eq(run({ dettes: 'aucune' }).res.origine, null, 'Aucune dette déduite : règle sans objet');
 eq(Z.compute([], { orig: () => 'x', partCT: 100 }).origine.ratio, 1, 'Sans actif : pas de division par zéro');
-ok(R.AAOIFI.every(x => 'mdvh'.includes(x.st)) && new Set(R.AAOIFI.map(x => x.id)).size === R.AAOIFI.length, 'Comparaison AAOIFI : statuts valides');
+ok(R.AAOIFI.every(x => 'mdvhn'.includes(x.st)) && new Set(R.AAOIFI.map(x => x.id)).size === R.AAOIFI.length, 'Comparaison AAOIFI : statuts valides');
 
 /* norme lue en entier : dépôts reçus (6/3/11), retenues de garantie (5/3/4/4), dépréciations (7/3/2 à 7/3/4), congés (7/3/5), découvert (6/3/7) */
 {

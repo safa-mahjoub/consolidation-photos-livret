@@ -71,9 +71,13 @@
     });
   }
   /* comparaison règle par règle : méthodologie et rapport détaillé */
-  const aaLignes = () => RULES.AAOIFI.map(x => [t('aa.' + x.id + '.t'), t('aa.' + x.id + '.a'), t('aa.' + x.id + '.n') + (x.n ? ' (' + x.n + ')' : ''), t('aa.' + x.id + '.o'), t('aa.st.' + x.st)]);
-  const aaTete = () => [t('aa.c.t'), t('aa.c.a'), t('aa.c.n'), t('aa.c.o'), t('aa.c.st')];
-  const aaoifiHTML = () => `<div class="scroll"><table class="grille aa"><thead><tr>${aaTete().slice(0, 4).map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${aaLignes().map((r, i) => `<tr>${r.slice(0, 4).map((c, j) => `<td>${j ? esc(c) : `<b>${esc(c)}</b><br><span class="tag ${{ m: 'ok', d: 'warn', v: 'neutre', h: 'neutre' }[RULES.AAOIFI[i].st]}">${esc(r[4])}</span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="small">${esc(t('aa.note'))}</p>`;
+  /* règles comparées : méthode du cabinet, norme AAOIFI n° 35, cours malikite ; l'écart avec le cabinet est écrit en tête de chaque colonne */
+  const aaCours = x => t(x.cs === 'n' ? 'aa.co.non' : 'aa.' + x.id + '.c');
+  const aaTete = () => [t('aa.c.t'), t('aa.c.a'), t('aa.c.n'), t('aa.c.co'), t('aa.c.o')];
+  const aaCases = () => RULES.AAOIFI.map(x => ({ x, t: t('aa.' + x.id + '.t'), a: t('aa.' + x.id + '.a'), n: t('aa.' + x.id + '.n') + (x.n ? ' (' + x.n + ')' : ''), c: aaCours(x) + (x.p ? ' (' + t('src.p') + ' ' + x.p + ')' : ''), o: t('aa.' + x.id + '.o') }));
+  const aaLignes = () => aaCases().map(r => [r.t, r.a, (r.x.st === 'n' ? '' : t('aa.st.' + r.x.st) + ' — ') + r.n, (r.x.cs === 'n' ? '' : t('aa.st.' + r.x.cs) + ' — ') + r.c, r.o]);
+  const aaTag = st => st === 'n' ? '' : `<span class="tag ${{ m: 'ok', d: 'warn', v: 'neutre', h: 'neutre' }[st]}">${esc(t('aa.st.' + st))}</span><br>`;
+  const aaoifiHTML = () => `<div class="scroll"><table class="grille aa"><thead><tr>${aaTete().map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${aaCases().map(r => `<tr><td><b>${esc(r.t)}</b></td><td>${esc(r.a)}</td><td>${aaTag(r.x.st)}${esc(r.n)}</td><td>${aaTag(r.x.cs)}${esc(r.c)}</td><td>${esc(r.o)}</td></tr>`).join('')}</tbody></table></div><p class="small">${esc(t('aa.note'))}</p>`;
   /* rapport détaillé : les deux calculs, l'origine de chaque dette, puis les règles comparées */
   function aaRapport() {
     const C = S.cmp, o = C.n.origine, act = cmpActif(), lib = k => t('og.m.' + k) + (act === k ? ' — ' + t('og.retenu') : '');

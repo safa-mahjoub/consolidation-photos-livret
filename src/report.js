@@ -20,7 +20,7 @@
 .rp-kpi{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:2px;min-width:0;align-content:start}.rp-kpi span{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
 .rp-kpi b{font-size:1.08rem;font-weight:600;overflow-wrap:anywhere}.rp-kpi.main{border-color:var(--gold);border-width:2px;grid-column:1/-1}.rp-kpi.main b{font-size:1.7rem}
 .rp-sec{display:grid;gap:8px;min-width:0}.rp-sec h3{font-size:1.05rem;border-bottom:2px solid var(--gold);padding-bottom:4px}.rp-sec h4{margin:8px 0 0;font-size:.92rem}
-.rp-scroll{overflow-x:auto}.report table{width:100%;border-collapse:collapse;font-size:.9rem}.report table.wide{font-size:.8rem}.report table.wide td{overflow-wrap:anywhere}
+.rp-scroll{overflow-x:auto}.report table{width:100%;border-collapse:collapse;font-size:.9rem}.report table.wide{font-size:.8rem}.report table.wide td{overflow-wrap:anywhere}.report table.cmp5 td:first-child{overflow-wrap:normal;width:17%}
 .report th,.report td{padding:5px 8px;border-top:1px solid var(--line);text-align:start;vertical-align:top}.report tr:first-child>*{border-top:0}
 .report th{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}.report th.n{white-space:normal}
 .report .n{text-align:end;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}.report td.k{color:var(--muted);width:42%}.report td.sg{width:1.4em;text-align:center;color:var(--muted);padding-inline:4px 0}
@@ -180,7 +180,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     { const aa = aaRapport(); sec(t('rp.s.aaoifi'), [{ p: t('og.p') },
       { head: [T(t('og.c.m')), N(t('og.c.fz')), N(t('og.c.zk'))], rows: aa.cmp.map(x => [x[0], money(x[1]), money(x[2])]) }, { p: aa.ratio, cls: 'small' },
       aa.dettes.length ? { head: [T(t('og.c.dette')), T(t('og.c.or')), N(t('og.c.mt')), N(t('og.c.ded'))], rows: aa.dettes.map(x => [x[0], x[1], money(x[2]), money(x[3])]), cls: 'wide' } : null,
-      { h4: t('aa.h') }, { head: aaTete().map(T), rows: aaLignes(), cls: 'wide' }, { p: t('aa.note'), cls: 'small' }]); }
+      { h4: t('aa.h') }, { head: aaTete().map(T), rows: aaLignes(), cls: 'wide cmp5' }, { p: t('aa.note'), cls: 'small' }]); }
     sec(t('rp.s.anom'), [S.anom.length ? { list: S.anom.map(anomText) } : { p: t('rp.anom.none') }, S.anom.length ? { p: t(S.anomVues ? 'rp.anom.seen' : 'rp.anom.unseen'), cls: 'small' } : null]);
     sec(t('rp.s.fia'), [{ head: [T(t('rp.fia.c')), T(t('rp.arb.col.st')), T(t('rp.fia.f'))], rows: fia.controles.map(c => [t('fc.' + c.id + '.t'), t('fst.' + c.st), fiaText(c)]), rowCls: fia.controles.map(c => c.st === 'block' ? 'todo' : c.st === 'warn' ? 'reco' : '') }]);
     sec(t('rp.s.method'), [

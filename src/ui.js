@@ -148,8 +148,8 @@
       `<div class="row cta"><a class="btn primary big" href="#simulation" data-go="simulation">${esc(t('g.start'))}</a><a class="btn" href="#methode" data-go="methode">${esc(t('g.read'))}</a></div>`;
   }
   function renderMethod() {
-    $('method').innerHTML = `<nav class="toc"><h3>${esc(t('m.toc'))}</h3>${['livre'].concat(MSEC, 'refs').map(m => `<button type="button" data-sec="${m}">${esc(t('m.' + m + '.t'))}</button>`).join('')}</nav>` +
-      `<div class="m-list"><div class="m-head"><h2>${esc(t('m.h'))}</h2><p class="lead">${esc(t('m.lead'))}</p></div><section class="card" id="m-livre">${lvCard()}</section>` +
+    $('method').innerHTML = `<nav class="toc"><h3>${esc(t('m.toc'))}</h3>${['agent', 'livre'].concat(MSEC, 'refs').map(m => `<button type="button" data-sec="${m}">${esc(t('m.' + m + '.t'))}</button>`).join('')}</nav>` +
+      `<div class="m-list"><div class="m-head"><h2>${esc(t('m.h'))}</h2><p class="lead">${esc(t('m.lead'))}</p></div><section class="card" id="m-agent">${agCard()}</section><section class="card" id="m-livre">${lvCard()}</section>` +
       MSEC.map(m => `<section class="card" id="m-${m}"><h3>${esc(t('m.' + m + '.t'))}</h3><div class="prose">${t('m.' + m + '.b')}${m === 'dettes' ? grilleHTML() : m === 'aaoifi' ? aaoifiHTML() : ''}</div>${lvRefs(m)}</section>`).join('') +
       /* références citées par le référentiel des règles, avec ce qui a été lu et ce qui ne l'a pas été ; sujets de divergence */
       `<section class="card" id="m-refs"><h3>${esc(t('m.refs.t'))}</h3><div class="prose"><p>${esc(t('ref.intro'))}</p><ul class="refs">${Object.keys(RULES.REFS).map(id => { const x = RULES.REFS[id];
@@ -1152,7 +1152,7 @@
 
   /* ----- Démarrage ----- */
   { const st = document.createElement('style'); st.textContent = RP_CSS + PDF_CSS + CL_CSS + CLP_CSS; document.head.appendChild(st); }
-  setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindDossiers(); bindGestion(); bindLots(); bindVersions(); bindEnc(); bindOri(); applyStatic(); renderGuide(); renderMethod();
+  setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindAgent(); bindDossiers(); bindGestion(); bindLots(); bindVersions(); bindEnc(); bindOri(); applyStatic(); renderGuide(); renderMethod();
   let restored = false;
   PJ.id = store.get('active') || newId();
   S.booting = true; loadEmpty(); S.booting = false;                    /* départ à zéro, le temps de retrouver le projet en cours */

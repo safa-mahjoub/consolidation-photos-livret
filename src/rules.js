@@ -7,11 +7,12 @@
    textes officiels AAOIFI sont réservés aux abonnés). Le champ « lu » dit ce qui a été lu dans un extrait ; « reserve » dit ce qui ne l'a pas été.
    La norme AAOIFI n° 35 a été lue en entier dans une copie anglaise (32 pages) qui n'est pas le fichier de l'AAOIFI : ses numéros d'articles sont donnés, à vérifier sur le texte officiel. */
 const RULES = (() => {
-  const VERSION = '2026.12-6', DATE = '2026-12-29';
+  const VERSION = '2026.12-7', DATE = '2026-12-29';
 
   const REFS = {
     methode: { org: 'auteur', titre: 'ref.methode.t', lu: 'ref.methode.lu' },
     aaoifi35: { org: 'AAOIFI', titre: 'Shari’ah Standard No. (35): Zakah', date: '2008', url: 'https://aaoifi.com/shariaa-standards/', extrait: 'https://islamicmarkets.com/publications/zakah-scope-of-standard', lu: 'ref.aaoifi35.lu', reserve: 'ref.aaoifi35.res' },
+    cours: { org: 'Institut Addani', titre: 'La zakat — cours complet basé sur la Risâla, parties 1 et 2 (Mualim Najih, fiqh malikite)', lu: 'ref.cours.lu', reserve: 'ref.cours.res' },
     fas39: { org: 'AAOIFI', titre: 'Financial Accounting Standard 39 — Financial Reporting for Zakah (remplace FAS 9 « Zakah »)', date: '2021', url: 'https://aaoifi.com/announcement/aaoifi-issues-financial-accounting-standard-fas-39-financial-reporting-for-zakah/?lang=en', lu: 'ref.fas39.lu' },
     iifa1: { org: 'IIFA', titre: 'Résolution n° 1 (1/2) — Zakât des dettes', date: '1985', url: 'https://iifa-aifi.org/en/32192.html', lu: 'ref.iifa1.lu' },
     iifa28: { org: 'IIFA', titre: 'Résolution n° 28 (3/4) — Zakât des actions de sociétés', date: '1988', url: 'https://iifa-aifi.org/en/32294.html', lu: 'ref.iifa28.lu' },
@@ -22,19 +23,19 @@ const RULES = (() => {
 
   /* Sujets paramétrables. def : option de la méthode suivie par défaut ; div : sujet de divergence reconnu (texte dans ru.<id>.div) ; refs : textes cités. */
   const TOPICS = [
-    { id: 'dettes', def: 'ct', opts: ['ct', 'origine', 'aucune'], div: true, refs: ['methode', 'aaoifi35', 'bayt'] },
+    { id: 'dettes', def: 'ct', opts: ['ct', 'origine', 'aucune'], div: true, refs: ['methode', 'aaoifi35', 'bayt', 'cours'] },
     { id: 'provisions', def: 'deduire', opts: ['deduire', 'certaines'], div: false, refs: ['methode'] },
-    { id: 'douteuses', def: 'exclure', opts: ['exclure', 'inclure'], div: true, refs: ['methode', 'iifa1', 'aaoifi35'] },
+    { id: 'douteuses', def: 'exclure', opts: ['exclure', 'inclure'], div: true, refs: ['methode', 'iifa1', 'aaoifi35', 'cours'] },
     { id: 'avances', def: 'exclure', opts: ['exclure', 'nature'], div: false, refs: ['methode', 'aaoifi35'] },
     { id: 'prepaye', def: 'compter', opts: ['compter', 'exclure'], div: true, refs: ['methode', 'aaoifi35'] },
     { id: 'depots', def: 'non', opts: ['non', 'deduire'], div: true, refs: ['methode', 'aaoifi35'] },
     { id: 'retenues', def: 'compter', opts: ['compter', 'exclure'], div: true, refs: ['methode', 'aaoifi35'] },
-    { id: 'depreciations', def: 'deduire', opts: ['deduire', 'marche'], div: true, refs: ['methode', 'aaoifi35'] },
-    { id: 'tauxcivil', def: 'methode', opts: ['methode', 'aaoifi'], div: true, refs: ['methode', 'aaoifi35'] },
+    { id: 'depreciations', def: 'deduire', opts: ['deduire', 'marche'], div: true, refs: ['methode', 'aaoifi35', 'cours'] },
+    { id: 'tauxcivil', def: 'methode', opts: ['methode', 'aaoifi'], div: true, refs: ['methode', 'aaoifi35', 'cours'] },
     { id: 'participations', def: 'ratio', opts: ['ratio', 'transparence'], div: true, refs: ['methode', 'iifa28', 'iifa121'] },
-    { id: 'stocks', def: 'vente', opts: ['vente', 'cout'], div: true, refs: ['methode', 'aaoifi35'] },
-    { id: 'consommables', def: 'compter', opts: ['compter', 'exclure'], div: true, refs: ['methode', 'aaoifi35'] },
-    { id: 'nisab', def: 'fin', opts: ['fin', 'debutfin', 'continu'], div: true, refs: ['methode'] },
+    { id: 'stocks', def: 'vente', opts: ['vente', 'cout'], div: true, refs: ['methode', 'aaoifi35', 'cours'] },
+    { id: 'consommables', def: 'compter', opts: ['compter', 'exclure'], div: true, refs: ['methode', 'aaoifi35', 'cours'] },
+    { id: 'nisab', def: 'fin', opts: ['fin', 'debutfin', 'continu'], div: true, refs: ['methode', 'cours'] },
     { id: 'cca', def: 'jamais', opts: ['jamais', 'prevu', 'deduire'], div: true, refs: ['methode', 'aaoifi35'] },
     { id: 'interets', def: 'purifier', opts: ['purifier', 'neutre'], div: false, refs: ['methode', 'bayt'] },
     { id: 'personne', def: 'associes', opts: ['associes', 'societe'], div: true, refs: ['methode', 'iifa28'] }
@@ -78,13 +79,15 @@ const RULES = (() => {
      st : m même règle, d règle différente, v dépend d'une réponse de l'utilisateur, h hors du champ de l'outil. n : articles de la norme. m : rubrique de la méthodologie. */
   const AAOIFI_METH = { dettes: 'origine', prepaye: 'exclure', depots: 'deduire', retenues: 'exclure', depreciations: 'marche', tauxcivil: 'aaoifi', cca: 'prevu', consommables: 'exclure' };      /* sujets où l'option AAOIFI s'écarte de la méthode suivie */
   const AAOIFI = [
-    { id: 'orig', st: 'd', n: '6/2/1, 6/2/2', m: 'dettes' }, { id: 'pror', st: 'd', n: '6/2/3', m: 'dettes' }, { id: 'ccass', st: 'd', n: '6/2/1–6/2/3', m: 'dettes' }, { id: 'cour', st: 'm', n: '6/3/2, 6/3/7, 6/3/8, 6/3/10', m: 'dettes' }, { id: 'ech', st: 'd', n: '2/1/1, 6/1', m: 'dettes' },
-    { id: 'conges', st: 'd', n: '7/3/5, 7/3/6', m: 'dettes' }, { id: 'prov', st: 'v', n: '7/2/3, 7/3/11, 8', m: 'dettes' }, { id: 'int', st: 'm', n: '5/1/3, 5/3/3, 6/2/4', m: 'interets' }, { id: 'cautr', st: 'd', n: '5/1/5/2, 6/3/11', m: 'dettes' },
-    { id: 'pca', st: 'm', n: '6/3/9', m: 'dettes' }, { id: 'cre', st: 'm', n: '5/3/1, 5/3/2', m: 'creances' }, { id: 'dout', st: 'm', n: '5/3/1, 5/3/2', m: 'creances' }, { id: 'av', st: 'm', n: '5/3/4/5', m: 'creances' },
-    { id: 'cca2', st: 'd', n: '5/3/4/6', m: 'creances' }, { id: 'reten', st: 'd', n: '5/3/4/4', m: 'creances' }, { id: 'dep', st: 'm', n: '5/1/5/3', m: 'immobilisations' }, { id: 'stk', st: 'm', n: '5/2/2, 5/2/8, 5/2/10', m: 'stocks' },
-    { id: 'mat', st: 'd', n: '5/2/6/1, 5/2/8', m: 'stocks' }, { id: 'conso', st: 'd', n: '5/2/6/4', m: 'stocks' }, { id: 'lent', st: 'd', n: '5/2/6/1, 7/3/2–7/3/4', m: 'stocks' }, { id: 'immo', st: 'm', n: '4/1, 4/2', m: 'immobilisations' }, { id: 'tit', st: 'm', n: '4/2/4, 5/3/4/13', m: 'titres' },
-    { id: 'fonds', st: 'd', n: '5/1/4/3', m: 'titres' }, { id: 'groupe', st: 'm', n: '2/2/3, 4/2/5', m: 'titres' }, { id: 'seuil', st: 'm', n: '3/2/2', m: 'seuil' }, { id: 'taux', st: 'd', n: '3/2/3', m: 'taux' },
-    { id: 'qui', st: 'm', n: '2/2', m: 'associes' }, { id: 'vers', st: 'd', n: '10/1, 10/2', m: 'taux' }, { id: 'hors', st: 'h', n: '5/4–5/6, 6/3/3–6/3/5', m: 'limites' }
+    { id: 'orig', st: 'd', n: '6/2/1, 6/2/2', m: 'dettes', cs: 'm', p: '36' }, { id: 'pror', st: 'd', n: '6/2/3', m: 'dettes', cs: 'n' }, { id: 'ccass', st: 'd', n: '6/2/1–6/2/3', m: 'dettes', cs: 'v', p: '35' }, { id: 'cour', st: 'm', n: '6/3/2, 6/3/7, 6/3/8, 6/3/10', m: 'dettes', cs: 'm', p: '35' }, { id: 'ech', st: 'd', n: '2/1/1, 6/1', m: 'dettes', cs: 'd', p: '8, 35, 41' },
+    { id: 'conges', st: 'd', n: '7/3/5, 7/3/6', m: 'dettes', cs: 'v', p: '36' }, { id: 'prov', st: 'v', n: '7/2/3, 7/3/11, 8', m: 'dettes', cs: 'v', p: '36' }, { id: 'int', st: 'm', n: '5/1/3, 5/3/3, 6/2/4', m: 'interets', cs: 'n' }, { id: 'cautr', st: 'd', n: '5/1/5/2, 6/3/11', m: 'dettes', cs: 'n' },
+    { id: 'pca', st: 'm', n: '6/3/9', m: 'dettes', cs: 'n' }, { id: 'cre', st: 'm', n: '5/3/1, 5/3/2', m: 'creances', cs: 'm', p: '31, 34' }, { id: 'dout', st: 'm', n: '5/3/1, 5/3/2', m: 'creances', cs: 'm', p: '34, 39' }, { id: 'av', st: 'm', n: '5/3/4/5', m: 'creances', cs: 'n' },
+    { id: 'cca2', st: 'd', n: '5/3/4/6', m: 'creances', cs: 'n' }, { id: 'reten', st: 'd', n: '5/3/4/4', m: 'creances', cs: 'n' }, { id: 'dep', st: 'm', n: '5/1/5/3', m: 'immobilisations', cs: 'v', p: '39' }, { id: 'stk', st: 'm', n: '5/2/2, 5/2/6/1', m: 'stocks', cs: 'm', p: '33' },
+    { id: 'mat', st: 'd', n: '5/2/6/1, 5/2/8', m: 'stocks', cs: 'd', p: '33' }, { id: 'conso', st: 'd', n: '5/2/6/4', m: 'stocks', cs: 'd', p: '33' }, { id: 'lent', st: 'd', n: '5/2/6/1, 7/3/2–7/3/4', m: 'stocks', cs: 'v', p: '32-33' }, { id: 'immo', st: 'm', n: '4/1, 4/2', m: 'immobilisations', cs: 'm', p: '30, 34' }, { id: 'tit', st: 'm', n: '4/2/4, 5/3/4/13', m: 'titres', cs: 'v', p: '39' },
+    { id: 'fonds', st: 'd', n: '5/1/4/3', m: 'titres', cs: 'n' }, { id: 'groupe', st: 'm', n: '2/2/3, 4/2/5', m: 'titres', cs: 'n' }, { id: 'seuil', st: 'm', n: '3/2/2', m: 'seuil', cs: 'm', p: '22-23' }, { id: 'taux', st: 'd', n: '3/2/3', m: 'taux', cs: 'm', p: '7, 22' },
+    { id: 'qui', st: 'm', n: '2/2', m: 'associes', cs: 'n' }, { id: 'vers', st: 'd', n: '10/1, 10/2', m: 'taux', cs: 'd', p: '25-26, 38' }, { id: 'hors', st: 'h', n: '5/4–5/6, 6/3/3–6/3/5', m: 'limites', cs: 'h', p: '10, 44' },
+    { id: 'pret', st: 'm', n: '5/3/1, 5/3/4/2', m: 'creances', cs: 'd', p: '37-38' }, { id: 'exced', st: 'n', n: '', m: 'dettes', cs: 'd', p: '36' }, { id: 'attente', st: 'm', n: '5/2/2', m: 'stocks', cs: 'v', p: '31-32' },
+    { id: 'haw', st: 'n', n: '3/2/3', m: 'seuil', cs: 'v', p: '24-25, 31' }, { id: 'emb', st: 'm', n: '5/2/10', m: 'stocks', cs: 'd', p: '33' }
   ];
 
   /* Seuil de matérialité des arbitrages : montant en monnaie des comptes, ou part de l'assiette provisoire. */
