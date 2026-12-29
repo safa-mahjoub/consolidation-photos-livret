@@ -255,4 +255,5 @@ require('./stock.js');
 require('./aaoifi.js');
 require('./cabinet.js');
 require('./sources.js');
+require('./formation.js');
 console.log('\nTous les tests passent.');

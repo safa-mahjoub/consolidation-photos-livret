@@ -195,7 +195,7 @@ body.ux footer[data-i18n=foot] { font-size:.78rem; color:#5f7580; text-align:cen
  .ux-brand img { width:145px; }
  .ux-brand span { font-size:.62rem; letter-spacing:.1em; margin-inline-start:auto; }
  .ux-rail .ux-nav-label,.ux-rail-foot { display:none; }
- .ux-rail #tabs { position:fixed; inset-inline:0; bottom:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); padding:7px 7px max(9px,env(safe-area-inset-bottom)); gap:4px; background:#183742; border-top:1px solid #ffffff22; z-index:50; }
+ .ux-rail #tabs { position:fixed; inset-inline:0; bottom:0; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); padding:7px 5px max(9px,env(safe-area-inset-bottom)); gap:4px; background:#183742; border-top:1px solid #ffffff22; z-index:50; }
  .ux-rail #tabs a { flex-direction:column; justify-content:center; gap:4px; padding:8px 2px; font-size:.65rem; border-radius:8px; text-align:center; white-space:nowrap; min-height:51px; }
  .ux-rail #tabs .tn,.ux-rail #tabs svg { width:19px; height:19px; }
  body.ux .wrap,[dir=rtl] body.ux .wrap { width:100%; margin:0; padding:22px 15px 150px; gap:18px; }
@@ -267,3 +267,41 @@ body.ux .gd-choix button.primary { background:#183742; }
 body.ux .gd-choix button.primary:hover { background:#244c5b; }
 body.ux .gd-msg button:hover { background:#ffffff1f; }
 body.ux #pj-del { color:var(--bad); }
+/* Formation */
+#formation { display:grid; gap:20px; }
+#formation [tabindex="-1"]:focus { outline:none; }
+.fo-niveaux { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:20px; }
+body.ux .fo-niv { display:flex; flex-direction:column; gap:12px; border-top:3px solid var(--gold); }
+.fo-niv h3, .fo-niv p, .fo-intro h2, .fo-intro p { margin:0; }
+.fo-niv .row { margin-top:auto; }
+.fo-sous { color:var(--muted); font-size:.85rem; font-weight:600; margin:0; display:flex; align-items:center; gap:8px; }
+.fo-plan { margin:0; padding-inline-start:20px; display:grid; gap:4px; }
+body.ux .fo-plan button.link { display:inline; text-align:start; line-height:1.9; font-size:.92rem; min-height:32px; }
+.fo-lu { color:var(--ok); font-size:.78rem; white-space:nowrap; }
+body.ux .fo-page { max-width:820px; width:100%; margin-inline:auto; display:grid; gap:16px; }
+.fo-page p, .fo-page h2, .fo-page h3 { margin:0; }
+.fo-tete { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.fo-pos { color:var(--muted); font-size:.85rem; }
+.fo-barre { block-size:6px; border-radius:3px; background:var(--line); overflow:hidden; }
+.fo-barre span { display:block; block-size:100%; background:var(--gold); }
+.fo-points { margin:0; padding-inline-start:20px; display:grid; gap:11px; line-height:1.6; }
+.fo-ex { background:var(--info-bg); border-radius:10px; padding:14px 16px; display:grid; gap:5px; line-height:1.6; }
+.fo-nav { align-items:center; }
+.fo-esp { flex:1; }
+#fo-form { display:grid; gap:16px; }
+.fo-rep { border:0; padding:0; margin:0; min-width:0; display:grid; gap:10px; }
+.fo-rep legend, body.ux .fo-enonce { font-size:1.15rem; font-weight:600; line-height:1.5; padding:0; margin-bottom:14px; letter-spacing:0; }
+body.ux .fo-enonce { margin-bottom:0; }
+.fo-opt { display:flex; align-items:center; gap:12px; border:1px solid var(--line-strong); border-radius:10px; padding:12px 14px; cursor:pointer; min-height:50px; }
+.fo-opt span { flex:1; }
+.fo-opt input { flex:none; inline-size:18px; block-size:18px; margin:0; accent-color:var(--accent); }
+.fo-opt:has(input:checked:enabled) { border-color:var(--accent); background:var(--info-bg); }
+.fo-opt:has(input:disabled) { cursor:default; }
+.fo-opt.ok { border-color:var(--ok); background:var(--ok-bg); color:var(--ok); }
+.fo-opt.ko { border-color:var(--bad); background:var(--bad-bg,#f9e4de); color:var(--bad); }
+.fo-num { max-width:320px; }
+.fo-retour { border-radius:10px; padding:14px 16px; display:grid; gap:7px; line-height:1.55; }
+.fo-retour.ok { background:var(--ok-bg); } .fo-retour.ok>b { color:var(--ok); }
+.fo-retour.ko { background:var(--warn-bg); } .fo-retour.ko>b { color:var(--bad); }
+body.ux .fo-score { font-size:2rem; }
+.fo-err { margin:0; padding-inline-start:20px; display:grid; gap:16px; } .fo-err li { padding-inline-start:4px; } .fo-err p { margin-top:4px; }

@@ -1,0 +1,23 @@
+/* Formation : même plan dans les trois langues, tirage, corrigés du moteur, lecture des nombres et progression. */
+const assert = require('assert'), F = require('../src/formation.js'), Z = require('../src/zakat.js');
+const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); console.log('ok  ', m); }, ok = (x, m) => { assert.ok(x, m); console.log('ok  ', m); };
+const T = {}, I = {}; for (const l of ['fr', 'en', 'ar']) { T[l] = require(`../formation/${l}.json`).niveaux; I[l] = require(`../i18n/${l}.json`); }
+let g = 7; const rnd = () => (g = (g * 16807) % 2147483647) / 2147483647;
+for (const l in T) ok(T[l].length === 3 && T[l].every((n, i) => { const N = F.NIVEAUX[i]; return n.t && n.d && n.lecons.length === N.lecons.length && n.qcm.length === N.qcm.length && n.lecons.every(x => x.length === 3 && x[1].length === 4 && x[2]) &&
+  n.qcm.every(q => q.length === 3 && q[1].length === 3 && new Set(q[1]).size === 3 && q[2]) && JSON.stringify(Object.keys(n.cas)) === JSON.stringify(Object.keys(N.cas)); }), 'Formation ' + l + ' : leçons, questions et cas au complet');
+const nb = x => JSON.stringify(x).match(/\[\[[\d.]+\]\]|\{\w+\}/g) || [];
+ok(['en', 'ar'].every(l => T[l].every((n, i) => ['lecons', 'qcm'].every(k => n[k].every((x, j) => String(nb(x).sort()) === String(nb(T.fr[i][k][j]).sort()))) && Object.keys(n.cas).every(k => String(nb(n.cas[k]).sort()) === String(nb(T.fr[i].cas[k]).sort())))), 'Traductions : mêmes montants et mêmes variables que le français');
+ok(F.NIVEAUX.every(n => n.lecons.concat(n.qcm, Object.values(n.cas)).every(m => I.fr['m.' + m + '.t'])), 'Chaque leçon et chaque question ouvre une rubrique qui existe');
+/* chaque « … = [[x]] » d'une leçon est recalculé */
+const ev = s => { const m = s.match(/((?:\[\[[\d.]+\]\]|[\d.,]+ ?%?)(?: [+−×÷] (?:\[\[[\d.]+\]\]|[\d.,]+ ?%?))+) = \[\[([\d.]+)\]\]/); if (!m) return null; const e = m[1].replace(/\[\[|\]\]/g, '').replace(/,/g, '.').replace(/([\d.]+) ?%/g, '($1/100)').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/'); return Math.abs(eval(e) - +m[2]) < 0.005; };
+const vus = T.fr.flatMap(n => n.lecons.map(x => ev(x[2]))).filter(x => x !== null); ok(vus.length === 3 && vus.every(Boolean), 'Exemples des leçons : les calculs écrits sont justes (' + vus.length + ')');
+let bon = true, vars = true; for (let i = 0; i < 3; i++) for (let k = 0; k < 300; k++) { const q = F.tirer(i, Z, rnd); if (q.length !== 10 || new Set(q.map(x => x.type + (x.i == null ? x.id : x.i))).size !== 10 || q.some(x => x.type === 'qcm' && String(x.ordre.slice().sort()) !== '0,1,2')) bon = false;
+  for (const x of q) if (x.type === 'cas') { const t = JSON.stringify(T.fr[i].cas[x.id]); if (!(x.res > 0) || (t.match(/\{(\w+)\}/g) || []).some(v => v !== '{res}' && !(v.slice(1, -1) in x.v))) vars = false; } }
+ok(bon, 'Quiz : dix questions différentes, réponses mélangées'); ok(vars, 'Cas chiffrés : toutes les valeurs du texte existent, résultat positif');
+/* corrigé du moteur comparé à la formule écrite dans l'explication */
+const r2 = x => Math.round((x + 1e-9) * 100) / 100, A = { seuil: v => 85 * v.g, lunaire: v => v.f * .025, petit: v => v.a + v.b - v.d, bilan: v => v.a + v.b + v.d - v.e, marge: v => v.a / (1 - v.m), emprunt: v => v.a + v.b - v.d, complet: v => (v.a + v.b + v.c / (1 - v.m) - v.d - v.e) * .02578, associe: v => v.f * v.p * .02578, aaoifi: v => v.a + v.b - v.c };
+for (let i = 0; i < 3; i++) for (const id in F.NIVEAUX[i].cas) { let j = true; for (let k = 0; k < 200; k++) { const q = F.cas(i, id, Z, rnd); if (Math.abs(q.res - r2(A[id](q.v))) > 0.011 || (id === 'complet' && Math.abs(q.v.f - (q.v.a + q.v.b + q.v.sv - q.v.d - q.v.e)) > 0.005) || (id === 'aaoifi' && q.v.f !== q.res - q.v.d)) j = false; } ok(j, 'Cas « ' + id + ' » : le moteur et l’explication donnent le même résultat'); }
+eq(['12 500', '12 500,50 €', '1,031.20', '1.031,20', '8.500', '8,500', '1031,2', '1,250,000', '٨٥٠٠', '-3', '', 'abc'].map(F.nombre), [12500, 12500.5, 1031.2, 1031.2, 8500, 8500, 1031.2, 1250000, 8500, -3, null, null], 'Nombres saisis : espaces, virgule, point, chiffres arabes');
+const q = F.tirer(2, Z, rnd); q.forEach((x, i) => F.corriger(x, x.type === 'qcm' ? (i < 2 ? 1 : 0) : x.res + 0.4));
+eq([F.score(q), F.reussi(F.score(q)), F.reprendre(q, Z, rnd).length, F.reussi({ bon: 7, sur: 10 }), F.corriger(F.cas(0, 'seuil', Z, rnd), 1)], [{ bon: 8, sur: 10 }, true, 2, false, false], 'Score : 8 sur 10 pour réussir ; seules les erreurs sont reprises');
+eq([F.lireProgres('n’importe quoi')[0], F.lireProgres(JSON.stringify([{ lues: [0, 0, 9, 'x'], best: 99, last: 7, n: 2, le: '<b>' }]))[0]], [{ lues: [], best: null, last: null, n: 0, le: '' }, { lues: [0], best: null, last: 7, n: 2, le: '' }], 'Progression abîmée : ignorée sans erreur');

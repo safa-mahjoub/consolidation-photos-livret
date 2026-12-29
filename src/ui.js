@@ -4,7 +4,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = { get(k) { try { return localStorage.getItem('zakat.' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('zakat.' + k, v); } catch (e) {} } };
   const LANGS = ['fr', 'en', 'ar'], LOC = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-u-nu-latn' };
-  const TABS = ['guide', 'dossiers', 'simulation', 'rapport', 'methode'];
+  const TABS = ['guide', 'dossiers', 'simulation', 'rapport', 'methode', 'formation'];
   const MSEC = ['principes', 'formule', 'liquidites', 'creances', 'stocks', 'titres', 'immobilisations', 'dettes', 'interets', 'seuil', 'taux', 'associes', 'prive', 'licite', 'aaoifi', 'compta', 'limites'];
   const CURS = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'MAD', 'DZD', 'TND', 'XOF', 'XAF', 'EGP', 'SAR', 'AED', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'TRY', 'MYR', 'IDR', 'PKR'];
   const LUN = ZAKAT.TAUX_LUNAIRE, SOL = ZAKAT.TAUX_SOLAIRE;
@@ -69,7 +69,7 @@
     fillSelects(); renderProjects(); uxSync();
   }
   function setLang(l) {
-    S.lang = l; store.set('lang', l); setLocale(); applyStatic(); renderGuide(); renderMethod(); renderMeth();
+    S.lang = l; store.set('lang', l); setLocale(); applyStatic(); renderGuide(); renderMethod(); foRendre(); renderMeth();
     if (S.ds) { setInputs(); refresh(false); renderAccounts(); renderAssoc(); renderCols(); renderRatioCalc(); renderAct(); }
     applyStatic(); renderReport(); renderDos(); uxSync();
   }
@@ -1152,7 +1152,7 @@
 
   /* ----- Démarrage ----- */
   { const st = document.createElement('style'); st.textContent = RP_CSS + PDF_CSS + CL_CSS + CLP_CSS; document.head.appendChild(st); }
-  setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindAgent(); bindDossiers(); bindGestion(); bindLots(); bindVersions(); bindEnc(); bindOri(); applyStatic(); renderGuide(); renderMethod();
+  setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindAgent(); bindFormation(); foRendre(); bindDossiers(); bindGestion(); bindLots(); bindVersions(); bindEnc(); bindOri(); applyStatic(); renderGuide(); renderMethod();
   let restored = false;
   PJ.id = store.get('active') || newId();
   S.booting = true; loadEmpty(); S.booting = false;                    /* départ à zéro, le temps de retrouver le projet en cours */
@@ -1174,5 +1174,5 @@
   try { if (window.matchMedia('(max-width: 980px)').matches) $('calc-box').open = false; } catch (e) {}
   goTab(TABS.includes(location.hash.replace('#', '')) ? location.hash.replace('#', '') : 'guide', true);
   uxInit();
-  window.__zakat = S; window.__zakatTest = { clientModel, clientText, clientFile, clientPages, reportModel, reportHTML, reportText, reportFile, reportPdf, reportXlsx, reportFilename, checks, hawlView, pxInfo, decide, undecide, refresh };
+  window.__zakat = S; window.__zakatTest = { FO, clientModel, clientText, clientFile, clientPages, reportModel, reportHTML, reportText, reportFile, reportPdf, reportXlsx, reportFilename, checks, hawlView, pxInfo, decide, undecide, refresh };
 })();
