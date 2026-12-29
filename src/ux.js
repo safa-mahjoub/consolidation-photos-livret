@@ -16,7 +16,7 @@
     const host=$('guide'); if(host.querySelector('.ux-hero')?.dataset.lang===S.lang) return;
     const old=host.querySelector('#ux-guide-content'); let children=old?[...old.childNodes]:[...host.childNodes]; host.replaceChildren();
     const hero=document.createElement('section'); hero.className='ux-hero'; hero.dataset.lang=S.lang;
-    hero.innerHTML=`<div><p class="ux-eyebrow">${esc(uxT('heroKicker'))}</p><h2>${esc(uxT('heroTitle'))}</h2><p class="ux-hero-desc">${esc(uxT('heroText'))}</p><div class="row"><button type="button" class="primary" data-ux-action="start">${esc(uxT('start'))}</button><button type="button" data-ux-action="dossiers" id="ux-mes" hidden></button><button type="button" data-ux-action="example">${esc(uxT('example'))}</button></div><p class="ux-hero-note">${esc(uxT('heroNote'))}</p></div><div class="ux-hero-visual"><span>${esc(uxT('visualKicker'))}</span><h3>${esc(uxT('visualTitle'))}</h3>${[0,1,2,3].map(i=>`<div class="ux-hero-line">${uxIcon('check')}<span>${esc(uxT('stage'+i))}</span></div>`).join('')}</div>`;
+    hero.innerHTML=`<div><p class="ux-eyebrow">${esc(uxT('heroKicker'))}</p><h2>${esc(uxT('heroTitle'))}</h2><p class="ux-hero-desc">${esc(uxT('heroText'))}</p><div class="row"><button type="button" class="primary" data-ux-action="start">${esc(uxT('start'))}</button><button type="button" data-ux-action="dossiers" id="ux-mes" hidden></button></div><p class="ux-hero-note">${esc(uxT('heroNote'))}</p></div><div class="ux-hero-visual"><span>${esc(uxT('visualKicker'))}</span><h3>${esc(uxT('visualTitle'))}</h3>${[0,1,2,3].map(i=>`<div class="ux-hero-line">${uxIcon('check')}<span>${esc(uxT('stage'+i))}</span></div>`).join('')}</div>`;
     const grid=document.createElement('div'); grid.className='ux-start-grid'; grid.innerHTML=[['upload','card0','card0p'],['check','card1','card1p'],['report','card2','card2p']].map(([icon,title,desc])=>`<article class="ux-start-card">${uxIcon(icon)}<h3>${esc(uxT(title))}</h3><p>${esc(uxT(desc))}</p></article>`).join('');
     const details=uxDisclosure('ux-guide-details','guide'); const content=document.createElement('div'); content.id='ux-guide-content'; content.append(...children); details.append(content); host.append(hero,grid,details);
   }
@@ -117,7 +117,7 @@
     document.addEventListener('click',e=>{
       const step=e.target.closest('[data-ux-stage]');if(step){uxStage(+step.dataset.uxStage,true);return;}
       const filter=e.target.closest('[data-ux-filter]');if(filter){UX.filter=filter.dataset.uxFilter;uxGarde();uxFilterReview();return;}
-      const action=e.target.closest('[data-ux-action]')?.dataset.uxAction;if(action==='start')nouveauDossier();else if(action==='dossiers')goTab('dossiers');else if(action==='example'){loadSample();goTab('simulation');uxStage(2,true);}
+      const action=e.target.closest('[data-ux-action]')?.dataset.uxAction;if(action==='start')nouveauDossier();else if(action==='dossiers')goTab('dossiers');
       if(!e.target.closest('.ux-more'))document.querySelectorAll('.ux-more[open]').forEach(d=>d.open=false);
     });
     $('ux-prev').addEventListener('click',()=>uxStage(UX.stage-1,true));$('ux-next').addEventListener('click',()=>{if(UX.stage===3)goTab('rapport');else uxStage(UX.stage+1,true);});
