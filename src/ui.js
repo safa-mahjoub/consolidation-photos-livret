@@ -8,9 +8,9 @@
   const MSEC = ['principes', 'formule', 'liquidites', 'creances', 'stocks', 'titres', 'immobilisations', 'dettes', 'interets', 'seuil', 'taux', 'associes', 'prive', 'licite', 'aaoifi', 'compta', 'limites'];
   const CURS = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'MAD', 'DZD', 'TND', 'XOF', 'XAF', 'EGP', 'SAR', 'AED', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'TRY', 'MYR', 'IDR', 'PKR'];
   const LUN = ZAKAT.TAUX_LUNAIRE, SOL = ZAKAT.TAUX_SOLAIRE;
-  const NOTES = { vente: ['n.vente', 'STK'], matiere: ['n.matiere', 'STK'], fourniture: ['n.fourniture', 'NZ'], emballage: ['n.emballage', 'NZ'], services: ['n.services', 'NZ'], transit: ['n.transit', 'STK'],
+  const NOTES = { vente: ['n.vente', 'STK'], matiere: ['n.matiere', 'STK'], fourniture: ['n.fourniture', 'NZ', 'n.matiere', 'STK'], emballage: ['n.emballage', 'NZ'], services: ['n.services', 'NZ'], transit: ['n.transit', 'STK'],
     depstock: ['n.depstock', 'STK'], douteux: ['n.douteux', 'NZ'], depcre: ['n.depcre', 'NZ'], avv: ['n.avv', 'NZ'], avr: ['n.avr', 'NZ'], pret: ['n.pret', 'CRE'], oblig: ['n.oblig', 'CRE'], depot: ['n.depot', 'IMF'],
-    emprunt: ['n.emprunt', 'DLT'], partct: ['n.partct', 'DCT'], intcourus: ['n.intcourus', 'INT'], cc: ['n.cc', 'DLT'], div: ['n.div', 'NZ'], regula: ['n.regula', 'CRE'], regulp: ['n.regulp', 'DCT'], attente: ['n.attente', 'NZ'], prov: ['n.prov', 'CP'] };
+    emprunt: ['n.emprunt', 'DLT'], partct: ['n.partct', 'DCT'], intcourus: ['n.intcourus', 'INT'], cc: ['n.cc', 'CP'], depfour: ['n.depstock', 'STK'], div: ['n.div', 'NZ'], regula: ['n.regula', 'CRE'], regulp: ['n.regulp', 'DCT'], attente: ['n.attente', 'NZ'], prov: ['n.prov', 'CP'] };
 
   const navLang = (navigator.language || 'fr').slice(0, 2);
   const S = { arb: {}, lang: LANGS.includes(store.get('lang')) ? store.get('lang') : (LANGS.includes(navLang) ? navLang : 'fr'), tab: 'guide', cur: /^[A-Z]{3}$/.test(store.get('cur') || '') ? store.get('cur') : 'EUR',
@@ -21,7 +21,7 @@
   S.chartUser = ZAKAT.CHART_IDS.includes(store.get('chart')) ? store.get('chart') : (S.lang === 'fr' ? 'pcg' : 'gen');
   try { S.needs = JSON.parse(store.get('needs') || '{}') || {}; } catch (e) { S.needs = {}; }
   /* version cabinet : méthode par sujet, seuils de matérialité, décisions par dossier, journal des décisions, contrôles confirmés, origine du prix */
-  const proReset = () => Object.assign(S, { clos: '', aj: {}, fr: null, pl: null, orig: {}, cmp: null, meth: {}, mat: Object.assign({}, RULES.MATERIALITE), dec: {}, hist: [], rapproche: false, anomVues: false, pxm: {}, pxRefOk: false, paye: 0, loan: null, loanErr: false,
+  const proReset = () => Object.assign(S, { regles: RULES.REGLES, clos: '', aj: {}, fr: null, pl: null, orig: {}, cmp: null, meth: {}, mat: Object.assign({}, RULES.MATERIALITE), dec: {}, hist: [], rapproche: false, anomVues: false, pxm: {}, pxRefOk: false, paye: 0, loan: null, loanErr: false,
     tauxPerso: false, tauxJust: '', dosOpen: new Set(), dosAuto: false, dos: [], anom: [], anomAll: [], stk: {}, metier: { lib: '', type: '', src: '' }, valo: null, rows: [], hw: null, dosKey: null });
   proReset();
 
@@ -393,7 +393,7 @@
       : Object.assign({ journals: new Map(), entries: pk.R.map(g => Object.assign(base(g), { j: '', l: '' })) }, pk.m); };
   const stateObj = () => ({ v: 2, ts: Date.now(), company: S.company, cur: S.cur, name: S.name, id: S.id, chart: S.chart, custom: S.custom ? [...S.custom.values()] : null, overrides: S.overrides, arb: S.arb, cutoff: S.cutoff, cloture: S.cloture, tauxAuto: S.tauxAuto,
     gold: S.gold, silver: S.silver, p: S.p, forme: S.forme, associes: S.associes, rc: S.rc, firstYear: S.firstYear, per: S.per, chartSeen: S.chartSeen, tab: S.tab,
-    meth: S.meth, mat: S.mat, dec: S.dec, hist: S.hist, rapproche: S.rapproche, anomVues: S.anomVues, pxm: S.pxm, pxRefOk: S.pxRefOk, paye: S.paye, loan: S.loan, tauxPerso: S.tauxPerso, tauxJust: S.tauxJust, stk: S.stk, metier: S.metier, pl: S.pl, clos: S.clos, aj: S.aj, orig: S.orig, rules: RULES.VERSION });
+    regles: S.regles, meth: S.meth, mat: S.mat, dec: S.dec, hist: S.hist, rapproche: S.rapproche, anomVues: S.anomVues, pxm: S.pxm, pxRefOk: S.pxRefOk, paye: S.paye, loan: S.loan, tauxPerso: S.tauxPerso, tauxJust: S.tauxJust, stk: S.stk, metier: S.metier, pl: S.pl, clos: S.clos, aj: S.aj, orig: S.orig, rules: RULES.VERSION });
   const readSession = () => {                 /* ancien emplacement : un seul fichier */
     try { const b = sess.get('data'); if (!b) return null; let state = null; try { state = JSON.parse(sess.get('state')); } catch (e) {} return { state, data: JSON.parse(b) }; } catch (e) { return null; }
   };
@@ -415,7 +415,7 @@
       S.p = Object.assign({}, ZAKAT.DEFAULTS, st.p); S.forme = st.forme || 'cap'; S.associes = st.associes && st.associes.length ? st.associes : [{ nom: '', pct: 100, fpz: 0, concerne: true }];
       if (st.rc) S.rc = st.rc; S.firstYear = !!st.firstYear; S.chartSeen = !!st.chartSeen; S.showInfos = null; S.fpzWho = 0; S.cls = null; S.restoredTab = st.tab;
       /* dossiers enregistrés avant la version cabinet : ces champs manquent, ils prennent leur valeur de départ */
-      proReset(); Object.assign(S, { meth: st.meth || {}, mat: Object.assign({}, RULES.MATERIALITE, st.mat || {}), dec: st.dec || {}, hist: Array.isArray(st.hist) ? st.hist : [], rapproche: !!st.rapproche, anomVues: !!st.anomVues,
+      proReset(); Object.assign(S, { regles: st.regles >= 2 ? st.regles : 1, meth: st.regles >= 1 ? st.meth || {} : RULES.anciennes(st.meth), mat: Object.assign({}, RULES.MATERIALITE, st.mat || {}), dec: st.dec || {}, hist: Array.isArray(st.hist) ? st.hist : [], rapproche: !!st.rapproche, anomVues: !!st.anomVues,
         pxm: st.pxm || {}, pxRefOk: !!st.pxRefOk, paye: st.paye || 0, loan: st.loan || null, tauxPerso: !!st.tauxPerso, tauxJust: st.tauxJust || '', stk: st.stk || {}, metier: litMetier(st.metier), pl: st.pl && typeof st.pl === 'object' ? st.pl : null, clos: ['oui', 'non'].includes(st.clos) ? st.clos : '', aj: litAj(st.aj), per: litPer(st.per, st), orig: Object.fromEntries(Object.entries(st.orig || {}).filter(x => RULES.ORIGINES.includes(x[1]))) });
       refresh(true); setInputs(); renderAssoc(); renderCols(); renderMeth(); loadPx(true);
       if (S.custom) { $('btn-mapclear').hidden = false; const ms = $('map-status'); ms.hidden = false; ms.textContent = t('s1.map.ok', { n: S.custom.size }); }
@@ -658,10 +658,11 @@
 
   /* Retraitements arbitrables par reclassement : comptes repérés par leur étiquette et leur catégorie d'origine ;
      le traitement de la méthode s'applique par défaut, l'autre traitement se choisit d'un clic (il reclasse ces comptes). */
+  const consoOn = () => RULES.methode(S.meth).consommables === 'compter';
   const RECL = {
     doubtful: { tags: ['douteux'], def: 'NZ', alt: () => 'CRE', m: 'creances' },
     depstock: { tags: ['depstock'], def: 'STK', alt: () => 'NZ', m: 'stocks' },
-    supplies: { tags: ['fourniture'], def: 'NZ', alt: () => 'STK', m: 'stocks' },
+    supplies: { tags: ['fourniture', 'depfour'], get def() { return consoOn() ? 'STK' : 'NZ'; }, alt: () => consoOn() ? 'NZ' : 'STK', m: 'stocks' },
     packaging: { tags: ['emballage'], def: 'NZ', alt: () => 'STK', m: 'stocks' },
     loans: { tags: ['pret'], def: 'CRE', alt: () => 'NZ', m: 'creances' },
     transit: { tags: ['transit'], def: 'STK', alt: () => 'NZ', m: 'stocks' },
@@ -697,7 +698,7 @@
       const rows = reclRows(id); if (!rows.length) return;
       const c = RECL[id], nDef = rows.filter(x => x.cat === x.defCat).length, nAlt = rows.filter(x => x.cat === c.alt(x)).length;
       const sel = nDef === rows.length ? 'def' : nAlt === rows.length ? 'alt' : 'mixed';
-      add(sel === 'def' ? 'def' : 'done', id, c.m, b(id, vars(rows)) + (sel === 'mixed' ? ' ' + t('k.mixed') : ''), { arb: 1, opts: O(id, ['def', 'alt']), sel });
+      add(sel === 'def' ? 'def' : 'done', id, c.m, b(id + (id === 'supplies' && consoOn() ? '.c' : ''), vars(rows)) + (sel === 'mixed' ? ' ' + t('k.mixed') : ''), { arb: 1, opts: O(id === 'supplies' && consoOn() ? 'suppliesc' : id, ['def', 'alt']), sel });
     };
     const one = rows => ({ amount: money(Math.abs(reclNet(rows))) });
     if (Math.abs(f.ecart) >= 0.01) add('todo', 'unbalanced', 'compta', b('unbalanced', { amount: money(f.ecart) }));
@@ -710,7 +711,9 @@
       else if (pi.src === 'manuel' && !pi.just) add('todo', 'goldjust', 'seuil', b('goldjust', { price: px }));
       else if (pi.src === 'anterieur') add('info', 'goldprev', 'seuil', b('goldprev', { date: fmtDate(pi.date), want })); }
     const Mt = RULES.methode(S.meth);
-    if (!S.sample && !A.stock && Mt.stocks === 'vente') {
+    /* dossier calculé avant les choix du cabinet : on demande s'il faut les lui appliquer */
+    if (S.regles < 2 || A.regles) add(A.regles ? 'done' : 'todo', 'regles', 'principes', b('regles'), { arb: 1, opts: O('regles', ['yes', 'no']), sel: A.regles || null });
+    if (!S.sample && !A.stock && Mt.stocks === 'vente' && S.regles < 2) {
       const M = S.metier, ch = { arb: 1, opts: O('metier', ZAKAT.TYPES) }, vm = { sales: money(d.ventesM) };
       if (A.metier) { if (d.stockMarch > 0) add('done', 'metier', 'stocks', b('metier', { x: metierTxt() }), Object.assign(ch, { sel: M.type })); }
       else if (M.src === 'comptes') add('todo', 'metier', 'stocks', t('k.metier.comptes', vm), Object.assign(ch, { sel: M.type }));
@@ -777,6 +780,7 @@
     if (id === 'lunar' || id === 'solar') { p.taux = v === 'lun' ? LUN : SOL; S.tauxAuto = false; A.rate = v; }
     else if (id === 'short' || id === 'shortdone') { A.short = v; if (v === 'no') p.moisActivite = null; else if (!p.moisActivite) p.moisActivite = moisEntre(S.ds.dmin, S.cutoff); }
     else if (id === 'perlib') { finProrata(); if (v === 'prorata') { S.tauxPerso = true; p.taux = prorataJ(); S.tauxJust = t('per.just', { n: numf(perJours()) }); } else { p.taux = tauxDePer(); } A.perlib = v; }
+    else if (id === 'regles') { A.regles = v; if (v === 'yes') { S.regles = RULES.REGLES; delete S.meth.cca; delete S.meth.consommables; } else { S.regles = 1; S.meth = RULES.anciennes(S.meth); } recalc = true; renderMeth(); }
     else if (id === 'tlt') { A.tlt = v; if (v === 'no') { p.valeurTLT = null; p.ratioTitresLT = ZAKAT.DEFAULTS.ratioTitresLT; } else focus = '#p-vtlt'; }
     else if (id === 'gains') {
       const on = A.gains === 'yes';
@@ -936,7 +940,7 @@
     const rows = S.rows && S.rows.length ? S.rows : S.cls.rows, reel = ZAKAT.retenus(rows, stkActif()), val = r => reel.has(r) ? (reel.get(r) || { montant: 0 }).montant : r.montant, C = ZAKAT.CATS, viaUser = r => { if (!r.via) return false; const e = S.ap.etats.get(r.via); return !!e && (e.src === 'user' || !!r.partie); };
     const stkNote = r => [r.refus ? t('d.stkrefus', { cat: t('cat.' + r.refus) }) : '', reel.get(r) ? fzLivre(reel.get(r)) : ''].filter(Boolean).join(' · ');
     const opts = r => ZAKAT.choix(r).map(c => `<option value="${c}"${c === r.cat ? ' selected' : ''}>${esc(t('cat.' + c))}${c === r.defCat && !r.inconnu ? ' ' + esc(t('d.default')) : ''}</option>`).join('');
-    const note = r => { if (viaUser(r)) return rowOrigin(r); if (r.modifie) return t('d.changed'); if (r.inconnu) return t('d.unknown'); for (const tg of r.tags) { const n = NOTES[tg]; if (n && n[1] === r.cat) return t(n[0]); } return ''; };
+    const note = r => { if (viaUser(r)) return rowOrigin(r); if (r.modifie) return t('d.changed'); if (r.inconnu) return t('d.unknown'); for (const tg of r.tags) { const n = NOTES[tg]; if (n && n[1] === r.cat) return t(n[0]); if (n && n[3] === r.cat) return t(n[2]); } return ''; };
     const line = r => `<tr class="${r.modifie || viaUser(r) ? 'mod' : ''}"><td class="c">${esc(r.compte)}</td><td>${esc(r.lib || '—')}<span class="note">${[stkNote(r), r.tiers ? t(r.side === 'D' ? 'd.tiers.d' : 'd.tiers.c', { n: r.tiers }) : '', note(r)].filter(Boolean).map(esc).join(' · ')}</span></td>` +
       `<td class="a num">${money(val(r))}</td><td class="s">${viaUser(r) ? `<span class="tag ok">${esc(t('d.via'))}</span>` : `<select data-key="${esc(r.key)}" data-def="${r.defCat}" aria-label="${esc(t('d.pick', { account: r.compte }))}">${opts(r)}</select>`}</td></tr>`;
     const group = (id, label, list, cls, total) => !list.length ? '' : `<details class="grp ${cls}" data-cat="${id}"${S.open.has(id) ? ' open' : ''}><summary><span class="lbl">${esc(label)} <span class="cnt">· ${esc(t('d.count', { n: list.length }))}</span></span><span class="num">${money(total)}</span></summary><div class="scroll"><table class="acc">${list.map(line).join('')}</table></div></details>`;

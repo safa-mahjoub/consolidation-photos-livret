@@ -29,7 +29,8 @@
 
   /* ----- Grille de déductibilité des dettes : méthodologie et annexes des rapports ----- */
   const DV = { O: '✓', C: '✓', A: '!', N: '×' };
-  const detteV = g => DV[g.v] + ' ' + t('de.v.' + g.id), detteAutre = v => DV[v] + ' ' + t('de.x.' + v);
+  /* la grille dit ce que fait le dossier : un compte courant n'est « jamais déduit » que si c'est la règle retenue */
+  const detteV = g => g.id === '455' && RULES.methode(S.meth).cca !== 'jamais' ? DV.A + ' ' + t('de.v.455.prevu') : DV[g.v] + ' ' + t('de.v.' + g.id), detteAutre = v => DV[v] + ' ' + t('de.x.' + v);
   const grilleHTML = () => `<h4>${esc(t('de.t'))}</h4><p>${esc(t('de.p'))}</p><div class="scroll"><table class="grille"><thead><tr><th>${esc(t('rp.col.account'))}</th><th>${esc(t('de.c.nat'))}</th><th>${esc(t('de.c.ded'))}</th></tr></thead><tbody>${RULES.DETTES.map(g => `<tr><td>${g.id}</td><td>${esc(t('de.n.' + g.id))}</td><td>${esc(detteV(g))}</td></tr>`).join('')}</tbody></table></div>`;
   /* lignes du tableau : la grille entière, avec les montants du dossier, puis les dettes hors grille */
   function grilleRows() {
@@ -45,15 +46,17 @@
   const litMetier = m => ({ lib: String((m && m.lib) || '').slice(0, 160), type: m && ZAKAT.TYPES.includes(m.type) ? m.type : '', src: m && ['pennylane', 'comptes', 'user'].includes(m.src) ? m.src : '', choisi: !!(m && m.choisi) });
   const deduit = () => S.det && S.det.stockMarch > 0 && S.det.ca > 0 && S.det.ventesM > S.det.ca / 2 ? 'revente' : '';
   const metierTxt = () => [S.metier.lib.trim(), S.metier.type ? t('mt.' + S.metier.type) : ''].filter(Boolean).join(' — ');
+  /* depuis le choix du cabinet, la marge s'applique à tout stock de marchandises ; un ancien dossier garde la règle limitée à l'achat-revente */
+  const margeOn = () => S.metier.type === 'revente' || (S.regles >= 2 && !!S.det && S.det.stockMarch > 0.004);
   function regleStock() {
-    const A = S.arb, on = S.metier.type === 'revente' && !S.sample && !S.empty && RULES.methode(S.meth).stocks === 'vente';
+    const A = S.arb, on = margeOn() && !S.sample && !S.empty && RULES.methode(S.meth).stocks === 'vente';
     S.valo = ZAKAT.valeurVente(S.det, { premier: S.firstYear, varAttendue: S.chart === 'pcg' && !S.custom });
     if (A.stock || !on) { if (A.stockRule) { delete A.stockRule; if (!A.stock) S.p.complementStocks = 0; } return; }
     if (!A.stockRule && S.p.complementStocks > 0) return;                  /* montant saisi à la main dans une version précédente */
     A.stockRule = true; delete A.stockAuto; S.p.complementStocks = S.valo.complement;
   }
   /* complément saisi à la main : il l'emporte sur l'estimation ; champ vidé : retour à l'estimation */
-  const stockSaisi = () => { if (S.p.complementStocks > 0) { S.arb.stock = 'yes'; delete S.arb.stockRule; } else if (S.metier.type === 'revente') { delete S.arb.stock; S.arb.stockRule = true; } };
+  const stockSaisi = () => { if (S.p.complementStocks > 0) { S.arb.stock = 'yes'; delete S.arb.stockRule; } else if (margeOn()) { delete S.arb.stock; S.arb.stockRule = true; } };
   /* le calcul de la valeur de vente, en toutes lettres, puis ses points faibles */
   function valoTxt() {
     const v = S.valo, d = S.det; if (!v || !(v.achat > 0)) return '';

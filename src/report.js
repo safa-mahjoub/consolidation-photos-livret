@@ -52,7 +52,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     if (r.modifie) return t('or.man');
     if (r.cat === 'NZ' && r.regle && r.regle !== 'NZ') { const q = Object.assign({}, r, { defCat: r.regle }); if ((r.tags || []).indexOf('regula') >= 0) return t('n.prepaye'); if (RULES.retenueClient(q)) return t('n.reten'); if ((r.tags || []).indexOf('depstock') >= 0 || RULES.depTitres(q)) return t('n.depaa'); }
     if (r.inconnu) return t('d.unknown');
-    for (const tg of r.tags || []) { const n = NOTES[tg]; if (n && n[1] === r.cat) return t(n[0]); }
+    for (const tg of r.tags || []) { const n = NOTES[tg]; if (n && n[1] === r.cat) return t(n[0]); if (n && n[3] === r.cat) return t(n[2]); }
     return ZAKAT.CATS[r.cat].zak ? t('or.plan') : t(NZ_WHY[r.cat] || 'ex.NZ');
   }
   function reportModel() {

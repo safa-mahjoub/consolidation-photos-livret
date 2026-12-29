@@ -73,7 +73,7 @@ const fecDe = ecr => { const JL = { AN: 'A nouveaux', BQ: 'Banque', VT: 'Ventes'
   const m = R.methode({ dettes: 'aucune', nisab: 'nimporte' }); assert.strictEqual(m.dettes, 'aucune'); assert.strictEqual(m.nisab, 'fin'); assert.ok(R.estDefaut({})); assert.ok(!R.estDefaut(m));
   assert.deepStrictEqual(R.parametres({}), { sansDettes: false, sansInterets: false, societe: false }); assert.strictEqual(R.parametres(m).sansDettes, true);
   eq(R.tauxConverti() * 100, 2.5768, 'Conversion documentée : 2,5 % × 365,25 / 354,37'); eq(R.TAUX.solaire, 0.02578, 'Taux de l’année civile retenu'); eq(R.TAUX.lunaire, 0.025, 'Taux de l’année lunaire');
-  assert.strictEqual(R.categorie({ cca: 'deduire' }, { tags: ['cc'], side: 'C' }), 'DCT'); assert.strictEqual(R.categorie({}, { tags: ['cc'], side: 'C' }), null); assert.strictEqual(R.categorie({ douteuses: 'inclure' }, { tags: ['douteux'], side: 'D' }), 'CRE');
+  assert.strictEqual(R.categorie({ cca: 'deduire' }, { tags: ['cc'], side: 'C' }), 'DCT'); assert.strictEqual(R.categorie({}, { tags: ['cc'], side: 'C' }), 'CP'); assert.strictEqual(R.categorie({ cca: 'prevu' }, { tags: ['cc'], side: 'C' }), null); assert.strictEqual(R.categorie({ douteuses: 'inclure' }, { tags: ['douteux'], side: 'D' }), 'CRE');
   /* dettes non déduites : l'assiette ne retranche plus rien */
   const rows = [{ cat: 'LIQ', montant: 1000, solde: 1000, tags: [], side: 'D' }, { cat: 'DCT', montant: 400, solde: -400, tags: [], side: 'C' }];
   eq(Z.compute(rows, P()).fczCorrigee, 600, 'Dettes à court terme déduites (méthode par défaut)'); eq(Z.compute(rows, P(R.parametres({ dettes: 'aucune' }))).fczCorrigee, 1000, 'Dettes non déduites (option de méthode)');
@@ -105,7 +105,7 @@ const fecDe = ecr => { const JL = { AN: 'A nouveaux', BQ: 'Banque', VT: 'Ventes'
   const dos = A.dossiers({ ds, cls, pr, cutoff: cut, p, meth: {}, base: res0.fczCorrigee, chart: 'pcg' }), D = id => dos.find(d => d.type === id);
   ok(D('caissec') && D('caissec').level === 'R', 'Caisse créditrice : arbitrage obligatoire');
   ok(D('avv') && D('avv').level === 'R' && D('avv').def === 'exclu' && D('avv').opts.length === 8, 'Avances versées : question sur leur nature (7 natures + exclusion), traitement par défaut inchangé');
-  ok(D('fisc') && D('fisc').nature === 'prov' && D('fisc').vars.prov === 3000 && D('fisc').level === 'R', 'Dette sociale : provision repérée par le libellé de l’écriture de clôture');
+  ok(D('fisc') && D('fisc').nature === 'prov' && D('fisc').vars.prov === 3000 && D('fisc').level === 'V' && D('fisc').def === 'prov', 'Cotisations estimées à la clôture : repérées, et déduites sans question (choix du cabinet)');
   ok(D('clients') && D('clients').age.b[3] === 6000 && D('clients').why.some(w => w[0] === 'retard'), 'Créances clients : retard de plus de 180 jours signalé, sans les tenir pour perdues');
   assert.strictEqual(D('clients').def, 'recouvrable'); assert.ok(D('avv').entries[0].l.indexOf('Acompte sur machine') >= 0);
   const an = A.anomalies({ ds, cls, pr, cutoff: cut, det: Z.detect(cls), chart: 'pcg' }), codes = an.map(a => a.code);

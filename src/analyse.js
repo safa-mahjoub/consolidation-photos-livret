@@ -257,6 +257,9 @@ const ANALYSE = (() => {
       if (type === 'caisse' || type === 'bloque' || type === 'clients' || type === 'divers' || type === 'fiscd') enjeu = Math.max(enjeu, abs * w0);
       const haut = T.h || d.h || why.some(x => x[0] === 'ancien' || x[0] === 'odcharges' || x[0] === 'sansmvt' || x[0] === 'libelle');
       let lvl = type === 'caissec' ? 'R' : ((type === 'avv' && M.avances === 'nature') || transp) && materiel(enjeu) ? 'R' : haut ? (materiel(enjeu) ? 'R' : enjeu >= mat.montant / 5 ? 'O' : 'V') : (materiel(enjeu) ? 'O' : 'V');
+      /* choix arrêtés par le cabinet : appliqués sans question (la réponse reste modifiable) */
+      if (type === 'cca' && M.cca === 'jamais') lvl = 'V';
+      if (type === 'fisc' && (pc('42') || pc('43')) && (d.nature === 'prov' || d.nature === 'cap') && M.provisions === 'deduire') lvl = 'V';
       if (g15 && lvl !== 'R') {
         if (g15.v === 'A' || type === 'divp') lvl = enjeu >= mat.montant / 5 ? 'O' : 'V';
         else if ((g15.v === 'O' || type === 'fnp' || type === 'prov15') && !why.length) lvl = 'V';      /* traitement arrêté par la grille : appliqué sans question */

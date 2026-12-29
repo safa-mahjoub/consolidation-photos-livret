@@ -14,7 +14,7 @@ const accord = x => Math.abs(x.G.total - Z.r2(x.res.dctBilan + x.res.p.partCT * 
 let x = run(null, null, { partCT: 6000 }); const ded = (x, id) => x.G.lignes.find(l => l.id === id).deduit;
 eq(x.G.lignes.map(l => l.deduit), [1000, 2000, 300, 400, 500, 600, 700, 800, 150, 900, 250, 350, 0, 0, 1200, 6000, 450, 0, 0, 1100], 'Traitement par défaut de chaque compte de la grille');
 assert.ok(accord(x)); console.log('ok   Le total de la grille est celui du calcul, hors intérêts');
-eq(['immo', 'divc', 'divp', 'pca', 'cca'].map(ty => x.q(ty).level), ['O', 'O', 'O', 'O', 'O'], 'Comptes à analyser : une question est posée');
+eq(['immo', 'divc', 'divp', 'pca', 'cca'].map(ty => x.q(ty).level), ['V', 'O', 'O', 'O', 'V'], 'Comptes à analyser : une question est posée ; immobilisations et comptes d’associés suivent la règle du cabinet');
 eq(['fnp', 'prov15'].map(ty => x.q(ty).level).concat(x.D.filter(d => ['421', '4421', '44551'].includes(d.compte)).map(d => d.level)), ['V', 'V', 'V', 'V', 'V'], 'Oui ou non sans réserve : appliqué sans question');
 const dec = {}; for (const [ty, opt, part] of [['immo', 'echeancier', 500], ['divc', 'nonexig'], ['divp', 'exigible'], ['pca', 'livrer'], ['prov15', 'certaine', 1000], ['fnp', 'non']]) { dec[x.q(ty).id] = { opt }; if (part) dec[x.q(ty).id].part = part; }
 x = run(dec, null, { partCT: 6000 }); eq(['404', '467', '457', '487', '15', '408'].map(i => ded(x, i)), [500, 0, 4000, 0, 1000, 0], 'Réponses : le montant déduit suit la décision'); assert.ok(accord(x)); console.log('ok   Total de la grille après décisions');

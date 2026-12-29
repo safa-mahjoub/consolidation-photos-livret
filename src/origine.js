@@ -17,6 +17,7 @@
   const vSol = v => Object.assign({ sol: pct(tauxCivil(), 4) }, v);
   /* lignes reclassées selon une autre méthode ; un reclassement ou une décision de l'utilisateur est gardé */
   const lignesSelon = (rows, M) => rows.map(r => {
+    if (RULES.methode(M).cca === 'jamais' && r.cat !== 'CP' && r.side === 'C' && (r.tags || []).indexOf('cc') >= 0 && !S.overrides[r.key.split('#')[0]]) return Object.assign({}, r, { cat: 'CP', montant: 0 });
     const e = r.via && S.ap ? S.ap.etats.get(r.via) : null; if (r.partie || (e && e.src !== 'def') || S.overrides[r.key]) return r;
     const cat = RULES.categorie(M, Object.assign({}, r, { defCat: r.regle })) || r.regle; return !r.regle || r.cat === cat ? r : Object.assign({}, r, { cat, montant: r.solde * ZAKAT.CATS[cat].sens || 0 });
   });
@@ -27,7 +28,7 @@
     if (S.arb.stockRule && P.complementStocks) P.complementStocks = ZAKAT.valeurVente(ZAKAT.detect({ rows: lignesSelon(S.cls.rows, M), pl: S.cls.pl }, P.stk), { premier: S.firstYear }).complement;
     return ZAKAT.compute(lignesSelon(S.rows, M), P);
   }
-  /* a : méthode de l'auteur ; n : règles AAOIFI. Tout le reste est identique. */
+  /* a : méthode du cabinet ; n : règles AAOIFI. Tout le reste est identique. */
   const comparer = () => S.empty ? null : { a: calculSelon('a'), n: calculSelon('n') };
   const cmpActif = () => { const M = RULES.methode(S.meth); return aaoifiOn() ? 'n' : Object.keys(RULES.AAOIFI_METH).every(id => M[id] === RULES.BY_ID[id].def) ? 'a' : ''; };
   /* part déductible d'une dette (1 si la règle de l'origine n'est pas retenue) */

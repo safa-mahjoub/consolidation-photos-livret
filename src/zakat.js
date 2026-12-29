@@ -29,7 +29,7 @@ const ZAKAT = (() => {
      cc (compte courant d'associé), div, regula / regulp, attente, prov, jeton ; résultat : ventem, achat, intch, intrec, gain, prodfin. */
   const SPEC = {
     pcg: `1=CP 15=CP#prov 16=DLT#emprunt 165=DLT#emprunt+cautr 1688=INT#intcourus 17=DLT#emprunt 2=IMM 26=TLT 267=IMF 268=IMF 27=IMF 271=TLT 272=CRE#oblig 273=TLT 274=CRE#pret+creint 275=IMF#depot 296=TLT 297=IMF 2971=TLT 2972=CRE 2973=TLT
-      31=STK#matiere 32=NZ#fourniture 321=STK#matiere 326=NZ#emballage 33=STK#vente 34=NZ#services 35=STK#vente 37=STK#vente+march 38=STK#transit 39=STK#depstock 392=NZ 3921=STK#depstock 393=STK#depstock+vente 394=NZ 395=STK#depstock+vente 397=STK#depstock+vente+march
+      31=STK#matiere 32=NZ#fourniture 321=STK#matiere 326=NZ#emballage 33=STK#vente 34=NZ#services 35=STK#vente 37=STK#vente+march 38=STK#transit 39=STK#depstock 392=NZ#depfour 3926=NZ 3921=STK#depstock 393=STK#depstock+vente 394=NZ 395=STK#depstock+vente 397=STK#depstock+vente+march
       40=CRE/DCT 4091=NZ#avv 41=CRE/DCT 4117=CRE/DCT#reten 416=NZ#douteux 4191=NZ#avr 42=CRE/DCT 43=CRE/DCT 44=CRE/DCT 45=CRE/DLT#cc 456=NZ 457=CRE/NZ#div 46=CRE/DCT 47=NZ#attente 48=NZ#attente 486=CRE#regula 487=DCT#regulp 49=CRE 491=NZ#depcre
       50=TIT 506=CRE#oblig 52=TIT#jeton 59=TIT 51=LIQ/DCT#banque 518=CRE/INT#intcourus 519=DCT#banque 5198=CRE/INT#intcourus 53=LIQ 54=LIQ 58=LIQ
       6=RES 7=RES 8=NZ 9=NZ 607=RES#achat 6087=RES#achat 6097=RES#achat 6037=RES#achat+varm 707=RES#ventem 7097=RES#ventem 661=RES#intch 762=RES#prodfin 763=RES#intrec+prodfin 764=RES#intrec+prodfin 767=RES#gain+prodfin 768=RES#intrec+prodfin`,
@@ -44,12 +44,12 @@ const ZAKAT = (() => {
       44=CRE/DCT 4421=NZ#avr 4463=CRE/DLT#cc 4465=CRE/NZ#div 4491=DCT#regulp 4493=CRE/INT#intcourus 45=CP#prov 47=NZ 51=LIQ/DCT#banque 55=DCT#banque 59=NZ
       6=RES 7=RES 8=RES 611=RES#achat 711=RES#ventem 631=RES#intch 7381=RES#intrec+prodfin 7384=RES#prodfin 7385=RES#gain+prodfin`,
     dz: `1=CP 15=CP#prov 16=DLT#emprunt 1688=INT#intcourus 17=DLT#emprunt 18=NZ 2=IMM 26=TLT 266=IMF 267=IMF 268=IMF 27=IMF 271=TLT 272=CRE#oblig 273=TLT 274=CRE#pret+creint 275=IMF#depot 296=TLT 297=IMF
-      30=STK#vente+march 31=STK#matiere 32=NZ#fourniture 326=NZ#emballage 33=STK#vente 34=NZ#services 35=STK#vente 36=NZ 37=STK#transit 38=NZ#attente 39=STK#depstock 390=STK#depstock+vente+march 392=NZ 393=STK#depstock+vente 394=NZ 395=STK#depstock+vente
+      30=STK#vente+march 31=STK#matiere 32=NZ#fourniture 326=NZ#emballage 33=STK#vente 34=NZ#services 35=STK#vente 36=NZ 37=STK#transit 38=NZ#attente 39=STK#depstock 390=STK#depstock+vente+march 392=NZ#depfour 3926=NZ 393=STK#depstock+vente 394=NZ 395=STK#depstock+vente
       40=CRE/DCT 4091=NZ#avv 41=CRE/DCT 416=NZ#douteux 4191=NZ#avr 42=CRE/DCT 43=CRE/DCT 44=CRE/DCT 45=CRE/DLT#cc 456=NZ 457=CRE/NZ#div 46=CRE/DCT 47=NZ#attente 48=NZ#attente 481=CP#prov 486=CRE#regula 487=DCT#regulp 49=CRE 491=NZ#depcre
       50=TIT 506=CRE#oblig 51=LIQ/DCT#banque 518=CRE/INT#intcourus 519=DCT#banque 5198=CRE/INT#intcourus 52=TIT#jeton 53=LIQ 54=LIQ 58=LIQ 59=TIT
       6=RES 7=RES 8=NZ 9=NZ 600=RES#achat 700=RES#ventem 661=RES#intch 762=RES#prodfin 763=RES#intrec+prodfin 767=RES#gain+prodfin 768=RES#intrec+prodfin`,
     tn: `1=CP 15=CP#prov 16=DLT#emprunt 17=NZ 18=DLT 2=IMM 25=TLT 257=IMF 258=IMF 26=IMF 261=TLT 262=CRE#oblig 295=TLT 296=IMF
-      31=STK#matiere 32=NZ#fourniture 326=NZ#emballage 33=STK#vente 34=NZ#services 35=STK#vente 37=STK#vente+march 39=STK#depstock 392=NZ 393=STK#depstock+vente 394=NZ 395=STK#depstock+vente 397=STK#depstock+vente+march
+      31=STK#matiere 32=NZ#fourniture 326=NZ#emballage 33=STK#vente 34=NZ#services 35=STK#vente 37=STK#vente+march 39=STK#depstock 392=NZ#depfour 3926=NZ 393=STK#depstock+vente 394=NZ 395=STK#depstock+vente 397=STK#depstock+vente+march
       40=CRE/DCT 4091=NZ#avv 41=CRE/DCT 416=NZ#douteux 4191=NZ#avr 42=CRE/DCT 43=CRE/DCT 44=CRE/DLT#cc 45=CRE/DCT 46=NZ#attente 47=CRE/DCT 471=CRE#regula 472=DCT#regulp 48=CP#prov 49=CRE 491=NZ#depcre
       50=DCT#banque 505=DCT#partct 508=INT#intcourus 51=CRE#pret+creint 52=TIT 53=LIQ/DCT#banque 54=LIQ 55=LIQ 58=LIQ 59=TIT
       6=RES 7=RES 607=RES#achat 6037=RES#achat+varm 707=RES#ventem 651=RES#intch 753=RES#intrec+prodfin 754=RES#prodfin 757=RES#gain+prodfin`,
@@ -139,7 +139,7 @@ const ZAKAT = (() => {
      un fournisseur débiteur une créance. Les comptes de charges et de produits forment le résultat. */
   /* Un compte de stock ne peut être que compté en stocks ou laissé hors calcul : l'y mettre en titres, créances ou dettes n'a pas de sens
      et le ferait échapper à la correction du stock. Un ancien reclassement de ce type est ignoré. */
-  const estStock = (def, tags) => def === 'STK' || tags.some(x => x === 'fourniture' || x === 'emballage' || x === 'services');
+  const estStock = (def, tags) => def === 'STK' || tags.some(x => x === 'fourniture' || x === 'depfour' || x === 'emballage' || x === 'services');
   const permis = (def, rule, cat) => !(rule[0] && estStock(def, rule[3]) && cat !== 'STK' && (CATS[cat].zak || cat === 'INT'));
   const choix = r => r.numero && estStock(r.defCat, r.tags) ? ['STK', 'NZ'].concat(r.cat === 'STK' || r.cat === 'NZ' ? [] : [r.cat]) : CHOICES;
   function classify(bals, overrides, chart, custom) {

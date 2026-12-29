@@ -1,13 +1,13 @@
 /* ---------- Référentiel des règles religieuses (versionné) ----------
    Tout ce qui relève d'un choix de méthode est ici, et nulle part ailleurs : les sujets paramétrables, leurs options, l'option retenue par défaut
-   (celle de la méthode de l'auteur suivie depuis l'origine), les références citées et les sujets sur lesquels les écoles ou les institutions divergent.
+   (la méthode du cabinet : celle de l'auteur suivi depuis l'origine, sauf les choix propres au cabinet, sujets « cca » et « consommables »), les références citées et les sujets sur lesquels les écoles ou les institutions divergent.
    Modifier une règle = modifier ce fichier et incrémenter VERSION ; chaque rapport cite la version appliquée.
 
    Références : seuls figurent des textes dont l'existence a été recoupée sur plusieurs sources (vérification de décembre 2026, par extraits : les
    textes officiels AAOIFI sont réservés aux abonnés). Le champ « lu » dit ce qui a été lu dans un extrait ; « reserve » dit ce qui ne l'a pas été.
    La norme AAOIFI n° 35 a été lue en entier dans une copie anglaise (32 pages) qui n'est pas le fichier de l'AAOIFI : ses numéros d'articles sont donnés, à vérifier sur le texte officiel. */
 const RULES = (() => {
-  const VERSION = '2026.12-5', DATE = '2026-12-29';
+  const VERSION = '2026.12-6', DATE = '2026-12-29';
 
   const REFS = {
     methode: { org: 'auteur', titre: 'ref.methode.t', lu: 'ref.methode.lu' },
@@ -33,8 +33,9 @@ const RULES = (() => {
     { id: 'tauxcivil', def: 'methode', opts: ['methode', 'aaoifi'], div: true, refs: ['methode', 'aaoifi35'] },
     { id: 'participations', def: 'ratio', opts: ['ratio', 'transparence'], div: true, refs: ['methode', 'iifa28', 'iifa121'] },
     { id: 'stocks', def: 'vente', opts: ['vente', 'cout'], div: true, refs: ['methode', 'aaoifi35'] },
+    { id: 'consommables', def: 'compter', opts: ['compter', 'exclure'], div: true, refs: ['methode', 'aaoifi35'] },
     { id: 'nisab', def: 'fin', opts: ['fin', 'debutfin', 'continu'], div: true, refs: ['methode'] },
-    { id: 'cca', def: 'prevu', opts: ['prevu', 'deduire', 'jamais'], div: false, refs: ['methode'] },
+    { id: 'cca', def: 'jamais', opts: ['jamais', 'prevu', 'deduire'], div: true, refs: ['methode', 'aaoifi35'] },
     { id: 'interets', def: 'purifier', opts: ['purifier', 'neutre'], div: false, refs: ['methode', 'bayt'] },
     { id: 'personne', def: 'associes', opts: ['associes', 'societe'], div: true, refs: ['methode', 'iifa28'] }
   ];
@@ -49,8 +50,8 @@ const RULES = (() => {
   /* Grille de déductibilité des dettes, arrêtée par le cabinet, par numéro du plan comptable français (le plus long préfixe l'emporte).
      v : O oui ; C oui si la condition est remplie ; A à analyser ; N non. px : comptes couverts, s'ils ne se limitent pas au numéro affiché. */
   const DETTES = [
-    { id: '401', v: 'O', px: ['401', '403'] }, { id: '404', v: 'A', px: ['404', '405', '4084'] }, { id: '408', v: 'C' }, { id: '421', v: 'O' }, { id: '4282', v: 'A' }, { id: '431', v: 'C' }, { id: '437', v: 'C' },
-    { id: '4382', v: 'A' }, { id: '4421', v: 'O' }, { id: '444', v: 'C' }, { id: '4455', v: 'O' }, { id: '4486', v: 'A' }, { id: '455', v: 'A' }, { id: '457', v: 'C' }, { id: '467', v: 'A' },
+    { id: '401', v: 'O', px: ['401', '403'] }, { id: '404', v: 'O', px: ['404', '405', '4084'] }, { id: '408', v: 'C' }, { id: '421', v: 'O' }, { id: '4282', v: 'O' }, { id: '431', v: 'C' }, { id: '437', v: 'C' },
+    { id: '4382', v: 'O' }, { id: '4421', v: 'O' }, { id: '444', v: 'C' }, { id: '4455', v: 'O' }, { id: '4486', v: 'A' }, { id: '455', v: 'N' }, { id: '457', v: 'C' }, { id: '467', v: 'A' },
     { id: '164', v: 'C', px: ['16', '17'] }, { id: '519', v: 'C', px: ['519', '512', '514', '517'] }, { id: '15', v: 'N' }, { id: '1688', v: 'N', px: ['1688', '5186', '5198'] }, { id: '487', v: 'A' }
   ];
   function dette(compte) { let b = null, n = 0; for (const g of DETTES) for (const x of g.px || [g.id]) if (x.length > n && String(compte).startsWith(x)) { b = g; n = x.length; } return b; }
@@ -75,13 +76,13 @@ const RULES = (() => {
 
   /* Comparaison de la méthode suivie et de la norme AAOIFI n° 35, sujet par sujet (textes : aa.<id>.t, .a méthode de l'auteur, .n norme, .o outil).
      st : m même règle, d règle différente, v dépend d'une réponse de l'utilisateur, h hors du champ de l'outil. n : articles de la norme. m : rubrique de la méthodologie. */
-  const AAOIFI_METH = { dettes: 'origine', prepaye: 'exclure', depots: 'deduire', retenues: 'exclure', depreciations: 'marche', tauxcivil: 'aaoifi' };      /* sujets où l'option AAOIFI s'écarte de la méthode suivie */
+  const AAOIFI_METH = { dettes: 'origine', prepaye: 'exclure', depots: 'deduire', retenues: 'exclure', depreciations: 'marche', tauxcivil: 'aaoifi', cca: 'prevu', consommables: 'exclure' };      /* sujets où l'option AAOIFI s'écarte de la méthode suivie */
   const AAOIFI = [
-    { id: 'orig', st: 'd', n: '6/2/1, 6/2/2', m: 'dettes' }, { id: 'pror', st: 'd', n: '6/2/3', m: 'dettes' }, { id: 'cour', st: 'm', n: '6/3/2, 6/3/7, 6/3/8, 6/3/10', m: 'dettes' }, { id: 'ech', st: 'd', n: '2/1/1, 6/1', m: 'dettes' },
+    { id: 'orig', st: 'd', n: '6/2/1, 6/2/2', m: 'dettes' }, { id: 'pror', st: 'd', n: '6/2/3', m: 'dettes' }, { id: 'ccass', st: 'd', n: '6/2/1–6/2/3', m: 'dettes' }, { id: 'cour', st: 'm', n: '6/3/2, 6/3/7, 6/3/8, 6/3/10', m: 'dettes' }, { id: 'ech', st: 'd', n: '2/1/1, 6/1', m: 'dettes' },
     { id: 'conges', st: 'd', n: '7/3/5, 7/3/6', m: 'dettes' }, { id: 'prov', st: 'v', n: '7/2/3, 7/3/11, 8', m: 'dettes' }, { id: 'int', st: 'm', n: '5/1/3, 5/3/3, 6/2/4', m: 'interets' }, { id: 'cautr', st: 'd', n: '5/1/5/2, 6/3/11', m: 'dettes' },
     { id: 'pca', st: 'm', n: '6/3/9', m: 'dettes' }, { id: 'cre', st: 'm', n: '5/3/1, 5/3/2', m: 'creances' }, { id: 'dout', st: 'm', n: '5/3/1, 5/3/2', m: 'creances' }, { id: 'av', st: 'm', n: '5/3/4/5', m: 'creances' },
     { id: 'cca2', st: 'd', n: '5/3/4/6', m: 'creances' }, { id: 'reten', st: 'd', n: '5/3/4/4', m: 'creances' }, { id: 'dep', st: 'm', n: '5/1/5/3', m: 'immobilisations' }, { id: 'stk', st: 'm', n: '5/2/2, 5/2/8, 5/2/10', m: 'stocks' },
-    { id: 'mat', st: 'd', n: '5/2/6/1, 5/2/8', m: 'stocks' }, { id: 'lent', st: 'd', n: '5/2/6/1, 7/3/2–7/3/4', m: 'stocks' }, { id: 'immo', st: 'm', n: '4/1, 4/2', m: 'immobilisations' }, { id: 'tit', st: 'm', n: '4/2/4, 5/3/4/13', m: 'titres' },
+    { id: 'mat', st: 'd', n: '5/2/6/1, 5/2/8', m: 'stocks' }, { id: 'conso', st: 'd', n: '5/2/6/4', m: 'stocks' }, { id: 'lent', st: 'd', n: '5/2/6/1, 7/3/2–7/3/4', m: 'stocks' }, { id: 'immo', st: 'm', n: '4/1, 4/2', m: 'immobilisations' }, { id: 'tit', st: 'm', n: '4/2/4, 5/3/4/13', m: 'titres' },
     { id: 'fonds', st: 'd', n: '5/1/4/3', m: 'titres' }, { id: 'groupe', st: 'm', n: '2/2/3, 4/2/5', m: 'titres' }, { id: 'seuil', st: 'm', n: '3/2/2', m: 'seuil' }, { id: 'taux', st: 'd', n: '3/2/3', m: 'taux' },
     { id: 'qui', st: 'm', n: '2/2', m: 'associes' }, { id: 'vers', st: 'd', n: '10/1, 10/2', m: 'taux' }, { id: 'hors', st: 'h', n: '5/4–5/6, 6/3/3–6/3/5', m: 'limites' }
   ];
@@ -89,6 +90,9 @@ const RULES = (() => {
   /* Seuil de matérialité des arbitrages : montant en monnaie des comptes, ou part de l'assiette provisoire. */
   const MATERIALITE = { montant: 500, pct: 5 };
 
+  /* Dossier enregistré avant les choix du cabinet du 29/12/2026 (REGLES = 2) : il garde les règles sous lesquelles il a été calculé, jusqu'à ce que
+     l'utilisateur lui applique les nouvelles. */
+  const REGLES = 2, anciennes = m => Object.assign({ cca: 'prevu', consommables: 'exclure' }, m);
   function methode(m) { const out = {}; for (const tp of TOPICS) out[tp.id] = m && tp.opts.includes(m[tp.id]) ? m[tp.id] : tp.def; return out; }
   const estDefaut = m => TOPICS.every(tp => methode(m)[tp.id] === tp.def);
   /* Ce que la méthode change dans le calcul lui-même. */
@@ -101,11 +105,12 @@ const RULES = (() => {
     if (m.retenues === 'exclure' && retenueClient(row)) return 'NZ';
     if (m.depreciations === 'marche' && ((has('depstock') && row.defCat === 'STK') || depTitres(row))) return 'NZ';
     if (m.depots === 'deduire' && cautionRecue(row) && (row.defCat === 'DLT' || row.defCat === 'DCT')) return 'DCT';
+    if (m.consommables === 'compter' && row.defCat === 'NZ' && (has('fourniture') || has('depfour'))) return 'STK';      /* consommables au prix d'achat, nets de leur dépréciation */
     if (m.cca === 'deduire' && has('cc') && row.side === 'C') return 'DCT';
     if (m.cca === 'jamais' && has('cc') && row.side === 'C') return 'CP';
     return null;
   }
 
-  return { cautionRecue, retenueClient, depTitres, ORIGINES, origine, AAOIFI, AAOIFI_METH, VERSION, DATE, REFS, TOPICS, BY_ID, TAUX, tauxConverti, MATERIALITE, DETTES, dette, methode, estDefaut, parametres, categorie };
+  return { REGLES, anciennes, cautionRecue, retenueClient, depTitres, ORIGINES, origine, AAOIFI, AAOIFI_METH, VERSION, DATE, REFS, TOPICS, BY_ID, TAUX, tauxConverti, MATERIALITE, DETTES, dette, methode, estDefaut, parametres, categorie };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;

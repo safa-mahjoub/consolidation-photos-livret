@@ -40,6 +40,8 @@
     if (x.partie === 'reste' || (d && e && e.src === 'user' && !ZAKAT.CATS[x.cat].zak && Math.abs(e.retenu || 0) < 0.005 && (e.valeur != null || e.part != null))) return t('cr.t.zero');
     if (d && e && e.opt && e.src === 'user') return court(optLabel(d, e.opt.id));
     if (x.modifie) return t('or.man');
+    if (x.cat === 'CP' && (x.tags || []).indexOf('cc') >= 0) return t('n.cc');
+    if (x.cat === 'STK' && ['matiere', 'fourniture', 'depfour'].some(k => (x.tags || []).indexOf(k) >= 0)) return t('cr.t.STK.achat');
     return ZAKAT.CATS[x.cat].zak ? t('cr.t.' + x.cat) : t('cr.x.' + (NZ_WHY[x.cat] ? x.cat : 'NZ'));
   }
   /* traitement actuel d'un dossier, en clair : ce que le calcul retient, et pourquoi */

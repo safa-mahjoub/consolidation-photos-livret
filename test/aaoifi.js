@@ -11,7 +11,7 @@ const run = (meth, dec, plus, og) => {
   const D = A.dossiers({ ds, cls, pr: { P: new Map(), detail: false }, cutoff: 20251231, p, meth, chart: 'pcg', base: 40000 }), ap = B.appliquer(cls.rows, D, dec || {}, p), res = Z.compute(ap.rows, p);
   return { p, cls, D, ap, res, syn: B.synthese({ cls, dossiers: D, dec: dec || {}, p, res, applique: ap }), G: B.grilleDettes(cls.rows, ap.rows, res.p, true, res.origine) };
 };
-const M = { dettes: 'origine' }, CT = { partCT: 6000 };
+const M = { dettes: 'origine', cca: 'prevu' }, CT = { partCT: 6000 };
 const somme = x => Math.abs(x.syn.initiale + x.syn.positifs + x.syn.negatifs - x.syn.corrigee) < 0.005 && !x.syn.retraitements.some(q => q.type === 'autre');
 const compo = x => Z.composition(x.ap.rows, x.res).total === x.res.fczCorrigee;
 
