@@ -56,7 +56,7 @@
       return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(utc(d)).replace(/\s*(AH|ap\. H\.?)$/i, ' H');
     } catch (e) { return ''; }
   }
-  const tauxLabel = () => S.p.moisActivite ? `${pct(LUN)} × ${numf(S.p.moisActivite)}/12` : pct(S.p.taux, 3);
+  const tauxLabel = () => S.p.moisActivite ? `${pct(LUN)} × ${numf(S.p.moisActivite)}/12` : pct(tauxEff(), 4);
   const ib = m => `<button type="button" class="i" data-m="${m}">i</button>`;
   const nomAssoc = (a, i) => a.nom || t('a.default', { n: i + 1 });
 
@@ -119,7 +119,7 @@
   function fillSelects() {
     const fill = (id, opts) => { const el = $(id); if (!el) return; const v = el.value; el.innerHTML = opts.map(([val, lab]) => `<option value="${esc(val)}">${esc(lab)}</option>`).join(''); if (v) el.value = v; };
     fill('p-chart', ZAKAT.CHART_IDS.map(id => [id, t('chart.' + id)]));
-    fill('p-taux', [[String(LUN), t('p.rate.lunar')], [String(SOL), t('p.rate.solar')], ['perso', t('p.rate.custom')]]);
+    fill('p-taux', [[String(LUN), t('p.rate.lunar')], [String(SOL), t('p.rate.solar', vSol())], ['perso', t('p.rate.custom')]]);
     fill('p-base', [['or', t('p.nisab.gold')], ['argent', t('p.nisab.silver')]]);
     fill('p-forme', [['cap', t('form.cap')], ['pers', t('form.pers')], ['ind', t('form.ind')]]);
     fill('fpz-orK', [24, 22, 21, 18, 16, 14, 12, 10].map(n => [n, t('fp.carats', { n })]));
@@ -723,7 +723,11 @@
     amount(d.emprunts > 0, 'ct', 'dettes', b('ct', { amount: money(d.emprunts) }) + (d.partCT > 0 ? ' ' + t('k.ct.est', { est: money(d.partCT) }) : ''));
     if (d.partCTIsolee > 0) add('info', 'ctiso', 'dettes', b('ctiso', { amount: money(d.partCTIsolee) }));
     if (parOrigine() && !oriVide()) { const q = oriOuvertes(), v = { n: q.length, amount: money(ZAKAT.r2(q.reduce((s, l) => s + l.montant, 0))), nd: money(S.res.origine ? S.res.origine.nonDeduit : 0) }; add(q.length ? 'todo' : 'done', 'origdet', 'aaoifi', t('k.origdet.' + (q.length ? 'b' : 'ok'), v), { act: ['ori', t('og.open')] }); }
-    if (parOrigine() && p.stocksInvendus > 0) add('info', 'aalent', 'aaoifi', b('aalent', { amount: money(p.stocksInvendus) }));
+    if (Mt.depreciations === 'marche' && p.stocksInvendus > 0) add('info', 'aalent', 'aaoifi', b('aalent', { amount: money(p.stocksInvendus) }));
+    const aaS = f => ZAKAT.r2(S.rows.filter(f).reduce((s, q) => s + Math.abs(q.solde), 0));
+    if (Mt.depreciations === 'marche') { const x = aaS(q => q.cat === 'NZ' && q.tags.indexOf('depstock') >= 0); if (x) add(stkActif() ? 'done' : 'todo', 'aadep', 'aaoifi', b('aadep', { amount: money(x) }), { act: ['stk', t('stk.h')] }); }
+    if (Mt.depots === 'deduire') { const x = aaS(q => q.cat === 'DCT' && RULES.cautionRecue(q)); if (x) add('info', 'aacaut', 'aaoifi', b('aacaut', { amount: money(x) })); }
+    if (Mt.retenues === 'exclure') { const x = aaS(q => q.cat === 'NZ' && q.regle === 'CRE' && RULES.retenueClient(Object.assign({}, q, { defCat: q.regle }))); if (x) add('info', 'aaret', 'aaoifi', b('aaret', { amount: money(x) })); }
     amount(d.interetsPayes > 0, 'intpaid', 'interets', b('intpaid', { amount: money(d.interetsCharges), net: money(d.interetsPayes) }));
     if (d.titresLT) {
       const ch = p.valeurTLT != null || p.ratioTitresLT !== ZAKAT.DEFAULTS.ratioTitresLT, sel = ch ? 'yes' : A.tlt || null;
@@ -739,11 +743,11 @@
     if (natP === 'autre' && nP < 353 && !p.moisActivite && (A.perlib === 'prorata' || !S.tauxPerso)) { const v = { n: numf(nP), rate: pct(prorataJ(), 4) }; add(A.perlib ? 'done' : 'todo', 'perlib', 'taux', b('perlib', v), { arb: 1, opts: O('perlib', ['plein', 'prorata'], v), sel: A.perlib || 'plein' }); }
     if (S.tauxPerso) add(S.tauxJust.trim() ? 'done' : 'todo', 'ratecustom', 'taux', b('ratecustom', { rate: pct(p.taux, 4) }));
     if (!p.moisActivite && !S.tauxPerso) {
-      const lun = p.taux === LUN, rate = O('rate', ['sol', 'lun']);
+      const lun = p.taux === LUN, rate = O('rate', ['sol', 'lun'], vSol());
       if (lun && natP === 'sol') add(A.rate === 'lun' ? 'done' : 'todo', 'lunar', 'taux', t('k.lunar.b2'), { arb: 1, opts: rate, sel: A.rate === 'lun' ? 'lun' : null });
       else if (!lun && natP === 'lun') add(A.rate === 'sol' ? 'done' : 'todo', 'solar', 'taux', t('k.solar.b2'), { arb: 1, opts: rate, sel: A.rate === 'sol' ? 'sol' : null });
       else if (lun && natP === 'ex' && S.cutoff === S.cloture && !S.sample) add(A.rate === 'lun' ? 'done' : 'todo', 'lunar', 'taux', b('lunar'), { arb: 1, opts: rate, sel: A.rate === 'lun' ? 'lun' : null });
-      else if (!lun) add(A.rate === 'sol' ? 'done' : 'def', 'solar', 'taux', b('solar'), { arb: 1, opts: rate, sel: 'sol' });
+      else if (!lun) add(A.rate === 'sol' ? 'done' : 'def', 'solar', 'taux', b('solar', vSol()), { arb: 1, opts: rate, sel: 'sol' });
     }
     recl('doubtful', one); recl('depstock', one);
     recl('supplies', one); recl('packaging', one); recl('loans', one); recl('transit', one); recl('deposits', one);

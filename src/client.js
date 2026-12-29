@@ -100,7 +100,7 @@
         b2.push({ p: t('cr.lim'), cls: 's' });
       }
     } else b2.push({ p: t('nis.y.balance') });
-    b2.push({ p: S.p.moisActivite ? t('cr.rate.mois', { n: numf(S.p.moisActivite) }) : S.tauxPerso ? t('cr.rate.perso', { rate: tauxLabel(), just: S.tauxJust.trim() || t('rp.nojust') }) : t(p.taux === LUN ? 'cr.rate.lun' : 'cr.rate.sol'), cls: 't', pad: 1 });
+    b2.push({ p: S.p.moisActivite ? t('cr.rate.mois', { n: numf(S.p.moisActivite) }) : S.tauxPerso ? t('cr.rate.perso', { rate: tauxLabel(), just: S.tauxJust.trim() || t('rp.nojust') }) : t(p.taux === LUN ? 'cr.rate.lun' : 'cr.rate.sol', vSol()), cls: 't', pad: 1 });
     m.secs.push({ b: b2, page: 1 });
 
     /* 3 */

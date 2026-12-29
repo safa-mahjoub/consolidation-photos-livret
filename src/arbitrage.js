@@ -28,7 +28,7 @@ const ARBITRAGE = (() => {
       if (decisions && decisions.has(k)) return decisions.get(k);
       const rule = Z.ruleFor(compte, chart, lib, type, custom), o = overrides && overrides[k];
       if (o && Z.permis(side === 'D' ? rule[1] : rule[2], rule, o)) return o;
-      return R.categorie(meth, { tags: rule[3], side }) || (side === 'D' ? rule[1] : rule[2]);
+      return R.categorie(meth, { tags: rule[3], side, compte, lib, defCat: side === 'D' ? rule[1] : rule[2] }) || (side === 'D' ? rule[1] : rule[2]);
     };
   }
 

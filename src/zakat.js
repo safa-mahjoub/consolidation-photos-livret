@@ -28,9 +28,9 @@ const ZAKAT = (() => {
      douteux, depcre, avv / avr (avances versées / reçues), pret, oblig, creint (créance portant intérêt), depot, emprunt, partct, banque, intcourus,
      cc (compte courant d'associé), div, regula / regulp, attente, prov, jeton ; résultat : ventem, achat, intch, intrec, gain, prodfin. */
   const SPEC = {
-    pcg: `1=CP 15=CP#prov 16=DLT#emprunt 1688=INT#intcourus 17=DLT#emprunt 2=IMM 26=TLT 267=IMF 268=IMF 27=IMF 271=TLT 272=CRE#oblig 273=TLT 274=CRE#pret+creint 275=IMF#depot 296=TLT 297=IMF 2971=TLT 2972=CRE 2973=TLT
+    pcg: `1=CP 15=CP#prov 16=DLT#emprunt 165=DLT#emprunt+cautr 1688=INT#intcourus 17=DLT#emprunt 2=IMM 26=TLT 267=IMF 268=IMF 27=IMF 271=TLT 272=CRE#oblig 273=TLT 274=CRE#pret+creint 275=IMF#depot 296=TLT 297=IMF 2971=TLT 2972=CRE 2973=TLT
       31=STK#matiere 32=NZ#fourniture 321=STK#matiere 326=NZ#emballage 33=STK#vente 34=NZ#services 35=STK#vente 37=STK#vente+march 38=STK#transit 39=STK#depstock 392=NZ 3921=STK#depstock 393=STK#depstock+vente 394=NZ 395=STK#depstock+vente 397=STK#depstock+vente+march
-      40=CRE/DCT 4091=NZ#avv 41=CRE/DCT 416=NZ#douteux 4191=NZ#avr 42=CRE/DCT 43=CRE/DCT 44=CRE/DCT 45=CRE/DLT#cc 456=NZ 457=CRE/NZ#div 46=CRE/DCT 47=NZ#attente 48=NZ#attente 486=CRE#regula 487=DCT#regulp 49=CRE 491=NZ#depcre
+      40=CRE/DCT 4091=NZ#avv 41=CRE/DCT 4117=CRE/DCT#reten 416=NZ#douteux 4191=NZ#avr 42=CRE/DCT 43=CRE/DCT 44=CRE/DCT 45=CRE/DLT#cc 456=NZ 457=CRE/NZ#div 46=CRE/DCT 47=NZ#attente 48=NZ#attente 486=CRE#regula 487=DCT#regulp 49=CRE 491=NZ#depcre
       50=TIT 506=CRE#oblig 52=TIT#jeton 59=TIT 51=LIQ/DCT#banque 518=CRE/INT#intcourus 519=DCT#banque 5198=CRE/INT#intcourus 53=LIQ 54=LIQ 58=LIQ
       6=RES 7=RES 8=NZ 9=NZ 607=RES#achat 6087=RES#achat 6097=RES#achat 6037=RES#achat+varm 707=RES#ventem 7097=RES#ventem 661=RES#intch 762=RES#prodfin 763=RES#intrec+prodfin 764=RES#intrec+prodfin 767=RES#gain+prodfin 768=RES#intrec+prodfin`,
     ohada: `1=CP 16=DLT#emprunt 166=INT#intcourus 17=DLT#emprunt 18=DLT#emprunt 19=CP#prov 2=IMM 26=TLT 27=IMF 271=CRE#pret+creint 272=CRE#pret 273=CRE#pret 274=TLT 275=IMF#depot 296=TLT 297=IMF
@@ -154,7 +154,7 @@ const ZAKAT = (() => {
       let row = map.get(key);
       if (!row) {
         const voulu = overrides[key], refus = voulu && !permis(def, rule, voulu) ? voulu : '', cat = refus ? def : voulu || def;
-        row = { key, compte: b.compte, lib: b.lib, side, solde: 0, tiers: 0, mvtD: 0, mvtC: 0, an: 0, n: 0, last: 0, defCat: def, cat, tags: rule[3], numero: !!rule[0], refus, inconnu: !!rule[4] && !overrides[key], modifie: cat !== def };
+        row = { key, compte: b.compte, lib: b.lib, side, solde: 0, tiers: 0, mvtD: 0, mvtC: 0, an: 0, n: 0, last: 0, regle: def, defCat: def, cat, tags: rule[3], numero: !!rule[0], refus, inconnu: !!rule[4] && !overrides[key], modifie: cat !== def };
         map.set(key, row);
       }
       row.solde += cents(b.solde); row.mvtD += cents(b.mvtD); row.mvtC += cents(b.mvtC); row.an += cents(b.an); row.n += b.n || 0; if (b.last > row.last) row.last = b.last;
@@ -275,13 +275,13 @@ const ZAKAT = (() => {
   function fondsPropres(rows, resultat) { let t = 0; for (const r of rows) if (r.cat === 'CP') t -= r.solde; return r2(t + (resultat || 0)); }
 
   /* ----- Origine des dettes (règle AAOIFI n° 35) -----
-     Une dette n'est déduite que si elle a financé des biens zakatables ou l'exploitation. orig(ligne) → 'e' : exploitation, déduite ; 'i' : immobilisations,
-     non déduite ; 'x' : origine inconnue, déduite dans la proportion actifs zakatables / total de l'actif. La règle ne porte que sur les dettes déjà
+     Une dette n'est déduite que si elle a financé des biens zakatables ou l'exploitation. orig(ligne) → 'e' : dette courante, déduite ; 'i' : immobilisations et
+     'p' : provision, non déduites ; 'x' : origine inconnue, déduite dans la proportion actifs zakatables / total de l'actif. La règle ne porte que sur les dettes déjà
      admises à court terme : elle rajoute à l'assiette la part qui n'est pas déductible. Les intérêts courus sont traités à part. */
   function origineDettes(rows, p, zakatables, total) {
     if (!p.orig || p.sansDettes) return null;
     const ratio = total > 0 ? Math.min(1, Math.max(0, zakatables / total)) : 1, lignes = []; let nd = 0;
-    const add = (key, compte, lib, m, o) => { const n = o === 'i' ? m : o === 'x' ? m - Math.round(m * ratio) : 0; nd += n; lignes.push({ key, compte, lib, montant: m / 100, o, nonDeduit: n / 100, deduit: (m - n) / 100 }); };
+    const add = (key, compte, lib, m, o) => { const n = o === 'i' || o === 'p' ? m : o === 'x' ? m - Math.round(m * ratio) : 0; nd += n; lignes.push({ key, compte, lib, montant: m / 100, o, nonDeduit: n / 100, deduit: (m - n) / 100 }); };
     for (const r of rows) if (r.cat === 'DCT' && cents(r.montant)) add(r.key, r.compte, r.lib, cents(r.montant), p.orig(r));
     if (p.partCT) add('partCT', '', null, cents(p.partCT), p.orig({ key: 'partCT', compte: '', lib: '', tags: ['emprunt'] }));
     return { ratio, zakatables: r2(zakatables), total: r2(total), lignes, nonDeduit: nd / 100 };
@@ -305,7 +305,9 @@ const ZAKAT = (() => {
     const dctBilan = p.sansDettes ? 0 : r2(t.DCT + t.INT), partCT = p.sansDettes ? 0 : p.partCT;
     const bilan = r2(totalBilan(rows) + stockCorr + ajLiq + ajCre);
     const zakatables = actifsCirculants - p.creancesPerdues - p.stocksInvendus + titresLT;
-    const origine = origineDettes(rows, p, zakatables, bilan + titresCT - t.TIT + titresLTBase - t.TLT + p.complementStocks - p.creancesPerdues - p.stocksInvendus);
+    /* dépréciations de stocks laissées hors calcul : l'actif total est alors pris sans elles, comme l'actif zakatable */
+    const depHors = r2(rows.reduce((s, r) => s - (r.cat === 'NZ' && r.tags && r.tags.indexOf('depstock') >= 0 ? r.solde : 0), 0));
+    const origine = origineDettes(rows, p, zakatables, bilan + depHors + titresCT - t.TIT + titresLTBase - t.TLT + p.complementStocks - p.creancesPerdues - p.stocksInvendus);
     const fcz = r2(zakatables - dctBilan - partCT - ajDet + (origine ? origine.nonDeduit : 0));
     const interetsAPayer = p.sansInterets || p.sansDettes ? 0 : r2(t.INT + p.interetsAutres);     /* intérêts courus (retirés des dettes) + intérêts payés rajoutés */
     const fczCorrigee = r2(fcz + interetsAPayer - (p.sansInterets ? 0 : p.interetsRecus));

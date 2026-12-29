@@ -50,7 +50,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     if (d && e && e.src === 'user') return t('or.arb', { x: optLabel(d, e.opt.id) + (r.partie ? ' (' + t('or.' + r.partie) + ')' : '') });
     if (d && e && e.src === 'auto' && r.partie) return t('or.auto', { x: optLabel(d, e.opt.id) + ' (' + t('or.' + r.partie) + ')' });
     if (r.modifie) return t('or.man');
-    if (r.cat === 'NZ' && r.side === 'D' && (r.tags || []).indexOf('regula') >= 0) return t('n.prepaye');
+    if (r.cat === 'NZ' && r.regle && r.regle !== 'NZ') { const q = Object.assign({}, r, { defCat: r.regle }); if ((r.tags || []).indexOf('regula') >= 0) return t('n.prepaye'); if (RULES.retenueClient(q)) return t('n.reten'); if ((r.tags || []).indexOf('depstock') >= 0 || RULES.depTitres(q)) return t('n.depaa'); }
     if (r.inconnu) return t('d.unknown');
     for (const tg of r.tags || []) { const n = NOTES[tg]; if (n && n[1] === r.cat) return t(n[0]); }
     return ZAKAT.CATS[r.cat].zak ? t('or.plan') : t(NZ_WHY[r.cat] || 'ex.NZ');
@@ -187,7 +187,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
       { p: t('rp.method.p') }, { formula: t('g.formula') }, { formula: t('rp.formula2') },
       { p: t('rp.method.v', { v: RULES.VERSION, state: t(RULES.estDefaut(S.meth) ? 'ru.tag.def' : 'ru.tag.mod') }) },
       { head: [T(t('rp.method.topic')), T(t('rp.method.opt')), T(t('rp.method.div'))], rows: RULES.TOPICS.map(tp => [t('ru.' + tp.id + '.t'), t('ru.' + tp.id + '.' + M[tp.id]) + (M[tp.id] === tp.def ? '' : ' — ' + t('rp.method.dev')), tp.div ? t('ru.' + tp.id + '.div') : '—']), cls: 'wide' },
-      { p: t('rp.method.rate', { rate: tauxLabel() }) + ' ' + (S.tauxPerso ? t('rp.method.ratej', { just: S.tauxJust.trim() || t('rp.nojust') }) + ' ' : '') + t('ru.taux.d', { conv: pct(RULES.tauxConverti(), 4), lun: pct(RULES.TAUX.lunaire, 1), sol: pct(RULES.TAUX.solaire, 3), aa: pct(RULES.TAUX.aaoifi, 4), jl: numf(RULES.TAUX.jLunaire), js: numf(RULES.TAUX.jSolaire) }), cls: 'small' },
+      { p: t('rp.method.rate', { rate: tauxLabel() }) + ' ' + (S.tauxPerso ? t('rp.method.ratej', { just: S.tauxJust.trim() || t('rp.nojust') }) + ' ' : '') + t('ru.taux.d', { conv: pct(RULES.tauxConverti(), 4), lun: pct(RULES.TAUX.lunaire, 1), sol: pct(RULES.TAUX.solaire, 3), aa: pct(RULES.TAUX.aaoifi, 4), aab: pct(RULES.TAUX.aaoifiBis, 4), jl: numf(RULES.TAUX.jLunaire), js: numf(RULES.TAUX.jSolaire) }), cls: 'small' },
       { p: t('rp.method.mat', { amount: money(S.mat.montant), pct: numf(S.mat.pct) }), cls: 'small' }
     ]);
     sec(t('rp.s.refs'), [{ p: t('ref.intro'), cls: 'small' },

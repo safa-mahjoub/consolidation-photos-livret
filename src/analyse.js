@@ -201,7 +201,7 @@ const ANALYSE = (() => {
       else if (D && r.defCat === 'IMM' && (pc('211') || pc('212') || pc('213') || RE.immeuble.test(lib))) type = 'immeuble';
       else if (D && r.defCat === 'TLT') type = 'particip';
       else if (D && r.defCat === 'STK' && RE.tiers.test(lib)) type = 'stocktiers';
-      if (!type && !r.inconnu && r.lib) {                                  /* le libellé dit autre chose que le numéro */
+      if (!type && !r.inconnu && r.lib && !R.cautionRecue(r)) {                                  /* le libellé dit autre chose que le numéro */
         const g = Z.generic(r.lib, ''), gc = D ? g[1] : g[2];
         if (!g[4] && gc !== 'RES' && g[3].some(t => SPEC.indexOf(t) >= 0) && Z.poids(gc, p) !== Z.poids(r.defCat, p)) { type = 'nature'; d.alt = gc; why.push(['libelle', { cat: gc }]); }
       }

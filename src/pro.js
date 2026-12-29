@@ -12,7 +12,7 @@
   }
   const ZERO_CORR = { complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, valeurTIT: null, valeurTLT: null, stk: null, aj: null, orig: null };
   /* paramètres du calcul selon la méthode : stocks laissés au coût → le complément d'évaluation au prix de vente n'est pas appliqué */
-  const methP = () => { const k = stkActif(), q = Object.assign({}, S.p, RULES.parametres(S.meth), { associes: S.associes, stk: k, aj: ajActif() }); if (toutVente()) q.complementStocks = 0; if (parOrigine()) q.orig = oriDe; return q; };
+  const methP = () => { const k = stkActif(), q = Object.assign({}, S.p, RULES.parametres(S.meth), { associes: S.associes, stk: k, aj: ajActif() }); if (toutVente()) q.complementStocks = 0; if (parOrigine()) q.orig = oriDe; if (RULES.methode(S.meth).depreciations === 'marche') q.stocksInvendus = 0; q.taux = tauxEff(); return q; };
   /* ----- Stock réel saisi par l'utilisateur -----
      S.stk = { date : { v, hors, base, just, ajout } }. Le stock saisi remplace celui de la comptabilité ; le solde du fichier n'est pas modifié. La correction
      reste appliquée quand la date du calcul change (le point « Stock corrigé » demande alors de la vérifier), jusqu'à une nouvelle saisie ou un retour
@@ -230,7 +230,7 @@
       `<div class="ru${M[tp.id] !== tp.def ? ' mod' : ''}"><label for="ru-${tp.id}"><b>${esc(t('ru.' + tp.id + '.t'))}</b>${tp.div ? ` <span class="tag">${esc(t('ru.div'))}</span>` : ''}</label>` +
       `<select id="ru-${tp.id}" data-ru="${tp.id}">${tp.opts.map(o => `<option value="${o}"${o === M[tp.id] ? ' selected' : ''}>${esc(t('ru.' + tp.id + '.' + o) + (o === tp.def ? ' ' + t('ru.def') : ''))}</option>`).join('')}</select>` +
       `<p class="hint">${esc(t('ru.' + tp.id + '.d'))}</p>${tp.div ? `<p class="hint">${esc(t('ru.' + tp.id + '.div'))}</p>` : ''}<p class="hint refs">${esc(t('ru.refs'))} ${esc(tp.refs.map(refName).join(' ; '))}</p></div>`).join('') +
-      `<div class="ru"><b>${esc(t('ru.taux.t'))}</b><p class="hint">${esc(t('ru.taux.d', { conv: pct(RULES.tauxConverti(), 4), lun: pct(RULES.TAUX.lunaire, 1), sol: pct(RULES.TAUX.solaire, 3), aa: pct(RULES.TAUX.aaoifi, 4), jl: numf(RULES.TAUX.jLunaire), js: numf(RULES.TAUX.jSolaire) }))}</p></div>` +
+      `<div class="ru"><b>${esc(t('ru.taux.t'))}</b><p class="hint">${esc(t('ru.taux.d', { conv: pct(RULES.tauxConverti(), 4), lun: pct(RULES.TAUX.lunaire, 1), sol: pct(RULES.TAUX.solaire, 3), aa: pct(RULES.TAUX.aaoifi, 4), aab: pct(RULES.TAUX.aaoifiBis, 4), jl: numf(RULES.TAUX.jLunaire), js: numf(RULES.TAUX.jSolaire) }))}</p></div>` +
       `<div class="ru"><b>${esc(t('ru.mat.t'))}</b><p class="hint">${esc(t('ru.mat.d'))}</p><div class="pair"><label><span>${esc(t('ru.mat.amount', { cur: S.cur }))}</span><input type="text" inputmode="decimal" class="amt" id="mat-montant" value="${esc(numf(S.mat.montant))}"></label>` +
       `<label><span>${esc(t('ru.mat.pct'))}</span><input type="text" inputmode="decimal" class="amt" id="mat-pct" value="${esc(numf(S.mat.pct))}"></label></div></div>`;
     $('meth-tag').textContent = RULES.estDefaut(S.meth) ? t('ru.tag.def') : t('ru.tag.mod'); $('meth-tag').className = 'tag ' + (RULES.estDefaut(S.meth) ? 'info' : '');
@@ -395,7 +395,7 @@
     if (stkActif()) {
       if (toutVente()) N.push(esc(t('stk.n.vente')) + (M === 'cout' ? ' ' + esc(t('stk.n.methode')) : ''));
       else if (S.p.complementStocks > 0 && M === 'vente') N.push(esc(t(Math.abs(S.p.complementStocks - S.det.complementStocks) < 0.01 ? 'stk.n.auto' : 'stk.n.comp', { amount: money(S.p.complementStocks) })));
-      if (S.p.stocksInvendus > 0) N.push(esc(t('stk.n.invendus', { amount: money(S.p.stocksInvendus) })));
+      if (S.res.p.stocksInvendus > 0) N.push(esc(t('stk.n.invendus', { amount: money(S.p.stocksInvendus) })));
     }
     $('stk-note').innerHTML = N.map(x => `<p class="small note">${x}</p>`).join('');
   }

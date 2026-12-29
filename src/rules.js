@@ -5,9 +5,9 @@
 
    Références : seuls figurent des textes dont l'existence a été recoupée sur plusieurs sources (vérification de décembre 2026, par extraits : les
    textes officiels AAOIFI sont réservés aux abonnés). Le champ « lu » dit ce qui a été lu dans un extrait ; « reserve » dit ce qui ne l'a pas été.
-   Les numéros donnés pour la norme AAOIFI n° 35 sont ceux d'une transcription anglaise non officielle : à vérifier sur le texte officiel. */
+   La norme AAOIFI n° 35 a été lue en entier dans une copie anglaise (32 pages) qui n'est pas le fichier de l'AAOIFI : ses numéros d'articles sont donnés, à vérifier sur le texte officiel. */
 const RULES = (() => {
-  const VERSION = '2026.12-4', DATE = '2026-12-29';
+  const VERSION = '2026.12-5', DATE = '2026-12-29';
 
   const REFS = {
     methode: { org: 'auteur', titre: 'ref.methode.t', lu: 'ref.methode.lu' },
@@ -27,6 +27,10 @@ const RULES = (() => {
     { id: 'douteuses', def: 'exclure', opts: ['exclure', 'inclure'], div: true, refs: ['methode', 'iifa1', 'aaoifi35'] },
     { id: 'avances', def: 'exclure', opts: ['exclure', 'nature'], div: false, refs: ['methode', 'aaoifi35'] },
     { id: 'prepaye', def: 'compter', opts: ['compter', 'exclure'], div: true, refs: ['methode', 'aaoifi35'] },
+    { id: 'depots', def: 'non', opts: ['non', 'deduire'], div: true, refs: ['methode', 'aaoifi35'] },
+    { id: 'retenues', def: 'compter', opts: ['compter', 'exclure'], div: true, refs: ['methode', 'aaoifi35'] },
+    { id: 'depreciations', def: 'deduire', opts: ['deduire', 'marche'], div: true, refs: ['methode', 'aaoifi35'] },
+    { id: 'tauxcivil', def: 'methode', opts: ['methode', 'aaoifi'], div: true, refs: ['methode', 'aaoifi35'] },
     { id: 'participations', def: 'ratio', opts: ['ratio', 'transparence'], div: true, refs: ['methode', 'iifa28', 'iifa121'] },
     { id: 'stocks', def: 'vente', opts: ['vente', 'cout'], div: true, refs: ['methode', 'aaoifi35'] },
     { id: 'nisab', def: 'fin', opts: ['fin', 'debutfin', 'continu'], div: true, refs: ['methode'] },
@@ -38,8 +42,8 @@ const RULES = (() => {
 
   /* Taux : année lunaire (référence), année civile (taux ajusté), ou taux saisi et justifié.
      Conversion : 2,5 % × durée de l'année solaire / durée de l'année lunaire = 2,5 % × 365,25 / 354,37 = 2,5768 %. La méthode suivie arrondit à 2,578 % ;
-     AAOIFI retient 2,5775 % (FAS 9) ou « 2,577 % » (extrait lu de la norme n° 35). L'écart est de 0,01 % du taux. */
-  const TAUX = { lunaire: 0.025, solaire: 0.02578, aaoifi: 0.025775, jLunaire: 354.37, jSolaire: 365.25 };
+     La norme AAOIFI n° 35 retient 2,577 %, et 2,5775 % pour une année bissextile (article 3/2/3 et sa note). */
+  const TAUX = { lunaire: 0.025, solaire: 0.02578, aaoifi: 0.02577, aaoifiBis: 0.025775, jLunaire: 354.37, jSolaire: 365.25 };
   const tauxConverti = () => TAUX.lunaire * TAUX.jSolaire / TAUX.jLunaire;
 
   /* Grille de déductibilité des dettes, arrêtée par le cabinet, par numéro du plan comptable français (le plus long préfixe l'emporte).
@@ -51,24 +55,35 @@ const RULES = (() => {
   ];
   function dette(compte) { let b = null, n = 0; for (const g of DETTES) for (const x of g.px || [g.id]) if (x.length > n && String(compte).startsWith(x)) { b = g; n = x.length; } return b; }
 
-  /* Origine d'une dette proposée d'office pour la règle AAOIFI (option « origine » du sujet dettes) : e exploitation, i immobilisations, x inconnue.
-     Seules les dettes dont le compte dit clairement l'objet sont classées ; les emprunts, découverts et comptes d'associés financent en général l'ensemble. */
-  const ORIGINES = ['e', 'i', 'x'];
+  /* Origine d'une dette proposée d'office pour la règle AAOIFI (option « origine » du sujet dettes) :
+     e dette courante, déduite : fournisseurs, charges à payer, impôts dus, découverts, dépôts reçus (6/2/1, 6/3/2, 6/3/7, 6/3/8, 6/3/10, 6/3/11) ;
+     i immobilisations, non déduite (6/2/2 ; l'article 6/3/2 cite pourtant l'équipement parmi les dettes de l'année à déduire : point à faire valider) ;
+     p provision pour congés ou départ, non déduite (7/3/5, 7/3/6) ; x inconnue, au prorata (6/2/3) : emprunts et comptes d'associés. */
+  const ORIGINES = ['e', 'i', 'p', 'x'];
   const sansAccent = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f\u0654\u0655]/g, '').toLowerCase();
+  /* dépôt de garantie reçu d'un client ou d'un locataire ; retenue de garantie gardée par un client ; dépréciation de titres */
+  const cautionRecue = row => row.side !== 'D' && ((row.tags || []).indexOf('cautr') >= 0 || /(depots?|cautionnements?|cautions?|garanties?).{0,30}\brecue?s?\b|deposits? (received|held)|(customer|tenant|client)s?.? deposits?/.test(sansAccent(row.lib)));
+  const retenueClient = row => row.side === 'D' && row.defCat === 'CRE' && ((row.tags || []).indexOf('reten') >= 0 || /retenues? de garantie|retention (money|receivable)|retentions? receivable/.test(sansAccent(row.lib)));
+  const depTitres = row => row.side === 'C' && (row.defCat === 'TIT' || row.defCat === 'TLT') && !/versement|liberer|unpaid|uncalled/.test(sansAccent(row.lib));
   function origine(row, pcg) {
     const has = t => (row.tags || []).indexOf(t) >= 0, g = pcg ? dette(row.compte) : null;
+    if ((g && (g.id === '4282' || g.id === '4382')) || /\bconges?\b|\bleaves?\b|fin de carriere|indemnites? de depart|end of service|اجاز|نهايه الخدمه/.test(sansAccent(row.lib).replace(/ة/g, 'ه').replace(/[إأآ]/g, 'ا'))) return 'p';
+    if (cautionRecue(row)) return 'e';
     if ((g && g.id === '404') || /immobilis|fixed asset|اصول ثابت/.test(sansAccent(row.lib))) return 'i';
-    return has('emprunt') || has('partct') || has('cc') || has('banque') || (g && (g.id === '164' || g.id === '519')) ? 'x' : 'e';
+    return has('emprunt') || has('partct') || has('cc') || (g && g.id === '164') ? 'x' : 'e';
   }
 
   /* Comparaison de la méthode suivie et de la norme AAOIFI n° 35, sujet par sujet (textes : aa.<id>.t, .a méthode de l'auteur, .n norme, .o outil).
-     st : m même règle, d règle différente, v point non lu ou à vérifier. n : numéros de la transcription. m : rubrique de la méthodologie. */
-  const AAOIFI_METH = { dettes: 'origine', prepaye: 'exclure' };      /* sujets où l'option AAOIFI s'écarte de la méthode suivie */
+     st : m même règle, d règle différente, v dépend d'une réponse de l'utilisateur, h hors du champ de l'outil. n : articles de la norme. m : rubrique de la méthodologie. */
+  const AAOIFI_METH = { dettes: 'origine', prepaye: 'exclure', depots: 'deduire', retenues: 'exclure', depreciations: 'marche', tauxcivil: 'aaoifi' };      /* sujets où l'option AAOIFI s'écarte de la méthode suivie */
   const AAOIFI = [
-    { id: 'orig', st: 'd', n: '6/2/1, 6/2/2', m: 'dettes' }, { id: 'pror', st: 'd', n: '6/2', m: 'dettes' }, { id: 'ech', st: 'd', n: '6/1', m: 'dettes' }, { id: 'int', st: 'm', n: '6/2/4', m: 'interets' },
-    { id: 'prov', st: 'v', n: '6/3/10, 7', m: 'dettes' }, { id: 'pca', st: 'v', n: '6/3/9', m: 'dettes' },
-    { id: 'cre', st: 'm', n: '5/3', m: 'creances' }, { id: 'dout', st: 'm', n: '5/3', m: 'creances' }, { id: 'av', st: 'd', n: '5/3/4', m: 'creances' }, { id: 'dep', st: 'm', n: '5/1/5', m: 'immobilisations' },
-    { id: 'stk', st: 'd', n: '5/2', m: 'stocks' }, { id: 'lent', st: 'd', n: '5/2, 7', m: 'stocks' }, { id: 'tit', st: 'm', n: '5/2', m: 'titres' }, { id: 'seuil', st: 'v', n: '', m: 'seuil' }
+    { id: 'orig', st: 'd', n: '6/2/1, 6/2/2', m: 'dettes' }, { id: 'pror', st: 'd', n: '6/2/3', m: 'dettes' }, { id: 'cour', st: 'm', n: '6/3/2, 6/3/7, 6/3/8, 6/3/10', m: 'dettes' }, { id: 'ech', st: 'd', n: '2/1/1, 6/1', m: 'dettes' },
+    { id: 'conges', st: 'd', n: '7/3/5, 7/3/6', m: 'dettes' }, { id: 'prov', st: 'v', n: '7/2/3, 7/3/11, 8', m: 'dettes' }, { id: 'int', st: 'm', n: '5/1/3, 5/3/3, 6/2/4', m: 'interets' }, { id: 'cautr', st: 'd', n: '5/1/5/2, 6/3/11', m: 'dettes' },
+    { id: 'pca', st: 'm', n: '6/3/9', m: 'dettes' }, { id: 'cre', st: 'm', n: '5/3/1, 5/3/2', m: 'creances' }, { id: 'dout', st: 'm', n: '5/3/1, 5/3/2', m: 'creances' }, { id: 'av', st: 'm', n: '5/3/4/5', m: 'creances' },
+    { id: 'cca2', st: 'd', n: '5/3/4/6', m: 'creances' }, { id: 'reten', st: 'd', n: '5/3/4/4', m: 'creances' }, { id: 'dep', st: 'm', n: '5/1/5/3', m: 'immobilisations' }, { id: 'stk', st: 'm', n: '5/2/2, 5/2/8, 5/2/10', m: 'stocks' },
+    { id: 'mat', st: 'd', n: '5/2/6/1, 5/2/8', m: 'stocks' }, { id: 'lent', st: 'd', n: '5/2/6/1, 7/3/2–7/3/4', m: 'stocks' }, { id: 'immo', st: 'm', n: '4/1, 4/2', m: 'immobilisations' }, { id: 'tit', st: 'm', n: '4/2/4, 5/3/4/13', m: 'titres' },
+    { id: 'fonds', st: 'd', n: '5/1/4/3', m: 'titres' }, { id: 'groupe', st: 'm', n: '2/2/3, 4/2/5', m: 'titres' }, { id: 'seuil', st: 'm', n: '3/2/2', m: 'seuil' }, { id: 'taux', st: 'd', n: '3/2/3', m: 'taux' },
+    { id: 'qui', st: 'm', n: '2/2', m: 'associes' }, { id: 'vers', st: 'd', n: '10/1, 10/2', m: 'taux' }, { id: 'hors', st: 'h', n: '5/4–5/6, 6/3/3–6/3/5', m: 'limites' }
   ];
 
   /* Seuil de matérialité des arbitrages : montant en monnaie des comptes, ou part de l'assiette provisoire. */
@@ -83,11 +98,14 @@ const RULES = (() => {
     m = methode(m); const has = t => row.tags.indexOf(t) >= 0;
     if (m.douteuses === 'inclure' && (has('douteux') || has('depcre'))) return 'CRE';          /* créances douteuses comptées, nettes de leur dépréciation */
     if (m.prepaye === 'exclure' && has('regula') && row.side === 'D') return 'NZ';
+    if (m.retenues === 'exclure' && retenueClient(row)) return 'NZ';
+    if (m.depreciations === 'marche' && ((has('depstock') && row.defCat === 'STK') || depTitres(row))) return 'NZ';
+    if (m.depots === 'deduire' && cautionRecue(row) && (row.defCat === 'DLT' || row.defCat === 'DCT')) return 'DCT';
     if (m.cca === 'deduire' && has('cc') && row.side === 'C') return 'DCT';
     if (m.cca === 'jamais' && has('cc') && row.side === 'C') return 'CP';
     return null;
   }
 
-  return { ORIGINES, origine, AAOIFI, AAOIFI_METH, VERSION, DATE, REFS, TOPICS, BY_ID, TAUX, tauxConverti, MATERIALITE, DETTES, dette, methode, estDefaut, parametres, categorie };
+  return { cautionRecue, retenueClient, depTitres, ORIGINES, origine, AAOIFI, AAOIFI_METH, VERSION, DATE, REFS, TOPICS, BY_ID, TAUX, tauxConverti, MATERIALITE, DETTES, dette, methode, estDefaut, parametres, categorie };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;

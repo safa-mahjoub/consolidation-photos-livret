@@ -31,4 +31,16 @@ eq([inc.assiette, inc.fz], [-6000, c.res.fczCorrigee], 'L’incidence annoncée 
 ok(Math.abs(run(M).res.origine.nonDeduit - 8000) < 0.005, 'Intérêts courus : jamais déduits, hors de la règle de l’origine');
 eq(run({ dettes: 'aucune' }).res.origine, null, 'Aucune dette déduite : règle sans objet');
 eq(Z.compute([], { orig: () => 'x', partCT: 100 }).origine.ratio, 1, 'Sans actif : pas de division par zéro');
-ok(R.AAOIFI.every(x => 'mdv'.includes(x.st)) && new Set(R.AAOIFI.map(x => x.id)).size === R.AAOIFI.length, 'Comparaison AAOIFI : statuts valides');
+ok(R.AAOIFI.every(x => 'mdvh'.includes(x.st)) && new Set(R.AAOIFI.map(x => x.id)).size === R.AAOIFI.length, 'Comparaison AAOIFI : statuts valides');
+
+/* norme lue en entier : dépôts reçus (6/3/11), retenues de garantie (5/3/4/4), dépréciations (7/3/2 à 7/3/4), congés (7/3/5), découvert (6/3/7) */
+{
+  const N = R.AAOIFI_METH, cat = (compte, solde, lib, m) => B.classer([{ key: '', compte, lib: lib || '', solde, mvtD: 0, mvtC: 0, an: 0, n: 1 }], {}, 'pcg', null, m).rows[0];
+  const cas = [['165', -1000, 'Dépôts et cautionnements reçus', 'DLT', 'DCT'], ['4117', 500, 'Clients', 'CRE', 'NZ'], ['411900', 500, 'Retenue de garantie client X', 'CRE', 'NZ'], ['397', -300, 'Dépréciation', 'STK', 'NZ'], ['296', -300, 'Dépréciation titres', 'TLT', 'NZ'],
+    ['590', -300, 'Dépréciation VMP', 'TIT', 'NZ'], ['269', -300, 'Versements restant à effectuer', 'TLT', 'TLT'], ['486', 300, 'CCA', 'CRE', 'NZ'], ['411', 300, 'Clients', 'CRE', 'CRE'], ['164', -300, 'Emprunt', 'DLT', 'DLT'], ['275', 300, 'Dépôts versés', 'IMF', 'IMF']];
+  eq(cas.map(c => [cat(c[0], c[1], c[2], {}).cat, cat(c[0], c[1], c[2], N).cat]), cas.map(c => [c[3], c[4]]), 'Classement : méthode de l’auteur inchangée, règles de la norme appliquées');
+  const o = (compte, lib) => R.origine({ compte, lib, side: 'C', tags: Z.ruleFor(compte, 'pcg', lib, '', null)[3] }, true);
+  eq([o('4282', 'Congés à payer'), o('4382', 'Charges sur congés'), o('4286', 'Provision congés payés'), o('4286', 'Primes à payer'), o('519', 'Découvert'), o('165', 'Dépôts reçus'), o('444', 'IS'), o('455', 'Associé'), o('164', 'Emprunt'), o('404', 'Fourn. immo')],
+    ['p', 'p', 'p', 'e', 'e', 'e', 'e', 'x', 'x', 'i'], 'Nature proposée : congés non déduits, découvert, dépôts reçus et impôts dus déduits');
+  eq([R.TAUX.aaoifi, R.TAUX.aaoifiBis, Z.NISAB_GRAMMES, Z.NISAB_ARGENT], [0.02577, 0.025775, 85, 595], 'Taux et seuils de la norme');
+}
