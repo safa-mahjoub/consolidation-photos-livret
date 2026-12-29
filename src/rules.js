@@ -5,13 +5,13 @@
 
    Références : seuls figurent des textes dont l'existence a été recoupée sur plusieurs sources (vérification de décembre 2026, par extraits : les
    textes officiels AAOIFI sont réservés aux abonnés). Le champ « lu » dit ce qui a été lu dans un extrait ; « reserve » dit ce qui ne l'a pas été.
-   Aucun numéro de paragraphe n'est cité : ils n'ont pas pu être vérifiés sur les textes. */
+   Les numéros donnés pour la norme AAOIFI n° 35 sont ceux d'une transcription anglaise non officielle : à vérifier sur le texte officiel. */
 const RULES = (() => {
-  const VERSION = '2026.12-3', DATE = '2026-12-26';
+  const VERSION = '2026.12-4', DATE = '2026-12-29';
 
   const REFS = {
     methode: { org: 'auteur', titre: 'ref.methode.t', lu: 'ref.methode.lu' },
-    aaoifi35: { org: 'AAOIFI', titre: 'Shari’ah Standard No. (35): Zakah', date: '2008', url: 'https://aaoifi.com/shariaa-standards/', lu: 'ref.aaoifi35.lu', reserve: 'ref.aaoifi35.res' },
+    aaoifi35: { org: 'AAOIFI', titre: 'Shari’ah Standard No. (35): Zakah', date: '2008', url: 'https://aaoifi.com/shariaa-standards/', extrait: 'https://islamicmarkets.com/publications/zakah-scope-of-standard', lu: 'ref.aaoifi35.lu', reserve: 'ref.aaoifi35.res' },
     fas39: { org: 'AAOIFI', titre: 'Financial Accounting Standard 39 — Financial Reporting for Zakah (remplace FAS 9 « Zakah »)', date: '2021', url: 'https://aaoifi.com/announcement/aaoifi-issues-financial-accounting-standard-fas-39-financial-reporting-for-zakah/?lang=en', lu: 'ref.fas39.lu' },
     iifa1: { org: 'IIFA', titre: 'Résolution n° 1 (1/2) — Zakât des dettes', date: '1985', url: 'https://iifa-aifi.org/en/32192.html', lu: 'ref.iifa1.lu' },
     iifa28: { org: 'IIFA', titre: 'Résolution n° 28 (3/4) — Zakât des actions de sociétés', date: '1988', url: 'https://iifa-aifi.org/en/32294.html', lu: 'ref.iifa28.lu' },
@@ -22,10 +22,11 @@ const RULES = (() => {
 
   /* Sujets paramétrables. def : option de la méthode suivie par défaut ; div : sujet de divergence reconnu (texte dans ru.<id>.div) ; refs : textes cités. */
   const TOPICS = [
-    { id: 'dettes', def: 'ct', opts: ['ct', 'aucune'], div: true, refs: ['methode', 'aaoifi35', 'bayt'] },
+    { id: 'dettes', def: 'ct', opts: ['ct', 'origine', 'aucune'], div: true, refs: ['methode', 'aaoifi35', 'bayt'] },
     { id: 'provisions', def: 'deduire', opts: ['deduire', 'certaines'], div: false, refs: ['methode'] },
     { id: 'douteuses', def: 'exclure', opts: ['exclure', 'inclure'], div: true, refs: ['methode', 'iifa1', 'aaoifi35'] },
     { id: 'avances', def: 'exclure', opts: ['exclure', 'nature'], div: false, refs: ['methode', 'aaoifi35'] },
+    { id: 'prepaye', def: 'compter', opts: ['compter', 'exclure'], div: true, refs: ['methode', 'aaoifi35'] },
     { id: 'participations', def: 'ratio', opts: ['ratio', 'transparence'], div: true, refs: ['methode', 'iifa28', 'iifa121'] },
     { id: 'stocks', def: 'vente', opts: ['vente', 'cout'], div: true, refs: ['methode', 'aaoifi35'] },
     { id: 'nisab', def: 'fin', opts: ['fin', 'debutfin', 'continu'], div: true, refs: ['methode'] },
@@ -50,6 +51,26 @@ const RULES = (() => {
   ];
   function dette(compte) { let b = null, n = 0; for (const g of DETTES) for (const x of g.px || [g.id]) if (x.length > n && String(compte).startsWith(x)) { b = g; n = x.length; } return b; }
 
+  /* Origine d'une dette proposée d'office pour la règle AAOIFI (option « origine » du sujet dettes) : e exploitation, i immobilisations, x inconnue.
+     Seules les dettes dont le compte dit clairement l'objet sont classées ; les emprunts, découverts et comptes d'associés financent en général l'ensemble. */
+  const ORIGINES = ['e', 'i', 'x'];
+  const sansAccent = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f\u0654\u0655]/g, '').toLowerCase();
+  function origine(row, pcg) {
+    const has = t => (row.tags || []).indexOf(t) >= 0, g = pcg ? dette(row.compte) : null;
+    if ((g && g.id === '404') || /immobilis|fixed asset|اصول ثابت/.test(sansAccent(row.lib))) return 'i';
+    return has('emprunt') || has('partct') || has('cc') || has('banque') || (g && (g.id === '164' || g.id === '519')) ? 'x' : 'e';
+  }
+
+  /* Comparaison de la méthode suivie et de la norme AAOIFI n° 35, sujet par sujet (textes : aa.<id>.t, .a méthode de l'auteur, .n norme, .o outil).
+     st : m même règle, d règle différente, v point non lu ou à vérifier. n : numéros de la transcription. m : rubrique de la méthodologie. */
+  const AAOIFI_METH = { dettes: 'origine', prepaye: 'exclure' };      /* sujets où l'option AAOIFI s'écarte de la méthode suivie */
+  const AAOIFI = [
+    { id: 'orig', st: 'd', n: '6/2/1, 6/2/2', m: 'dettes' }, { id: 'pror', st: 'd', n: '6/2', m: 'dettes' }, { id: 'ech', st: 'd', n: '6/1', m: 'dettes' }, { id: 'int', st: 'm', n: '6/2/4', m: 'interets' },
+    { id: 'prov', st: 'v', n: '6/3/10, 7', m: 'dettes' }, { id: 'pca', st: 'v', n: '6/3/9', m: 'dettes' },
+    { id: 'cre', st: 'm', n: '5/3', m: 'creances' }, { id: 'dout', st: 'm', n: '5/3', m: 'creances' }, { id: 'av', st: 'd', n: '5/3/4', m: 'creances' }, { id: 'dep', st: 'm', n: '5/1/5', m: 'immobilisations' },
+    { id: 'stk', st: 'd', n: '5/2', m: 'stocks' }, { id: 'lent', st: 'd', n: '5/2, 7', m: 'stocks' }, { id: 'tit', st: 'm', n: '5/2', m: 'titres' }, { id: 'seuil', st: 'v', n: '', m: 'seuil' }
+  ];
+
   /* Seuil de matérialité des arbitrages : montant en monnaie des comptes, ou part de l'assiette provisoire. */
   const MATERIALITE = { montant: 500, pct: 5 };
 
@@ -61,11 +82,12 @@ const RULES = (() => {
   function categorie(m, row) {
     m = methode(m); const has = t => row.tags.indexOf(t) >= 0;
     if (m.douteuses === 'inclure' && (has('douteux') || has('depcre'))) return 'CRE';          /* créances douteuses comptées, nettes de leur dépréciation */
+    if (m.prepaye === 'exclure' && has('regula') && row.side === 'D') return 'NZ';
     if (m.cca === 'deduire' && has('cc') && row.side === 'C') return 'DCT';
     if (m.cca === 'jamais' && has('cc') && row.side === 'C') return 'CP';
     return null;
   }
 
-  return { VERSION, DATE, REFS, TOPICS, BY_ID, TAUX, tauxConverti, MATERIALITE, DETTES, dette, methode, estDefaut, parametres, categorie };
+  return { ORIGINES, origine, AAOIFI, AAOIFI_METH, VERSION, DATE, REFS, TOPICS, BY_ID, TAUX, tauxConverti, MATERIALITE, DETTES, dette, methode, estDefaut, parametres, categorie };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;

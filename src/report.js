@@ -50,6 +50,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     if (d && e && e.src === 'user') return t('or.arb', { x: optLabel(d, e.opt.id) + (r.partie ? ' (' + t('or.' + r.partie) + ')' : '') });
     if (d && e && e.src === 'auto' && r.partie) return t('or.auto', { x: optLabel(d, e.opt.id) + ' (' + t('or.' + r.partie) + ')' });
     if (r.modifie) return t('or.man');
+    if (r.cat === 'NZ' && r.side === 'D' && (r.tags || []).indexOf('regula') >= 0) return t('n.prepaye');
     if (r.inconnu) return t('d.unknown');
     for (const tg of r.tags || []) { const n = NOTES[tg]; if (n && n[1] === r.cat) return t(n[0]); }
     return ZAKAT.CATS[r.cat].zak ? t('or.plan') : t(NZ_WHY[r.cat] || 'ex.NZ');
@@ -81,6 +82,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     const det = [[t('cat.DCT') + (r.t.INT ? ' ' + t('l.src.accr', { amount: money(r.t.INT) }) : ''), numf(cnt('DCT') + cnt('INT')), money(r.t.DCT + r.t.INT), P.sansDettes ? t('rp.as.nodebt') : money(r.dctBilan)]];
     if (p.partCT) det.push([t('l.ct'), '', '', P.sansDettes ? t('rp.as.nodebt') : money(p.partCT)]);
     if (r.p.aj && r.p.aj.det) det.push([t('rc.ajdet'), '', '', P.sansDettes ? t('rp.as.nodebt') : money(r.p.aj.det)]);
+    if (r.origine && r.origine.nonDeduit) det.push([t('rc.origine'), '', '', '– ' + money(r.origine.nonDeduit)]);
     const exc = ZAKAT.ORDER.filter(c => !ZAKAT.CATS[c].zak && c !== 'INT' && cnt(c)).map(c => [t('cat.' + c), numf(cnt(c)), money(ZAKAT.r2(S.rows.reduce((s, x) => s + (x.cat === c ? Math.abs(x.solde) : 0), 0))), t(NZ_WHY[c] || 'ex.NZ')]);
     const stq = stkActif() ? (q => ({ c: stkActif(), rows: q.lignes.filter(l => l.corrige).map(l => [l.compte + ' ' + (l.lib || ''), money(l.livre), money(l.reel), Math.abs(l.ecart) < 0.005 ? '—' : sgn(l.ecart)]).concat(q.hors ? [[t('stk.hors'), '—', money(q.hors), sgn(q.hors)]] : [], [[t('stk.total'), money(q.livre), money(q.reel), Math.abs(q.corr) < 0.005 ? '—' : sgn(q.corr)]]) }))(stkData()) : null;
     const ajR = r.p.aj ? [['ajliq', r.p.aj.liq], ['ajcre', r.p.aj.cre], ['ajdet', r.p.aj.det]].filter(x => x[1]).map(([k, v]) => [t('rc.' + k), v < 0 ? sgn(v) : money(v)]) : null;
@@ -102,7 +104,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     const rowsA = shown.map(([d, e]) => {
       const u = S.dec[d.id] || {}, x = syn.retraitements.find(q => q.id === d.id), row = S.cls.rows.find(q => q.key === d.key);
       let inc;
-      if (e.st === 'todo' || e.st === 'reco') { const g = ARBITRAGE.plage(d, row, e, P), a = -zkDelta(-g.min), b = -zkDelta(-g.max); inc = Math.abs(a) < 0.005 && Math.abs(b) < 0.005 ? t('rp.inc.none') : t('rp.inc.range', { min: sgn(a), max: sgn(b) }); }
+      if (e.st === 'todo' || e.st === 'reco') { const g = ARBITRAGE.plage(d, row, e, P, r), a = -zkDelta(-g.min), b = -zkDelta(-g.max); inc = Math.abs(a) < 0.005 && Math.abs(b) < 0.005 ? t('rp.inc.none') : t('rp.inc.range', { min: sgn(a), max: sgn(b) }); }
       else inc = x ? sgn(zkDelta(x.montant)) : t('rp.inc.none');
       return { cls: e.st, title: d.compte + ' ' + (d.lib || ''), sub: t('dt.' + d.tx), tag: t('ds.' + e.st),
         facts: [[t('rp.as.book'), money(d.montant) + ' ' + t(d.side === 'D' ? 'ds.debit' : 'ds.credit')], [t('rp.as.kept'), money(e.retenu || 0)], [t('rp.arb.col.inc'), inc]],
@@ -175,6 +177,10 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     sec(t('rp.s.excluded'), [out.length ? { head: [T(t('rp.col.account')), T(t('rp.col.label')), N(t('rp.col.balance')), T(t('rp.col.cat')), T(t('rp.as.why'))], rows: out.map(x => [x.compte, x.lib || '—', money(Math.abs(x.solde)) + ' ' + t(x.solde >= 0 ? 'ds.debit' : 'ds.credit'), t('cat.' + x.cat), rowOrigin(x)]), acc: 1, cls: 'wide' } : { p: t('rp.acc.none') }]);
     const gd = grilleRows(), gdR = gd.rows.concat([['', t('de.total'), '', '', money(gd.total)]]);
     sec(t('rp.s.dettes'), [{ p: t('de.p') + (p.sansDettes ? ' ' + t('de.sans') : '') }, { head: [T(t('rp.col.account')), T(t('de.c.nat')), T(t('de.c.ded')), N(t('de.c.bil')), N(t('de.c.mt'))], rows: gdR, rowCls: gdR.map((x, i) => i === gdR.length - 1 ? 'fin' : ''), cls: 'wide' }, { p: t('de.note'), cls: 'small' }]);
+    { const aa = aaRapport(); sec(t('rp.s.aaoifi'), [{ p: t('og.p') },
+      { head: [T(t('og.c.m')), N(t('og.c.fz')), N(t('og.c.zk'))], rows: aa.cmp.map(x => [x[0], money(x[1]), money(x[2])]) }, { p: aa.ratio, cls: 'small' },
+      aa.dettes.length ? { head: [T(t('og.c.dette')), T(t('og.c.or')), N(t('og.c.mt')), N(t('og.c.ded'))], rows: aa.dettes.map(x => [x[0], x[1], money(x[2]), money(x[3])]), cls: 'wide' } : null,
+      { h4: t('aa.h') }, { head: aaTete().map(T), rows: aaLignes(), cls: 'wide' }, { p: t('aa.note'), cls: 'small' }]); }
     sec(t('rp.s.anom'), [S.anom.length ? { list: S.anom.map(anomText) } : { p: t('rp.anom.none') }, S.anom.length ? { p: t(S.anomVues ? 'rp.anom.seen' : 'rp.anom.unseen'), cls: 'small' } : null]);
     sec(t('rp.s.fia'), [{ head: [T(t('rp.fia.c')), T(t('rp.arb.col.st')), T(t('rp.fia.f'))], rows: fia.controles.map(c => [t('fc.' + c.id + '.t'), t('fst.' + c.st), fiaText(c)]), rowCls: fia.controles.map(c => c.st === 'block' ? 'todo' : c.st === 'warn' ? 'reco' : '') }]);
     sec(t('rp.s.method'), [
@@ -185,7 +191,7 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
       { p: t('rp.method.mat', { amount: money(S.mat.montant), pct: numf(S.mat.pct) }), cls: 'small' }
     ]);
     sec(t('rp.s.refs'), [{ p: t('ref.intro'), cls: 'small' },
-      { head: [T(t('ref.c.text')), T(t('ref.c.read')), T(t('ref.c.res'))], rows: Object.keys(RULES.REFS).map(id => { const x = RULES.REFS[id]; return [refName(id) + (x.url ? ' — ' + x.url : ''), t(x.lu), x.reserve ? t(x.reserve) : '—']; }), cls: 'wide' }]);
+      { head: [T(t('ref.c.text')), T(t('ref.c.read')), T(t('ref.c.res'))], rows: Object.keys(RULES.REFS).map(id => { const x = RULES.REFS[id]; return [refName(id) + (x.url ? ' — ' + x.url : '') + (x.extrait ? ' — ' + t('ref.extrait') + ' : ' + x.extrait : ''), t(x.lu), x.reserve ? t(x.reserve) : '—']; }), cls: 'wide' }]);
     const H = histRows();
     sec(t('rp.s.hist'), [H.length ? { head: [T(t('hi.c.at')), T(t('hi.c.by')), T(t('hi.c.type')), T(t('hi.c.obj')), T(t('hi.c.ch')), T(t('hi.c.just'))], rows: H.map(x => [x.at, x.by, x.type, x.objet, x.ch, x.just || '—']), cls: 'wide hist' } : { p: t('hi.none') }]);
     const params = [[t('per.t'), perTxt()], [t(j ? 'p.date' : 'p.date.balance'), fmtDate(S.cutoff) + (h ? ' · ' + h : '')], [t('p.rate'), tauxLabel()], [t('p.nisab'), t(silver ? 'p.nisab.silver' : 'p.nisab.gold')],
@@ -339,9 +345,10 @@ body{margin:0;padding:24px 16px;background:#f7f1d4;color:#183742;font:15px/1.5 "
     const sh7 = [H([t('hi.c.at'), t('hi.c.by'), t('hi.c.type'), t('hi.c.obj'), t('hi.c.ch'), t('hi.c.just')])].concat(histRows().map(x => [x.at, x.by, x.type, plain(x.objet), W(plain(x.ch)), W(x.just)]));
     const sh8 = [[{ v: t('rp.s.method'), s: 't' }], [plain(t('rp.method.v', { v: RULES.VERSION, state: t(RULES.estDefaut(S.meth) ? 'ru.tag.def' : 'ru.tag.mod') }))], [], H([t('rp.method.topic'), t('rp.method.opt'), t('rp.method.div')])].concat(
       RULES.TOPICS.map(tp => [t('ru.' + tp.id + '.t'), W(t('ru.' + tp.id + '.' + M[tp.id])), W(tp.div ? t('ru.' + tp.id + '.div') : '')]), [[]], [H([t('ref.c.text'), t('ref.c.read'), t('ref.c.res')])],
-      Object.keys(RULES.REFS).map(id => { const x = RULES.REFS[id]; return [W(refName(id) + (x.url ? ' — ' + x.url : '')), W(t(x.lu)), W(x.reserve ? t(x.reserve) : '')]; }),
+      Object.keys(RULES.REFS).map(id => { const x = RULES.REFS[id]; return [W(refName(id) + (x.url ? ' — ' + x.url : '') + (x.extrait ? ' — ' + t('ref.extrait') + ' : ' + x.extrait : '')), W(t(x.lu)), W(x.reserve ? t(x.reserve) : '')]; }),
+      (aa => [[], H([t('og.c.m'), t('og.c.fz'), t('og.c.zk')])].concat(aa.cmp.map(x => [W(x[0]), x[1], x[2]]), [[W(plain(aa.ratio))], [], H([t('og.c.dette'), t('og.c.or'), t('og.c.mt'), t('og.c.ded')])], aa.dettes, [[], H(aaTete())], aaLignes().map(x => x.map(W))))(aaRapport()),
       [[]], [H([t('px.h'), ''])], pxRows().map(([k, v]) => [k, W(plain(v))]));
     const sheets = [[t('rp.x.s1'), [34, 22, 70], sh1], [t('rp.x.s2'), [4, 48, 30, 18], sh2], [t('rp.x.s3'), [14, 40, 10, 16, 26, 10, 16, 44], sh3], [t('rp.x.s4'), [14, 34, 28, 22, 16, 20, 40, 16, 16, 44, 18, 18], sh4],
-      [t('rp.x.s5'), [14, 18, 16, 16], sh5], [t('rp.x.s6'), [28, 10, 16, 16, 16, 16, 16, 16], sh6], [t('rp.x.s7'), [18, 18, 16, 36, 50, 50], sh7], [t('rp.x.s8'), [60, 60, 60], sh8]];
+      [t('rp.x.s5'), [14, 18, 16, 16], sh5], [t('rp.x.s6'), [28, 10, 16, 16, 16, 16, 16, 16], sh6], [t('rp.x.s7'), [18, 18, 16, 36, 50, 50], sh7], [t('rp.x.s8'), [60, 60, 60, 50, 24], sh8]];
     return XLSXW.build(sheets.map(([name, cols, rows]) => ({ name: plain(name).slice(0, 31), cols, rtl, rows })));
   }

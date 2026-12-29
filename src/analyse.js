@@ -305,10 +305,10 @@ const ANALYSE = (() => {
   function serie(ds, cutoff, catOf, p, pr, du) {
     if (ds.kind !== 'journal' || !ds.dmin || !cutoff) return null;
     const bal = new Map(), wc = new Map(), cc = new Map(), es = ds.entries;
-    const w = (e, side) => { const k = e.c + '|' + side; let v = wc.get(k); if (v === undefined) { const cat = catOf(e.c, e.cl, e.ty, side); v = cat === 'RES' ? 0 : Z.poids(cat, p); wc.set(k, v); cc.set(k, cat); } return v; };
+    const w = (e, side) => { const k = e.c + '|' + side; let v = wc.get(k); if (v === undefined) { const cat = catOf(e.c, e.cl, e.ty, side); v = cat === 'RES' ? 0 : Z.poids(cat, p) * (cat === 'DCT' && p.partDette ? p.partDette(e.c, side) : 1); wc.set(k, v); cc.set(k, cat); } return v; };
     const val = (e, b) => b === 0 ? 0 : w(e, b > 0 ? 'D' : 'C') * b;
     let fz = 0;
-    const apply = e => { const k = e.c + '\u0001' + e.a, b0 = bal.get(k) || 0, b1 = b0 + cents(e.db) - cents(e.cr), dv = val(e, b1) - val(e, b0); bal.set(k, b1); fz += dv; return dv; };
+    const apply = e => { const k = e.c + '\u0001' + e.a, b0 = bal.get(k) || 0, b1 = b0 + cents(e.db) - cents(e.cr), dv = val(e, b1) - val(e, b0); bal.set(k, b1); fz += dv; return dv; };      /* p.partDette : part déductible d'une dette selon son origine */
     const type = pr ? pr.type : (e => e.an ? 'AN' : jtype(e.j, ''));
     const an = [], reste = [];
     for (const e of es) { if (e.d > cutoff) continue; (e.an ? an : reste).push(e); }

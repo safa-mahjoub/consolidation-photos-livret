@@ -5,7 +5,7 @@
   const store = { get(k) { try { return localStorage.getItem('zakat.' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('zakat.' + k, v); } catch (e) {} } };
   const LANGS = ['fr', 'en', 'ar'], LOC = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-u-nu-latn' };
   const TABS = ['guide', 'dossiers', 'simulation', 'rapport', 'methode'];
-  const MSEC = ['principes', 'formule', 'liquidites', 'creances', 'stocks', 'titres', 'immobilisations', 'dettes', 'interets', 'seuil', 'taux', 'associes', 'prive', 'licite', 'compta', 'limites'];
+  const MSEC = ['principes', 'formule', 'liquidites', 'creances', 'stocks', 'titres', 'immobilisations', 'dettes', 'interets', 'seuil', 'taux', 'associes', 'prive', 'licite', 'aaoifi', 'compta', 'limites'];
   const CURS = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'MAD', 'DZD', 'TND', 'XOF', 'XAF', 'EGP', 'SAR', 'AED', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'TRY', 'MYR', 'IDR', 'PKR'];
   const LUN = ZAKAT.TAUX_LUNAIRE, SOL = ZAKAT.TAUX_SOLAIRE;
   const NOTES = { vente: ['n.vente', 'STK'], matiere: ['n.matiere', 'STK'], fourniture: ['n.fourniture', 'NZ'], emballage: ['n.emballage', 'NZ'], services: ['n.services', 'NZ'], transit: ['n.transit', 'STK'],
@@ -21,7 +21,7 @@
   S.chartUser = ZAKAT.CHART_IDS.includes(store.get('chart')) ? store.get('chart') : (S.lang === 'fr' ? 'pcg' : 'gen');
   try { S.needs = JSON.parse(store.get('needs') || '{}') || {}; } catch (e) { S.needs = {}; }
   /* version cabinet : méthode par sujet, seuils de matérialité, décisions par dossier, journal des décisions, contrôles confirmés, origine du prix */
-  const proReset = () => Object.assign(S, { clos: '', aj: {}, fr: null, pl: null, meth: {}, mat: Object.assign({}, RULES.MATERIALITE), dec: {}, hist: [], rapproche: false, anomVues: false, pxm: {}, pxRefOk: false, paye: 0, loan: null, loanErr: false,
+  const proReset = () => Object.assign(S, { clos: '', aj: {}, fr: null, pl: null, orig: {}, cmp: null, meth: {}, mat: Object.assign({}, RULES.MATERIALITE), dec: {}, hist: [], rapproche: false, anomVues: false, pxm: {}, pxRefOk: false, paye: 0, loan: null, loanErr: false,
     tauxPerso: false, tauxJust: '', dosOpen: new Set(), dosAuto: false, dos: [], anom: [], anomAll: [], stk: {}, metier: { lib: '', type: '', src: '' }, valo: null, rows: [], hw: null, dosKey: null });
   proReset();
 
@@ -150,10 +150,10 @@
   function renderMethod() {
     $('method').innerHTML = `<nav class="toc"><h3>${esc(t('m.toc'))}</h3>${['livre'].concat(MSEC, 'refs').map(m => `<button type="button" data-sec="${m}">${esc(t('m.' + m + '.t'))}</button>`).join('')}</nav>` +
       `<div class="m-list"><div class="m-head"><h2>${esc(t('m.h'))}</h2><p class="lead">${esc(t('m.lead'))}</p></div><section class="card" id="m-livre">${lvCard()}</section>` +
-      MSEC.map(m => `<section class="card" id="m-${m}"><h3>${esc(t('m.' + m + '.t'))}</h3><div class="prose">${t('m.' + m + '.b')}${m === 'dettes' ? grilleHTML() : ''}</div>${lvRefs(m)}</section>`).join('') +
+      MSEC.map(m => `<section class="card" id="m-${m}"><h3>${esc(t('m.' + m + '.t'))}</h3><div class="prose">${t('m.' + m + '.b')}${m === 'dettes' ? grilleHTML() : m === 'aaoifi' ? aaoifiHTML() : ''}</div>${lvRefs(m)}</section>`).join('') +
       /* références citées par le référentiel des règles, avec ce qui a été lu et ce qui ne l'a pas été ; sujets de divergence */
       `<section class="card" id="m-refs"><h3>${esc(t('m.refs.t'))}</h3><div class="prose"><p>${esc(t('ref.intro'))}</p><ul class="refs">${Object.keys(RULES.REFS).map(id => { const x = RULES.REFS[id];
-        return `<li><b>${esc(refName(id))}</b>${x.url ? ` — <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)}</a>` : ''}<br><span>${esc(t(x.lu))}</span>${x.reserve ? `<br><em>${esc(t(x.reserve))}</em>` : ''}</li>`; }).join('')}</ul>` +
+        return `<li><b>${esc(refName(id))}</b>${x.url ? ` — <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)}</a>` : ''}${x.extrait ? ` · <a href="${esc(x.extrait)}" target="_blank" rel="noopener noreferrer">${esc(t('ref.extrait'))}</a>` : ''}<br><span>${esc(t(x.lu))}</span>${x.reserve ? `<br><em>${esc(t(x.reserve))}</em>` : ''}</li>`; }).join('')}</ul>` +
       `<h4>${esc(t('ref.div.h'))}</h4><ul>${RULES.TOPICS.filter(tp => tp.div).map(tp => `<li><b>${esc(t('ru.' + tp.id + '.t'))}</b> — ${esc(t('ru.' + tp.id + '.div'))}</li>`).join('')}</ul><p>${esc(t('ref.version', { v: RULES.VERSION }))}</p></div></section>` + '</div>';
   }
   function showSection(m) {
@@ -393,7 +393,7 @@
       : Object.assign({ journals: new Map(), entries: pk.R.map(g => Object.assign(base(g), { j: '', l: '' })) }, pk.m); };
   const stateObj = () => ({ v: 2, ts: Date.now(), company: S.company, cur: S.cur, name: S.name, id: S.id, chart: S.chart, custom: S.custom ? [...S.custom.values()] : null, overrides: S.overrides, arb: S.arb, cutoff: S.cutoff, cloture: S.cloture, tauxAuto: S.tauxAuto,
     gold: S.gold, silver: S.silver, p: S.p, forme: S.forme, associes: S.associes, rc: S.rc, firstYear: S.firstYear, per: S.per, chartSeen: S.chartSeen, tab: S.tab,
-    meth: S.meth, mat: S.mat, dec: S.dec, hist: S.hist, rapproche: S.rapproche, anomVues: S.anomVues, pxm: S.pxm, pxRefOk: S.pxRefOk, paye: S.paye, loan: S.loan, tauxPerso: S.tauxPerso, tauxJust: S.tauxJust, stk: S.stk, metier: S.metier, pl: S.pl, clos: S.clos, aj: S.aj, rules: RULES.VERSION });
+    meth: S.meth, mat: S.mat, dec: S.dec, hist: S.hist, rapproche: S.rapproche, anomVues: S.anomVues, pxm: S.pxm, pxRefOk: S.pxRefOk, paye: S.paye, loan: S.loan, tauxPerso: S.tauxPerso, tauxJust: S.tauxJust, stk: S.stk, metier: S.metier, pl: S.pl, clos: S.clos, aj: S.aj, orig: S.orig, rules: RULES.VERSION });
   const readSession = () => {                 /* ancien emplacement : un seul fichier */
     try { const b = sess.get('data'); if (!b) return null; let state = null; try { state = JSON.parse(sess.get('state')); } catch (e) {} return { state, data: JSON.parse(b) }; } catch (e) { return null; }
   };
@@ -416,7 +416,7 @@
       if (st.rc) S.rc = st.rc; S.firstYear = !!st.firstYear; S.chartSeen = !!st.chartSeen; S.showInfos = null; S.fpzWho = 0; S.cls = null; S.restoredTab = st.tab;
       /* dossiers enregistrés avant la version cabinet : ces champs manquent, ils prennent leur valeur de départ */
       proReset(); Object.assign(S, { meth: st.meth || {}, mat: Object.assign({}, RULES.MATERIALITE, st.mat || {}), dec: st.dec || {}, hist: Array.isArray(st.hist) ? st.hist : [], rapproche: !!st.rapproche, anomVues: !!st.anomVues,
-        pxm: st.pxm || {}, pxRefOk: !!st.pxRefOk, paye: st.paye || 0, loan: st.loan || null, tauxPerso: !!st.tauxPerso, tauxJust: st.tauxJust || '', stk: st.stk || {}, metier: litMetier(st.metier), pl: st.pl && typeof st.pl === 'object' ? st.pl : null, clos: ['oui', 'non'].includes(st.clos) ? st.clos : '', aj: litAj(st.aj), per: litPer(st.per, st) });
+        pxm: st.pxm || {}, pxRefOk: !!st.pxRefOk, paye: st.paye || 0, loan: st.loan || null, tauxPerso: !!st.tauxPerso, tauxJust: st.tauxJust || '', stk: st.stk || {}, metier: litMetier(st.metier), pl: st.pl && typeof st.pl === 'object' ? st.pl : null, clos: ['oui', 'non'].includes(st.clos) ? st.clos : '', aj: litAj(st.aj), per: litPer(st.per, st), orig: Object.fromEntries(Object.entries(st.orig || {}).filter(x => RULES.ORIGINES.includes(x[1]))) });
       refresh(true); setInputs(); renderAssoc(); renderCols(); renderMeth(); loadPx(true);
       if (S.custom) { $('btn-mapclear').hidden = false; const ms = $('map-status'); ms.hidden = false; ms.textContent = t('s1.map.ok', { n: S.custom.size }); }
       return true;
@@ -547,7 +547,7 @@
       const inp = $('as-fpz-' + i); if (inp && document.activeElement !== inp) inp.value = fmtIn(a.fpz);
     });
     pipeline(recalc); afterCompute();
-    renderInfo(); renderResult(); renderCalc(); renderHints(); renderStock(); renderEnc(); renderDossiers(); renderChecks(); renderSyn(); renderFia(); renderLoan(); renderForme(); renderLicite(); renderNisab(); updateAssoc(); renderPaye(); renderHist();
+    renderInfo(); renderResult(); renderCalc(); renderHints(); renderStock(); renderOri(); renderEnc(); renderDossiers(); renderChecks(); renderSyn(); renderFia(); renderLoan(); renderForme(); renderLicite(); renderNisab(); updateAssoc(); renderPaye(); renderHist();
     $('fpz-total').textContent = fpzTotal(); fpzHints();
     renderAccounts();
     if (S.tab === 'rapport') renderReport();
@@ -597,6 +597,7 @@
     rows.push(['–', t('l.dct'), cnt('DCT') + (tt.INT ? ' · ' + t('l.src.accr', { amount: money(tt.INT) }) : ''), r.dctBilan, '', 'dettes']);
     if (p.partCT) rows.push(['–', t('l.ct'), t('l.src.entered'), p.partCT, '', 'dettes']);
     if (r.ajDet) rows.push(['–', t('rc.ajdet'), t('l.src.entered'), r.ajDet, '', 'dettes']);
+    if (r.origine && r.origine.nonDeduit) rows.push(['+', t('rc.origine'), t('l.src.ori', { pct: pct(r.origine.ratio, 2) }), r.origine.nonDeduit, '', 'aaoifi']);
     rows.push(['=', t('l.fz'), '', r.fcz, 'tot']);
     rows.push(['+', t('l.intpay'), '', r.interetsAPayer, r.interetsAPayer ? '' : 'zero', 'interets']);
     rows.push(['–', t('l.intrec'), '', p.interetsRecus, p.interetsRecus ? '' : 'zero', 'interets']);
@@ -611,7 +612,7 @@
   }
   /* ----- Composition de la fortune zakatable : ouverte depuis le montant ----- */
   /* composition de la fortune : libellé d'une correction, et état d'un compte (arbitrage encore attendu, sinon décision prise). Sert au panneau et au rapport. */
-  const FZ_AJ = { valeurTIT: 'rc.tit', creancesPerdues: 'rc.depcre', stockHors: 'stk.hors', ajliq: 'rc.ajliq', ajcre: 'rc.ajcre', ajdet: 'rc.ajdet', complementStocks: 'rc.stock', stocksInvendus: 'rc.invendus', valeurTLT: 'fz.tlt', partCT: 'rc.ct', interetsCourus: 'fz.intcourus', interetsAutres: 'rc.intpaid', interetsRecus: 'rc.intrec' };
+  const FZ_AJ = { valeurTIT: 'rc.tit', creancesPerdues: 'rc.depcre', stockHors: 'stk.hors', ajliq: 'rc.ajliq', ajcre: 'rc.ajcre', ajdet: 'rc.ajdet', complementStocks: 'rc.stock', stocksInvendus: 'rc.invendus', valeurTLT: 'fz.tlt', partCT: 'rc.ct', origine: 'rc.origine', interetsCourus: 'fz.intcourus', interetsAutres: 'rc.intpaid', interetsRecus: 'rc.intrec' };
   const fzAjout = a => a.id === 'ratioTLT' ? t('fz.ratio', { pct: pctf(S.res.p.ratioTitresLT * 100, 1) }) : t(FZ_AJ[a.id]);
   const fzEtat = x => { const e = x.via ? S.ap.etats.get(x.via) : null; return e && (e.st === 'todo' || e.st === 'reco') ? t('ds.' + e.st) : x.partie || x.modifie || (e && e.src === 'user') ? rowOrigin(x) : ''; };
   const fzLivre = l => l.livre == null ? '' : t('stk.remp', { amount: money(l.livre) });      /* stock réel à la place du montant comptable */
@@ -620,7 +621,7 @@
     const r = S.res, C = ZAKAT.composition(S.rows, r), neg = v => v < 0 ? sgn(v) : money(v);
     const lien = x => { const d = S.dos.find(q => q.id === x.via || q.key === x.key.split('#')[0]); return d ? 'dos:' + d.id : 'acc:' + x.compte; };
     const cpt = (x, v, why) => `<tr><td><button type="button" class="link" data-go="${esc(lien(x))}"><b class="num">${esc(x.compte)}</b> <bdi>${esc(x.lib || '—')}</bdi></button>${why ? `<span class="src">${esc(why)}</span>` : ''}</td><td class="amt num">${v}</td></tr>`;
-    const aj = a => `<tr class="aj"><td>${esc(fzAjout(a))}<span class="src">${esc(t(a.id === 'interetsCourus' || a.id === 'ratioTLT' ? 'fz.rule' : 'l.src.entered'))}</span></td><td class="amt num">${sgn(a.montant)}</td></tr>`;
+    const aj = a => `<tr class="aj"><td>${esc(fzAjout(a))}<span class="src">${esc(t(a.id === 'interetsCourus' || a.id === 'ratioTLT' || a.id === 'origine' ? 'fz.rule' : 'l.src.entered'))}</span></td><td class="amt num">${sgn(a.montant)}</td></tr>`;
     const why = fzEtat, par = (a, b) => Math.abs(b.montant) - Math.abs(a.montant);
     $('fz-date').textContent = t('r.at', { date: fmtDate(S.cutoff) }) + ' · ' + (S.sample ? t('r.sample') : $('p-company').value.trim() || S.name || '');
     $('fz-total').textContent = money(r.fczCorrigee);
@@ -721,6 +722,8 @@
     amount(d.stockVente > 0 && Mt.stocks === 'vente', 'stock', 'stocks', b('stock', { amount: money(d.stockVente) }) + (valoTxt() ? ' ' + valoTxt() : '') + (A.stockRule && S.valo.taux > 0 ? ' ' + t('k.stock.regle') : ''));
     amount(d.emprunts > 0, 'ct', 'dettes', b('ct', { amount: money(d.emprunts) }) + (d.partCT > 0 ? ' ' + t('k.ct.est', { est: money(d.partCT) }) : ''));
     if (d.partCTIsolee > 0) add('info', 'ctiso', 'dettes', b('ctiso', { amount: money(d.partCTIsolee) }));
+    if (parOrigine() && !oriVide()) { const q = oriOuvertes(), v = { n: q.length, amount: money(ZAKAT.r2(q.reduce((s, l) => s + l.montant, 0))), nd: money(S.res.origine ? S.res.origine.nonDeduit : 0) }; add(q.length ? 'todo' : 'done', 'origdet', 'aaoifi', t('k.origdet.' + (q.length ? 'b' : 'ok'), v), { act: ['ori', t('og.open')] }); }
+    if (parOrigine() && p.stocksInvendus > 0) add('info', 'aalent', 'aaoifi', b('aalent', { amount: money(p.stocksInvendus) }));
     amount(d.interetsPayes > 0, 'intpaid', 'interets', b('intpaid', { amount: money(d.interetsCharges), net: money(d.interetsPayes) }));
     if (d.titresLT) {
       const ch = p.valeurTLT != null || p.ratioTitresLT !== ZAKAT.DEFAULTS.ratioTitresLT, sel = ch ? 'yes' : A.tlt || null;
@@ -732,6 +735,7 @@
     if (p.moisActivite) add('done', 'shortdone', 'taux', b('shortdone', { n: numf(p.moisActivite) }), { arb: 1, opts: O('short', ['yes', 'no'], { n: numf(p.moisActivite) }), sel: 'yes' });
     else if (j && !f.hasAN && mois > 0 && mois < 12) add(A.short === 'no' ? 'done' : 'todo', 'short', 'taux', b('short', { n: mois }), { arb: 1, opts: O('short', ['yes', 'no'], { n: mois }), sel: A.short === 'no' ? 'no' : null });
     const natP = perNature(), nP = perJours();
+    if (nP > 372 && !p.moisActivite && !S.sample) { const v = { n: numf(nP), date: fmtDate(CALENDRIER.finAnnee(perDu())) }; add(A.longyear === 'fait' ? 'done' : 'todo', 'longyear', 'taux', b('longyear', v), { arb: 1, opts: O('longyear', ['fait', 'reste'], v), sel: A.longyear || null }); }
     if (natP === 'autre' && nP < 353 && !p.moisActivite && (A.perlib === 'prorata' || !S.tauxPerso)) { const v = { n: numf(nP), rate: pct(prorataJ(), 4) }; add(A.perlib ? 'done' : 'todo', 'perlib', 'taux', b('perlib', v), { arb: 1, opts: O('perlib', ['plein', 'prorata'], v), sel: A.perlib || 'plein' }); }
     if (S.tauxPerso) add(S.tauxJust.trim() ? 'done' : 'todo', 'ratecustom', 'taux', b('ratecustom', { rate: pct(p.taux, 4) }));
     if (!p.moisActivite && !S.tauxPerso) {
@@ -751,6 +755,7 @@
     info(d.dividendes > 0 && !qd('divp'), 'div', 'dettes', { amount: money(d.dividendes) });
     if (qd('pca')) { if (d.regulActif) add('info', 'regul', 'creances', t('k.regul.a', { asset: money(d.regulActif) })); }
     else info(d.regulActif || d.regulPassif, 'regul', 'creances', { asset: money(d.regulActif), liab: money(d.regulPassif) });
+    { const x = S.rows.filter(q => q.tags.indexOf('regula') >= 0 && q.side === 'D' && q.cat === 'NZ'); info(x.length && Mt.prepaye === 'exclure', 'prepaye', 'aaoifi', { amount: money(ZAKAT.r2(x.reduce((s, q) => s + q.solde, 0))) }); }
     info(d.enCoursServices > 0, 'services', 'stocks', { amount: money(d.enCoursServices) });
     info(d.provisions > 0 && !qd('prov15'), 'prov', 'dettes', { amount: money(d.provisions) });
     info(r.t.INT, 'accr', 'interets', { amount: money(r.t.INT) });
@@ -917,6 +922,7 @@
 
 /*{{PERIODE}}*/
 /*{{PRO}}*/
+/*{{ORIGINE}}*/
 /*{{REPORT}}*/
 /*{{CLIENT}}*/
 /*{{LIVRE}}*/
@@ -1093,7 +1099,7 @@
     const o = e.target.closest('button[data-arb]'); if (o) { arbitrate(o.dataset.arb, o.dataset.v); return; }
     const b = e.target.closest('button[data-act]'); if (!b) return;
     const a = b.dataset.act;
-    if (a === 'stk') { allerA('stk'); return; }
+    if (a === 'stk' || a === 'ori') { allerA(a); return; }
     if (a === 'first') S.firstYear = true;
     if (a === 'seen' || a === 'accounts') { S.chartSeen = true; $('acc-card').open = true; if (a === 'accounts') S.open.add('UNK'); renderAccounts(); $('acc-card').scrollIntoView({ block: 'start' }); }
     setInputs(); refresh();
@@ -1138,7 +1144,7 @@
 
   /* ----- Démarrage ----- */
   { const st = document.createElement('style'); st.textContent = RP_CSS + PDF_CSS + CL_CSS + CLP_CSS; document.head.appendChild(st); }
-  setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindDossiers(); bindGestion(); bindLots(); bindVersions(); bindEnc(); applyStatic(); renderGuide(); renderMethod();
+  setLocale(); buildFields(); bindAll(); bindPro(); bindLivre(); bindDossiers(); bindGestion(); bindLots(); bindVersions(); bindEnc(); bindOri(); applyStatic(); renderGuide(); renderMethod();
   let restored = false;
   PJ.id = store.get('active') || newId();
   S.booting = true; loadEmpty(); S.booting = false;                    /* départ à zéro, le temps de retrouver le projet en cours */

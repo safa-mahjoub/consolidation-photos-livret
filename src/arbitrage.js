@@ -73,9 +73,14 @@ const ARBITRAGE = (() => {
     return { rows: out, etats };
   }
 
+  /* Assiette obtenue si les lignes d'un dossier devenaient L. Avec la règle de l'origine des dettes, la part déductible dépend de toute la balance :
+     l'assiette est alors recalculée en entier. */
+  const assietteAvec = (d, row, L, res, p) => Z.compute(res.rows.filter(r => r.key.split('#')[0] !== d.key).concat(L.map(([cat, s], i) => Object.assign({}, row, { key: i ? d.key + '#' + i : d.key, cat, solde: s / 100, montant: s / 100 * Z.CATS[cat].sens || 0 }))), p).fczCorrigee;
+  const mesure = (d, row, res, p) => p.orig && res && res.rows ? L => cents(assietteAvec(d, row, L, res, p)) : L => poidsLignes(L, p) + corrStock(row, L, p);
+
   /* Incidence de chaque réponse possible d'un dossier, par rapport au calcul en cours : écart d'assiette et écart de zakât. */
   function incidences(d, row, e, res, p) {
-    const L0 = e && e.lignes ? e.lignes : [[row.cat, cents(row.solde)]], tot = L => poidsLignes(L, p) + corrStock(row, L, p), cur = tot(L0);
+    const L0 = e && e.lignes ? e.lignes : [[row.cat, cents(row.solde)]], tot = mesure(d, row, res, p), cur = tot(L0);
     return d.opts.map(o => {
       const choisi = e && e.opt && e.opt.id === o.id && e.src === 'user';
       const v = tot(lignes(d, row, o, choisi ? e.part : null, choisi ? e.valeur : null)), delta = (v - cur) / 100;
@@ -85,8 +90,8 @@ const ARBITRAGE = (() => {
   }
   /* Plage d'un dossier non tranché : contribution la plus faible et la plus forte parmi les réponses que la méthode admet (montant retenu en entier
      ou pas du tout quand la réponse admet un montant partiel). */
-  function plage(d, row, e, p) {
-    const L0 = e && e.lignes ? e.lignes : [[row.cat, cents(row.solde)]], tot = L => poidsLignes(L, p) + corrStock(row, L, p), cur = tot(L0);
+  function plage(d, row, e, p, res) {
+    const L0 = e && e.lignes ? e.lignes : [[row.cat, cents(row.solde)]], tot = mesure(d, row, res, p), cur = tot(L0);
     let min = cur, max = cur;
     for (const o of d.opts) for (const part of (d.part && o.rest ? [null, 0] : [null])) { const v = tot(lignes(d, row, o, part, null)); if (v < min) min = v; if (v > max) max = v; }
     return { min: (min - cur) / 100, max: (max - cur) / 100 };
@@ -98,23 +103,27 @@ const ARBITRAGE = (() => {
      mini / maxi : ce que deviendrait la zakât si les dossiers encore ouverts recevaient leur réponse la plus basse ou la plus haute.
      hyp : hypothèses chiffrées encore ouvertes venant d'ailleurs que des dossiers ({ id, min, max } en écart d'assiette). */
   function synthese(ctx) {
-    const { cls, dossiers, dec, p, res, hyp } = ctx, ap = ctx.applique, P0 = Object.assign({}, p, { complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, valeurTIT: null, valeurTLT: null, stk: null, aj: null,
+    const { cls, dossiers, dec, p, res, hyp } = ctx, ap = ctx.applique, P0 = Object.assign({}, p, { complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, valeurTIT: null, valeurTLT: null, stk: null, aj: null, orig: null,
       ratioTitresLT: Z.DEFAULTS.ratioTitresLT, associes: p.associes });
     /* traitement standard : catégorie par défaut de chaque compte, dossiers à leur traitement automatique */
     const std = cls.rows.map(r => r.cat === r.defCat ? r : Object.assign({}, r, { cat: r.defCat, montant: r.solde * Z.CATS[r.defCat].sens || 0, modifie: false }));
     const a0 = appliquer(std, dossiers, {}, P0), r0 = Z.compute(a0.rows, P0);
     const retr = [], add = (type, id, label, v, x) => { v = Math.round(v * 100) / 100; if (Math.abs(v) >= 0.005) retr.push(Object.assign({ type, id, label, montant: v }, x || {})); };
     const byKey = new Map(); for (const d of dossiers) byKey.set(d.key, d);
+    /* part des dettes non déduite d'après leur origine : rattachée à la décision qui a fait entrer la dette, le reste sur une ligne propre */
+    const nd = new Map(); if (res.origine) for (const l of res.origine.lignes) { const k = l.key.split('#')[0]; nd.set(k, (nd.get(k) || 0) + cents(l.nonDeduit)); }
+    const prend = k => { const v = nd.get(k) || 0; nd.delete(k); return v / 100; };
     for (const r of cls.rows) {
       const d = byKey.get(r.key);
-      if (d) { const e = ap.etats.get(d.id), e0 = a0.etats.get(d.id); if (e && e0) add(e.src === 'manuel' ? 'manuel' : 'dossier', d.id, r.compte, e.contrib - e0.contrib, { compte: r.compte, lib: r.lib, opt: e.opt ? e.opt.id : null, dtype: d.tx }); }
-      else if (r.cat !== r.defCat) add('manuel', r.key, r.compte, (Z.poids(r.cat, p) - Z.poids(r.defCat, p)) * r.solde, { compte: r.compte, lib: r.lib, cat: r.cat });
+      if (d) { const e = ap.etats.get(d.id), e0 = a0.etats.get(d.id); if (e && e0) { const v = e.contrib - e0.contrib; add(e.src === 'manuel' ? 'manuel' : 'dossier', d.id, r.compte, v + (Math.abs(v) >= 0.005 ? prend(r.key) : 0), { compte: r.compte, lib: r.lib, opt: e.opt ? e.opt.id : null, dtype: d.tx }); } }
+      else if (r.cat !== r.defCat) add('manuel', r.key, r.compte, (Z.poids(r.cat, p) - Z.poids(r.defCat, p)) * r.solde + prend(r.key), { compte: r.compte, lib: r.lib, cat: r.cat });
     }
     const sans = !!p.sansDettes, si = !!p.sansInterets;
     add('corr', 'stk', 'stockreel', res.stockCorr || 0);
     add('corr', 'ajliq', 'ajliq', res.ajLiq || 0); add('corr', 'ajcre', 'ajcre', res.ajCre || 0); add('corr', 'ajdet', 'ajdet', -(res.ajDet || 0));
     add('corr', 'complementStocks', 'stock', p.complementStocks || 0);
-    add('corr', 'partCT', 'ct', sans ? 0 : -(p.partCT || 0));
+    add('corr', 'partCT', 'ct', sans ? 0 : -(p.partCT || 0) + prend('partCT'));
+    { let v = 0; for (const x of nd.values()) v += x; add('corr', 'origine', 'origine', v / 100); }
     add('corr', 'creancesPerdues', 'depcre', -(p.creancesPerdues || 0));
     add('corr', 'stocksInvendus', 'invendus', -(p.stocksInvendus || 0));
     add('corr', 'interetsAutres', 'intpaid', si || sans ? 0 : (p.interetsAutres || 0));
@@ -128,7 +137,7 @@ const ARBITRAGE = (() => {
     let dMin = 0, dMax = 0, ouverts = 0;
     for (const d of dossiers) {
       const e = ap.etats.get(d.id); if (!e || e.st === 'fait' || e.st === 'manuel' || e.st === 'auto') continue;
-      const row = cls.rows.find(r => r.key === d.key), g = plage(d, row, e, p); dMin += cents(g.min); dMax += cents(g.max); ouverts++;
+      const row = cls.rows.find(r => r.key === d.key), g = plage(d, row, e, p, res); dMin += cents(g.min); dMax += cents(g.max); ouverts++;
     }
     for (const h of hyp || []) { dMin += cents(Math.min(0, h.min)); dMax += cents(Math.max(0, h.max)); ouverts++; }
     const fzMin = (cents(res.fczCorrigee) + dMin) / 100, fzMax = (cents(res.fczCorrigee) + dMax) / 100;
@@ -175,9 +184,10 @@ const ARBITRAGE = (() => {
      Rapproche chaque dette du bilan de la grille du référentiel. lignes : une par compte de la grille ({ id, v, bilan, deduit, comptes }) ; autres : dettes
      hors grille, une par compte. deduit : ce que le calcul retranche vraiment, hors intérêts. total : somme des montants déduits.
      cls : lignes d'origine ; app : lignes après arbitrage ; pcg : la numérotation est celle du plan français. */
-  function grilleDettes(cls, app, p, pcg) {
+  function grilleDettes(cls, app, p, pcg, origine) {
     const L = R.DETTES.map(g => ({ id: g.id, v: g.v, bilan: 0, deduit: 0, comptes: [] })), by = {}, autres = []; for (const l of L) by[l.id] = l;
     const ded = new Map(); for (const r of app) if (!p.sansDettes && r.cat === 'DCT') { const k = r.key.split('#')[0]; ded.set(k, (ded.get(k) || 0) + cents(r.montant)); }
+    let ndCT = 0; if (origine) for (const l of origine.lignes) { const k = l.key.split('#')[0], n = cents(l.nonDeduit); if (k === 'partCT') ndCT = n; else ded.set(k, (ded.get(k) || 0) - n); }
     for (const r of cls) {
       const has = x => r.tags.indexOf(x) >= 0, m = -cents(r.solde), g = pcg ? R.dette(r.compte) : null, d = ded.get(r.key) || 0;
       if (!(m > 0) || r.defCat === 'RES') { if (d) autres.push({ compte: r.compte, lib: r.lib, v: 'C', bilan: 0, deduit: d }); continue; }
@@ -185,7 +195,7 @@ const ARBITRAGE = (() => {
       if (g) { const l = by[g.id]; l.bilan += m; l.deduit += d; l.comptes.push({ compte: r.compte, lib: r.lib, bilan: m / 100, deduit: d / 100 }); }
       else autres.push({ compte: r.compte, lib: r.lib, v: r.defCat === 'INT' || has('prov') ? 'N' : has('cc') || has('avr') || has('div') || has('regulp') || has('banque') || r.defCat === 'DLT' || (pcg && /^41/.test(r.compte)) ? 'A' : 'C', bilan: m, deduit: d });
     }
-    const ct = p.sansDettes ? 0 : cents(p.partCT || 0); if (ct) { if (pcg) by['164'].deduit += ct; else autres.push({ compte: '', lib: null, ct: true, v: 'C', bilan: 0, deduit: ct }); }
+    const ct = p.sansDettes ? 0 : cents(p.partCT || 0) - ndCT; if (ct) { if (pcg) by['164'].deduit += ct; else autres.push({ compte: '', lib: null, ct: true, v: 'C', bilan: 0, deduit: ct }); }
     const nd = p.sansDettes || !p.aj ? 0 : cents(p.aj.det || 0); if (nd) autres.push({ compte: '', lib: null, aj: true, v: 'C', bilan: 0, deduit: nd });
     let total = 0; for (const l of L.concat(autres)) { total += l.deduit; l.bilan /= 100; l.deduit /= 100; }
     return { lignes: L, autres, total: total / 100 };

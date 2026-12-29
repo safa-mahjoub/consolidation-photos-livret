@@ -33,7 +33,7 @@
   const court = s => String(s).split(' — ')[0];
   const moins = v => v < -0.004 ? '– ' + money(-v) : money(v);
   /* incidence sur la zakât des réponses encore possibles à un dossier ouvert */
-  function clEcart(d, e) { const row = S.cls.rows.find(q => q.key === d.key); if (!row) return null; const g = ARBITRAGE.plage(d, row, e, methP()), a = -zkDelta(-g.min), b = -zkDelta(-g.max); return { min: a, max: b, w: Math.max(Math.abs(g.min), Math.abs(g.max)) }; }
+  function clEcart(d, e) { const row = S.cls.rows.find(q => q.key === d.key); if (!row) return null; const g = ARBITRAGE.plage(d, row, e, methP(), S.res), a = -zkDelta(-g.min), b = -zkDelta(-g.max); return { min: a, max: b, w: Math.max(Math.abs(g.min), Math.abs(g.max)) }; }
   function clTrait(x) {
     const e = x.via ? S.ap.etats.get(x.via) : null, d = x.via ? S.dos.find(q => q.id === x.via) : null;
     if (e && (e.st === 'todo' || e.st === 'reco')) return t('cr.t.conf');
@@ -111,14 +111,14 @@
       const ls = g.lignes.filter(l => Math.abs(l.montant) >= 0.005 || l.livre).sort((a, b) => Math.abs(b.montant) - Math.abs(a.montant)), vus = ls.length > CL_MAX + 1 ? ls.slice(0, CL_MAX) : ls, reste = ls.slice(vus.length);
       for (const l of vus) add([l.row.compte, l.row.lib || '—', moins(g.id === 'DCT' ? -l.montant : l.montant), l.livre == null ? clTrait(l.row) : fzLivre(l)]);
       if (reste.length) { const v = ZAKAT.r2(reste.reduce((q, l) => q + l.montant, 0)); add(['', t('cr.reste', { n: reste.length }), moins(g.id === 'DCT' ? -v : v), t('cr.voir')]); }
-      for (const a of g.ajouts) add(['', fzAjout(a), moins(g.id === 'DCT' ? -a.montant : a.montant), t(a.id === 'interetsCourus' || a.id === 'ratioTLT' ? 'fz.rule' : a.id === 'complementStocks' && S.arb.stockRule ? 'cr.t.marge' : 'cr.t.saisi')]);
+      for (const a of g.ajouts) add(['', fzAjout(a), moins(g.id === 'DCT' ? -a.montant : a.montant), t(a.id === 'interetsCourus' || a.id === 'ratioTLT' || a.id === 'origine' ? 'fz.rule' : a.id === 'complementStocks' && S.arb.stockRule ? 'cr.t.marge' : 'cr.t.saisi')]);
       add(['', t('cr.s.' + g.id), moins(g.id === 'DCT' ? -g.total : g.total), ''], 'tot');
     }
     const plus = CP.groupes.filter(g => g.id !== 'DCT'), dct = CP.groupes.find(g => g.id === 'DCT'), sP = ZAKAT.r2(plus.reduce((s, g) => s + g.total, 0));
     const b3 = [{ eye: t('cr.3') }, { h2: t('cr.from', { fz: moins(r.fczCorrigee) }) }];
     if (rows.length) b3.push({ tab: { cls: 'cl-t4', head: [t('rp.col.account'), t('cr.c.poste'), t('rp.col.amount'), t('cr.c.trait')], n: 2, rows, rc: cls } });
     b3.push({ box: (plus.length > 1 ? [[t('cr.box.plus'), plus.map((g, i) => i ? sgn(g.total) : moins(g.total)).join(' ') + ' = ' + moins(sP)]] : []).concat([[t('cr.box.net'), dct ? `${moins(sP)} – ${money(-dct.total)} = ${moins(r.fczCorrigee)}` : moins(r.fczCorrigee)]]) });
-    b3.push({ h3: t('cr.hyp.h') }, { p: t(methP().sansDettes ? 'cr.hyp.nodebt' : 'cr.hyp.p') + (CP.groupes.some(g => g.id === 'STK') ? '' : ' ' + t('cr.hyp.nostk')) + (metierTxt() && S.p.complementStocks > 0 ? ' ' + t('cr.hyp.metier', { x: metierTxt() }) : '') + (S.arb.stockRule && S.p.complementStocks > 0 ? ' ' + t('cr.hyp.stk', { achat: money(S.valo.achat), taux: pct(S.valo.taux, 2), val: money(S.valo.valeur) }) : '') + ' ' + (S.pl ? plSource() : t('cr.src', { file: S.name })) });
+    b3.push({ h3: t('cr.hyp.h') }, { p: t(methP().sansDettes ? 'cr.hyp.nodebt' : 'cr.hyp.p') + (r.origine ? ' ' + t('cr.hyp.ori', { amount: money(r.origine.nonDeduit) }) : '') + (CP.groupes.some(g => g.id === 'STK') ? '' : ' ' + t('cr.hyp.nostk')) + (metierTxt() && S.p.complementStocks > 0 ? ' ' + t('cr.hyp.metier', { x: metierTxt() }) : '') + (S.arb.stockRule && S.p.complementStocks > 0 ? ' ' + t('cr.hyp.stk', { achat: money(S.valo.achat), taux: pct(S.valo.taux, 2), val: money(S.valo.valeur) }) : '') + ' ' + (S.pl ? plSource() : t('cr.src', { file: S.name })) });
     m.secs.push({ b: b3, page: 1 });
 
     /* 4 */

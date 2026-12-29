@@ -10,9 +10,9 @@
     S.hist.push(Object.assign({ at: nowIso(), by: S.by.trim(), type, objet, de: de || '', a: a || '' }, x || {}));
     if (S.hist.length > 600) S.hist.splice(0, S.hist.length - 600);
   }
-  const ZERO_CORR = { complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, valeurTIT: null, valeurTLT: null, stk: null, aj: null };
+  const ZERO_CORR = { complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, valeurTIT: null, valeurTLT: null, stk: null, aj: null, orig: null };
   /* paramètres du calcul selon la méthode : stocks laissés au coût → le complément d'évaluation au prix de vente n'est pas appliqué */
-  const methP = () => { const k = stkActif(), q = Object.assign({}, S.p, RULES.parametres(S.meth), { associes: S.associes, stk: k, aj: ajActif() }); if (toutVente()) q.complementStocks = 0; return q; };
+  const methP = () => { const k = stkActif(), q = Object.assign({}, S.p, RULES.parametres(S.meth), { associes: S.associes, stk: k, aj: ajActif() }); if (toutVente()) q.complementStocks = 0; if (parOrigine()) q.orig = oriDe; return q; };
   /* ----- Stock réel saisi par l'utilisateur -----
      S.stk = { date : { v, hors, base, just, ajout } }. Le stock saisi remplace celui de la comptabilité ; le solde du fichier n'est pas modifié. La correction
      reste appliquée quand la date du calcul change (le point « Stock corrigé » demande alors de la vérifier), jusqu'à une nouvelle saisie ou un retour
@@ -33,7 +33,7 @@
   const grilleHTML = () => `<h4>${esc(t('de.t'))}</h4><p>${esc(t('de.p'))}</p><div class="scroll"><table class="grille"><thead><tr><th>${esc(t('rp.col.account'))}</th><th>${esc(t('de.c.nat'))}</th><th>${esc(t('de.c.ded'))}</th></tr></thead><tbody>${RULES.DETTES.map(g => `<tr><td>${g.id}</td><td>${esc(t('de.n.' + g.id))}</td><td>${esc(detteV(g))}</td></tr>`).join('')}</tbody></table></div>`;
   /* lignes du tableau : la grille entière, avec les montants du dossier, puis les dettes hors grille */
   function grilleRows() {
-    const pcg = !S.custom && (S.chart === 'pcg' || S.chart === 'dz'), G = ARBITRAGE.grilleDettes(S.cls.rows, S.rows, S.res.p, pcg), m = v => Math.abs(v) >= 0.005 ? money(v) : '—', z = (l, v) => l.bilan || l.deduit ? money(v) : '—';
+    const pcg = !S.custom && (S.chart === 'pcg' || S.chart === 'dz'), G = ARBITRAGE.grilleDettes(S.cls.rows, S.rows, S.res.p, pcg, S.res.origine), m = v => Math.abs(v) >= 0.005 ? money(v) : '—', z = (l, v) => l.bilan || l.deduit ? money(v) : '—';
     const rows = (pcg ? G.lignes : []).map(l => [l.id, t('de.n.' + l.id), detteV(l), m(l.bilan), z(l, l.deduit)]);
     for (const a of G.autres.slice().sort((x, y) => y.bilan - x.bilan)) rows.push([a.compte, a.ct ? t('rc.ct') : a.aj ? t('rc.ajdet') : a.lib || '—', detteAutre(a.v), m(a.bilan), money(a.deduit)]);
     return { rows, total: G.total, pcg, n: pcg ? G.lignes.length : 0 };
@@ -90,7 +90,7 @@
   function hyps(L) {
     const d = S.det, out = [], todo = id => L.some(c => c.id === id && c.st === 'todo');
     if (todo('stock') && d.coef && d.complementStocks > 0) out.push(S.arb.stockRule ? { id: 'stock', min: -d.complementStocks, max: 0 } : { id: 'stock', min: 0, max: d.complementStocks });
-    if (todo('ct') && d.partCT > 0) out.push({ id: 'ct', min: -d.partCT, max: 0 });
+    if (todo('ct') && d.partCT > 0) out.push({ id: 'ct', min: -d.partCT * partDed({ key: 'partCT', tags: ['emprunt'] }), max: 0 });
     if (todo('depcre') && d.depCreances > 0) out.push({ id: 'depcre', min: -d.depCreances, max: 0 });
     return out;
   }
@@ -117,7 +117,7 @@
       hawlDispo: j && !!f.dmin, hawlRequis: M.nisab !== 'fin', hawlSous: hw && hw.h ? hw.h.sous.length : 0 };
   }
   function afterCompute() {
-    const L = checks();
+    S.cmp = comparer(); const L = checks();
     S.syn = S.empty ? null : ARBITRAGE.synthese({ cls: S.cls, dossiers: S.dos, dec: S.dec, p: methP(), res: S.res, applique: S.ap, hyp: hyps(L) });
     S.fia = ARBITRAGE.fiabilite(facts(L));
     return L;
@@ -357,6 +357,7 @@
     else if (k === 'field') { focus = $(v); el = focus && focus.closest('.field'); }
     else if (k === 'enc') { el = $('enc-box'); focus = el.querySelector('input'); }
     else if (k === 'stk') { el = $('stk-box'); el.open = true; focus = el.querySelector('table input'); }
+    else if (k === 'ori') { el = $('ori-box'); el.open = true; focus = el.querySelector('select, button:not(.i)'); }
     else if (k === 'acc') {
       const card = $('acc-card'), r = S.rows.find(x => x.compte === v); card.open = true; S.open.add(v === 'UNK' || (r && r.inconnu) ? 'UNK' : r ? r.cat : 'UNK'); renderAccounts();
       const td = v === 'UNK' ? null : [...document.querySelectorAll('#accounts td.c')].find(x => x.textContent === v); el = td ? td.closest('tr') : document.querySelector('#accounts .grp.unk') || card; focus = el.querySelector('select');
@@ -454,9 +455,9 @@
     if (S.kind !== 'journal' || S.empty || !S.ds.dmin || !S.cutoff) return null;
     const P = methP(), decs = new Map();
     for (const d of S.dos) { const e = S.ap.etats.get(d.id); if (e && e.opt && e.opt.cat && e.part == null && e.valeur == null && (e.src === 'user' || e.src === 'auto')) decs.set(d.key, e.opt.cat); }
-    const key = [S.cutoff, perDu(), P.ratioTitresLT, P.sansDettes, JSON.stringify([...decs]), JSON.stringify(RULES.methode(S.meth)), S.res.nisab].join('|');
+    const key = [S.cutoff, perDu(), P.ratioTitresLT, P.sansDettes, JSON.stringify([...decs]), JSON.stringify(RULES.methode(S.meth)), S.res.origine ? S.res.origine.ratio + JSON.stringify(S.orig) : '', S.res.nisab].join('|');
     if (S.hw && S.hw.cls === S.cls && S.hw.key === key) return S.hw;
-    const s = ANALYSE.serie(S.ds, S.cutoff, ARBITRAGE.categoriseur(S.overrides, S.chart, S.custom, S.meth, decs), P, S.pr, perDu());
+    const s = ANALYSE.serie(S.ds, S.cutoff, ARBITRAGE.categoriseur(S.overrides, S.chart, S.custom, S.meth, decs), S.res.origine ? Object.assign({}, P, { partDette: (c, side) => partDed(S.cls.rows.find(r => r.key === c + '|' + side) || { key: c + '|' + side, compte: c, lib: (S.pr.P.get(c) || {}).lib || '', tags: ZAKAT.ruleFor(c, S.chart, (S.pr.P.get(c) || {}).lib || '', '', S.custom)[3] }) }) : P, S.pr, perDu());
     const libs = new Map(S.bals.map(b => [b.compte, b.lib])), lib = c => libs.get(c) || (S.pr.P.get(c) || {}).lib || '';
     const h = s && S.res.nisab > 0 ? ANALYSE.hawl(s, S.res.nisab) : null;
     const v = (s ? ANALYSE.variations(s, lib) : []).map(x => Object.assign(x, { comptes: x.comptes.map(c => Object.assign(c, { ctl: ANALYSE.controle(c.compte, ZAKAT.ruleFor(c.compte, S.chart, c.lib, '', S.custom)[3], c.lib, S.chart) })) }));

@@ -111,6 +111,13 @@
             <div class="field"><label for="stk-just" data-i18n="stk.just"></label><input type="text" id="stk-just" maxlength="600"><span class="hint" data-i18n="stk.just.hint"></span></div></div>
             <div class="row"><button type="button" id="btn-stk-reset" data-i18n="stk.reset"></button></div>
           </details>
+          <details class="sub" id="ori-box" hidden>
+            <summary><span data-i18n="og.h"></span><button type="button" class="i" data-m="aaoifi">i</button><span class="num end" id="ori-sum"></span></summary>
+            <p class="muted small" data-i18n="og.p"></p>
+            <div class="scroll"><table class="calc lic stk ori" id="ori-table"></table></div>
+            <p class="small" id="ori-ratio"></p>
+            <div class="row"><button type="button" id="btn-aaoifi"></button></div>
+          </details>
           <div class="fields cols2" id="corrections"></div>
           <details class="sub" id="loan-box" hidden>
             <summary><span data-i18n="ln.h"></span><button type="button" class="i" data-m="dettes">i</button></summary>
@@ -188,6 +195,7 @@
           <b data-i18n="sy.h"></b>
           <table class="calc" id="syn"></table>
           <p class="hint" id="syn-note"></p>
+          <div id="cmp-box" hidden><b data-i18n="og.t"></b><button type="button" class="i" data-m="aaoifi">i</button><table class="calc" id="cmp"></table><p class="hint" id="cmp-note"></p><button type="button" class="link small" data-go="ori" data-i18n="og.open"></button></div>
         </div>
         <details class="calcbox" id="fia-box">
           <summary><span data-i18n="fia.h"></span></summary>

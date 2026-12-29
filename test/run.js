@@ -252,4 +252,5 @@ require('./encours.js');
 require('./periode.js');
 require('./personnel.js');
 require('./stock.js');
+require('./aaoifi.js');
 console.log('\nTous les tests passent.');

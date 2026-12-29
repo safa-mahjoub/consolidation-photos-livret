@@ -264,7 +264,7 @@ const ZAKAT = (() => {
 
   const TAUX_LUNAIRE = 0.025, TAUX_SOLAIRE = 0.02578;        /* 2,5 % x 365,25 / 354,25 = 2,5776 %, arrondi à 2,578 %  */
   /* aucun prix de l'or ou de l'argent par défaut : sans cours, le seuil est « non vérifié » */
-  const DEFAULTS = { sansDettes: false, sansInterets: false, societe: false, taux: TAUX_LUNAIRE, moisActivite: null, prixOr: null, prixArgent: null, baseNisab: 'or', ratioTitresLT: 0.5, valeurTIT: null, valeurTLT: null, complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, stk: null, aj: null };
+  const DEFAULTS = { sansDettes: false, sansInterets: false, societe: false, taux: TAUX_LUNAIRE, moisActivite: null, prixOr: null, prixArgent: null, baseNisab: 'or', ratioTitresLT: 0.5, valeurTIT: null, valeurTLT: null, complementStocks: 0, partCT: 0, creancesPerdues: 0, stocksInvendus: 0, interetsAutres: 0, interetsRecus: 0, stk: null, aj: null, orig: null };
   const NISAB_GRAMMES = 85, NISAB_ARGENT = 595;             /* 20 dinars = 85 g d'or ; 200 dirhams = 595 g d'argent  */
 
   /* Un compte est-il un actif ? Les dépréciations (soldes créditeurs) viennent en déduction de l'actif. */
@@ -273,6 +273,19 @@ const ZAKAT = (() => {
   function totalBilan(rows) { let t = 0; for (const r of rows) if (estActif(r)) t += r.solde; return r2(t); }
   /* Fonds propres : capital, réserves, provisions et résultat de l'exercice. */
   function fondsPropres(rows, resultat) { let t = 0; for (const r of rows) if (r.cat === 'CP') t -= r.solde; return r2(t + (resultat || 0)); }
+
+  /* ----- Origine des dettes (règle AAOIFI n° 35) -----
+     Une dette n'est déduite que si elle a financé des biens zakatables ou l'exploitation. orig(ligne) → 'e' : exploitation, déduite ; 'i' : immobilisations,
+     non déduite ; 'x' : origine inconnue, déduite dans la proportion actifs zakatables / total de l'actif. La règle ne porte que sur les dettes déjà
+     admises à court terme : elle rajoute à l'assiette la part qui n'est pas déductible. Les intérêts courus sont traités à part. */
+  function origineDettes(rows, p, zakatables, total) {
+    if (!p.orig || p.sansDettes) return null;
+    const ratio = total > 0 ? Math.min(1, Math.max(0, zakatables / total)) : 1, lignes = []; let nd = 0;
+    const add = (key, compte, lib, m, o) => { const n = o === 'i' ? m : o === 'x' ? m - Math.round(m * ratio) : 0; nd += n; lignes.push({ key, compte, lib, montant: m / 100, o, nonDeduit: n / 100, deduit: (m - n) / 100 }); };
+    for (const r of rows) if (r.cat === 'DCT' && cents(r.montant)) add(r.key, r.compte, r.lib, cents(r.montant), p.orig(r));
+    if (p.partCT) add('partCT', '', null, cents(p.partCT), p.orig({ key: 'partCT', compte: '', lib: '', tags: ['emprunt'] }));
+    return { ratio, zakatables: r2(zakatables), total: r2(total), lignes, nonDeduit: nd / 100 };
+  }
 
   function compute(rows, p) {
     p = Object.assign({}, DEFAULTS, p || {});
@@ -290,7 +303,10 @@ const ZAKAT = (() => {
     const titresLT = fois(titresLTBase, p.ratioTitresLT);
     /* règles de méthode : dettes non déduites (p.sansDettes), intérêts laissés tels quels (p.sansInterets), zakât due par la société entière (p.societe) */
     const dctBilan = p.sansDettes ? 0 : r2(t.DCT + t.INT), partCT = p.sansDettes ? 0 : p.partCT;
-    const fcz = r2(actifsCirculants - p.creancesPerdues - p.stocksInvendus + titresLT - dctBilan - partCT - ajDet);
+    const bilan = r2(totalBilan(rows) + stockCorr + ajLiq + ajCre);
+    const zakatables = actifsCirculants - p.creancesPerdues - p.stocksInvendus + titresLT;
+    const origine = origineDettes(rows, p, zakatables, bilan + titresCT - t.TIT + titresLTBase - t.TLT + p.complementStocks - p.creancesPerdues - p.stocksInvendus);
+    const fcz = r2(zakatables - dctBilan - partCT - ajDet + (origine ? origine.nonDeduit : 0));
     const interetsAPayer = p.sansInterets || p.sansDettes ? 0 : r2(t.INT + p.interetsAutres);     /* intérêts courus (retirés des dettes) + intérêts payés rajoutés */
     const fczCorrigee = r2(fcz + interetsAPayer - (p.sansInterets ? 0 : p.interetsRecus));
     /* 85 g d'or dans les pays riches (préconisé), 595 g d'argent dans les pays pauvres  */
@@ -313,8 +329,7 @@ const ZAKAT = (() => {
     const totPct = liste.reduce((s, a) => s + (a.pct || 0), 0), pctConc = liste.reduce((s, a) => s + (a.concerne !== false ? (a.pct || 0) : 0), 0);
     const quoteConcernee = !p.societe && liste.length && Math.abs(totPct - 100) < 0.005 ? pctConc / 100 : 1;
     const zakat = auDessus ? zakatTheorique : 0;
-    const bilan = r2(totalBilan(rows) + stockCorr + ajLiq + ajCre);
-    return { t, p, taux, stockCorr, ajLiq, ajCre, ajDet, actifsCirculants, titresCT, titresLTBase, titresLT, dctBilan, fcz, interetsAPayer, fczCorrigee, nisab, nisabConnu, auDessus, zakat, zakatDue: fois(zakat, quoteConcernee), quoteConcernee, zakatTheorique,
+    return { t, p, rows, origine, taux, stockCorr, ajLiq, ajCre, ajDet, actifsCirculants, titresCT, titresLTBase, titresLT, dctBilan, fcz, interetsAPayer, fczCorrigee, nisab, nisabConnu, auDessus, zakat, zakatDue: fois(zakat, quoteConcernee), quoteConcernee, zakatTheorique,
              totalBilan: bilan, ratioBilan: bilan > 0 ? fczCorrigee / bilan : null, associes };
   }
 
@@ -409,7 +424,7 @@ const ZAKAT = (() => {
     groupe('CRE', ['CRE'], 1, [['ajcre', r.ajCre], ['creancesPerdues', -p.creancesPerdues]]);
     groupe('STK', ['STK'], 1, [['stockHors', p.stk && p.stk.hors > 0 ? p.stk.hors : 0], ['complementStocks', p.complementStocks], ['stocksInvendus', -p.stocksInvendus]]);
     groupe('TLT', ['TLT'], 1, [['valeurTLT', r.titresLTBase - t.TLT], ['ratioTLT', r.titresLT - r.titresLTBase]]);
-    if (!p.sansDettes) groupe('DCT', ['DCT', 'INT'], -1, [['partCT', -p.partCT], ['ajdet', -r.ajDet]]);
+    if (!p.sansDettes) groupe('DCT', ['DCT', 'INT'], -1, [['partCT', -p.partCT], ['ajdet', -r.ajDet], ['origine', r.origine ? r.origine.nonDeduit : 0]]);
     if (!p.sansInterets) groupe('INTERETS', [], 1, (p.sansDettes ? [] : [['interetsCourus', t.INT], ['interetsAutres', p.interetsAutres]]).concat([['interetsRecus', -p.interetsRecus]]));
     return { groupes, hors, total: (groupes.reduce((s, g) => s + cents(g.total), 0) || 0) / 100 };
   }
