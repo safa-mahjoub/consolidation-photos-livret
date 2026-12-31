@@ -152,7 +152,7 @@ const ARBITRAGE = (() => {
     const C = [], add = (id, st, code, vars) => C.push({ id, st, code: code || st, vars: vars || {} });
     if (f.vide) { add('fichier', 'block', 'vide'); return { statut: 'rouge', controles: C, bloquants: 1, reserves: 0 }; }
     const j = f.kind === 'journal';
-    add('equilibre', Math.abs(f.ecart) < 0.01 ? 'ok' : 'block', null, { amount: f.ecart });
+    add('equilibre', !f.tronque && Math.abs(f.ecart) < 0.01 ? 'ok' : 'block', f.tronque ? 'tronque' : null, { amount: f.ecart });
     add('an', !j ? 'na' : f.hasAN ? 'ok' : f.premier ? 'ok' : 'block', !j ? 'balance' : f.hasAN ? 'ok' : f.premier ? 'premier' : 'block');
     add('periode', !j ? 'na' : f.jours > 372 ? 'warn' : f.cutoff < f.dmax ? 'warn' : 'ok', !j ? 'balance' : f.jours > 372 ? 'longue' : f.cutoff < f.dmax ? 'intermediaire' : 'ok', { days: f.jours });
     add('cloture', f.encours ? 'warn' : f.closOui ? 'ok' : !j ? 'na' : f.cutoff < f.dmax ? 'warn' : f.nClo > 0 ? 'ok' : f.detail ? 'warn' : 'warn', !j ? 'balance' : f.cutoff < f.dmax ? 'intermediaire' : f.nClo > 0 ? 'ok' : f.detail ? 'aucune' : 'inconnu', { n: f.nClo });

@@ -2340,5 +2340,11 @@
   "fo.refaire": "Retry my mistakes",
   "fo.nouveau": "New quiz",
   "fo.suivniv": "Next level",
-  "fo.parfait": "No mistakes."
+  "fo.parfait": "No mistakes.",
+  "k.tronque.t": "Pennylane entries to be fetched again",
+  "k.tronque.b": "This file was fetched with an earlier version of the tool, which could stop before the end of the period. Entries, including closing entries, may be missing: the zakat amount is not reliable. Fetch this file again from the Client files tab, at the same date; your settings and decisions are kept.",
+  "pn.tronque": "Earlier fetch, possibly incomplete: fetch this file again.",
+  "pn.des": "Entry {n} of {date}, journal {j}: gap of {amount} in Pennylane ({lib}).",
+  "fc.equilibre.tronque": "Entries fetched with an earlier version of the tool, possibly incomplete: fetch this file again.",
+  "pn.ctl.mouv": "Movements of the year match the Pennylane trial balance. Opening balances could not be compared, because that trial balance adds up earlier years."
 }

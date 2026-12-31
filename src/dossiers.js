@@ -23,17 +23,14 @@
       }
     }
   }
-  /* toutes les pages d'une liste : la première donne le total, les autres sont lues quatre par quatre */
+  /* toutes les pages d'une liste, quatre par quatre, jusqu'à la dernière (le total annoncé par Pennylane n'est qu'une estimation) */
   async function pnPages(tool, input, champ, suivi) {
-    const p1 = await pnCall(tool, Object.assign({}, input, { page: 1 })), g = p1.pagination || {};
-    if (!Array.isArray(p1[champ])) throw pnErr('forme');
-    const total = Number(g.total), per = Number(g.per_page) || 100, n = Math.ceil(total / per), out = [p1[champ]];
-    if (!Number.isFinite(total)) throw pnErr('forme');
-    if (n > PN_MAXP) throw pnErr('volume');
-    let k = 2, lues = p1[champ].length; if (suivi) suivi(lues, total);
-    const lecteur = async () => { while (k <= n) { const i = k++, r = await pnCall(tool, Object.assign({}, input, { page: i })); if (!Array.isArray(r[champ])) throw pnErr('forme'); out[i - 1] = r[champ]; lues += r[champ].length; if (suivi) suivi(lues, total); } };
-    await Promise.all(Array.from({ length: Math.min(PN_PAR, Math.max(0, n - 1)) }, lecteur));
-    return { items: [].concat(...out), total };
+    const R = await PENNYLANE.toutesPages(async page => {
+      const r = await pnCall(tool, Object.assign({}, input, { page })), g = r.pagination || {}; if (!Array.isArray(r[champ])) throw pnErr('forme');
+      return { items: r[champ], total: Number(g.total) || 0, per: Number(g.per_page) || 100 };
+    }, PN_PAR, PN_MAXP, suivi);
+    if (R.err) throw pnErr(R.err);
+    return R;
   }
 
   /* ----- Liste des dossiers ----- */
@@ -65,8 +62,11 @@
     }
     const per = { company_id: c.id, period_start: PENNYLANE.isod(deb.start), period_end: PENNYLANE.isod(ch.cutoff) };
     const lireTout = () => pnPages('list_ledger_entry_lines', Object.assign({ sort_by: 'date', sort_direction: 'asc' }, per), 'ledger_entry_lines', (n, T) => etape('ecritures', { n: numf(n), total: numf(T) }));
-    let L = await lireTout(); if (!L.total) throw pnErr('vide');
-    if (!PENNYLANE.complet(L.items, L.total).ok) { L = await lireTout(); if (!PENNYLANE.complet(L.items, L.total).ok) throw pnErr('incomplet'); }
+    let L = await lireTout(); if (!L.items.length) throw pnErr('vide');
+    /* tout est-il là ? pages pleines, aucune ligne en double, chaque écriture équilibrée ; au moindre doute, on relit une fois */
+    const bon = () => L.entier && PENNYLANE.complet(L.items, L.items.length).ok;
+    let des = PENNYLANE.desequilibres(L.items);
+    if (!bon() || des.length) { L = await lireTout(); if (!bon()) throw pnErr('incomplet'); des = PENNYLANE.desequilibres(L.items); }
     etape('controle');
     const utiles = new Set(L.items.map(l => String(l.account_number)));
     const lib = PENNYLANE.libelles((await pnPages('list_accounts', { company_id: c.id }, 'accounts')).items.filter(a => utiles.has(String(a.number))));
@@ -77,10 +77,10 @@
     const ds = Object.assign(FEC.build(PENNYLANE.tableau(L.items, lib), PENNYLANE.COLS, 'journal'), { fec: true });
     if (ds.bad) throw pnErr('incomplet');
     ds.dmax = ch.cutoff;                                    /* la période lue va jusqu'à la date demandée, même sans écriture ce jour-là */
-    const ctl = PENNYLANE.rapprocher(L.items, bal, ch.fy.start), nom = String(co.name || c.nom), cree = PENNYLANE.d8(co.creation_date);
+    const ctl = PENNYLANE.rapprocher(L.items, bal, ch.fy.start, !!PENNYLANE.precedent(fys, deb)), nom = String(co.name || c.nom), cree = PENNYLANE.d8(co.creation_date);
     return { ds, as, nom, siren: String(co.siret || c.siren || '').replace(/\s/g, ''), forme: String(co.legal_form || c.forme || ''), activite: String(co.activity || '').trim().slice(0, 160), cutoff: ch.cutoff,
       premier: !an && !!cree && cree >= PENNYLANE.jour(deb.start, -31), pays: String(co.country || 'FR'),
-      pl: { v: 1, exo: ch.fy.start, id: c.id, at: nowIso(), du: deb.start, au: ch.cutoff, fin: ch.fy.finish, clos: ch.fy.closed, enc: choix.mode === 'encours', chaine: deb !== ch.fy, an, n: ds.lines, ctl: ctl.st, nDiff: ctl.n || 0, diffs: ctl.diffs, cash: !!co.accounting_method && co.accounting_method !== 'accrual',
+      pl: { v: 1, lu: 2, nDes: des.length, des: des.slice(0, 20), exo: ch.fy.start, id: c.id, at: nowIso(), du: deb.start, au: ch.cutoff, fin: ch.fy.finish, clos: ch.fy.closed, enc: choix.mode === 'encours', chaine: deb !== ch.fy, an, n: ds.lines, ctl: ctl.st, nDiff: ctl.n || 0, diffs: ctl.diffs, cash: !!co.accounting_method && co.accounting_method !== 'accrual',
         as: { st: as.st, n: as.list.length, pm: as.pm || 0, somme: as.somme || 0, autre: as.autre || 0, change: !!as.change, demembre: !!as.demembre, garde: false }, sig: '' } };
   }
   async function pnProjet(c, D) {
@@ -139,8 +139,10 @@
   /* ----- Ce qu'il faut savoir d'un projet venu de Pennylane ----- */
   function plNotes() {
     const p = S.pl; if (!p) return [];
-    const a = p.as || {}, N = [[p.ctl === 'ok' ? 'ok' : 'warn', t('pn.ctl.' + (['ok', 'ecart'].includes(p.ctl) ? p.ctl : 'indispo'), { n: numf(p.nDiff || 0) })]];
+    const a = p.as || {}, N = [[p.ctl === 'ok' ? 'ok' : p.ctl === 'mouv' ? 'info' : 'warn', t('pn.ctl.' + (['ok', 'mouv', 'ecart'].includes(p.ctl) ? p.ctl : 'indispo'), { n: numf(p.nDiff || 0) })]];
     for (const d of (p.ctl === 'ecart' && Array.isArray(p.diffs) ? p.diffs : []).slice(0, 5)) N.push(['warn', t('pn.diff', { acc: String(d[0]), a: money(+d[1] || 0), b: money(+d[2] || 0) })]);
+    if (PENNYLANE.tronque(p, S.ds && S.ds.ecart)) N.unshift(['warn', t('pn.tronque')]);
+    for (const d of (Array.isArray(p.des) ? p.des : []).slice(0, 5)) N.push(['warn', t('pn.des', { n: String(d[0]), date: fmtDate(+d[1] || 0), j: String(d[2]), amount: money(+d[3] || 0), lib: String(d[4] || '') })]);
     if ('act' in p) N.push(p.act ? ['ok', t('pn.act', { x: p.act })] : ['warn', t('pn.act.vide')]);
     if (p.chaine) N.push(['info', t('pn.chaine', { date: fmtDate(p.du) })]);
     if (!p.an) N.push([S.firstYear ? 'info' : 'warn', t(S.firstYear ? 'pn.premier' : 'pn.noan')]);

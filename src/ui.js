@@ -701,7 +701,8 @@
       add(sel === 'def' ? 'def' : 'done', id, c.m, b(id + (id === 'supplies' && consoOn() ? '.c' : ''), vars(rows)) + (sel === 'mixed' ? ' ' + t('k.mixed') : ''), { arb: 1, opts: O(id === 'supplies' && consoOn() ? 'suppliesc' : id, ['def', 'alt']), sel });
     };
     const one = rows => ({ amount: money(Math.abs(reclNet(rows))) });
-    if (Math.abs(f.ecart) >= 0.01) add('todo', 'unbalanced', 'compta', b('unbalanced', { amount: money(f.ecart) }));
+    if (PENNYLANE.tronque(S.pl, f.ecart)) add('todo', 'tronque', 'compta', b('tronque'));
+    else if (Math.abs(f.ecart) >= 0.01) add('todo', 'unbalanced', 'compta', b('unbalanced', { amount: money(f.ecart) }));
     if (j && !f.hasAN && !p.moisActivite) add(S.firstYear ? 'done' : 'todo', 'noan', 'compta', b('noan'), { act: S.firstYear ? null : ['first', t('k.noan.a')] });
     if (d.inconnus) add('todo', 'unknown', 'compta', b('unknown', { n: d.inconnus, amount: money(d.inconnusMontant) }), { act: ['accounts', t('k.unknown.a')] });
     if (S.chart !== 'pcg' && !S.custom) add(S.chartSeen ? 'done' : 'todo', 'chart', 'compta', b('chart'), { act: S.chartSeen ? null : ['seen', t('k.chart.a')] });

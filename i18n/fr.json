@@ -2340,5 +2340,11 @@
   "fo.refaire": "Refaire mes erreurs",
   "fo.nouveau": "Nouveau quiz",
   "fo.suivniv": "Niveau suivant",
-  "fo.parfait": "Aucune erreur."
+  "fo.parfait": "Aucune erreur.",
+  "k.tronque.t": "Écritures Pennylane à récupérer à nouveau",
+  "k.tronque.b": "Ce dossier a été récupéré avec une ancienne version de l’outil, qui pouvait s’arrêter avant la fin de la période. Des écritures, dont celles de clôture, manquent peut-être : le montant de la zakât n’est pas fiable. Récupérez à nouveau ce dossier depuis l’onglet Dossiers, à la même date ; vos réglages et vos décisions sont conservés.",
+  "pn.tronque": "Ancienne récupération, peut-être incomplète : récupérez à nouveau ce dossier.",
+  "pn.des": "Écriture {n} du {date}, journal {j} : écart de {amount} dans Pennylane ({lib}).",
+  "fc.equilibre.tronque": "Écritures récupérées avec une ancienne version de l’outil, peut-être incomplètes : récupérez à nouveau ce dossier.",
+  "pn.ctl.mouv": "Mouvements de l’exercice conformes à la balance de Pennylane. Les soldes d’ouverture n’ont pas pu être comparés, car cette balance cumule les exercices antérieurs."
 }

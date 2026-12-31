@@ -56,3 +56,23 @@ eq(FEC.fromFilename(P.nomFichier(23201123, 'SOCIÉTÉ  TEST', 20251231)).cloture
 /* une année pour tous : l'exercice terminé dans l'année, sinon la situation au 31 décembre dans l'exercice qui la contient */
 { const A = 20261227, x = (...l) => { const r = P.choix(l.map(([start, finish]) => ({ start, finish })), 'annee', 2025, A); return r.cutoff || r.err; };
   eq([x([20250101, 20251231], [20260101, 20261231]), x([20240610, 20250630], [20250701, 20260630]), x([20250409, 20261231]), x([20260129, 20261231])], [20251231, 20250630, 20251231, 'horsan'], 'Année choisie : clôture dans l’année, premier exercice long, société créée après'); }
+
+/* Lecture page par page : le total annoncé peut être faux, seule une page incomplète marque la fin. Écritures fictives de deux lignes. */
+(async () => {
+  const E = n => Array.from({ length: n }, (_, i) => ({ line_id: 1e6 + i, journal_entry_id: 9e5 + (i >> 1), lettering_id: null, date: i < n * .8 ? '2025-11-15' : '2025-12-31', journal_code: 'OD', journal_label: 'Divers', description: 'Test', account_number: i % 2 ? '706' : '5121', amount: i % 2 ? '-7.35' : '7.35' }));
+  const lit = (T, annonce) => P.toutesPages(async p => ({ items: T.slice((p - 1) * 100, p * 100), total: p === 1 ? annonce : T.length, per: 100 }), 4, 3000);
+  for (const [n, a] of [[1898, 1400], [1898, 1898], [1898, 5800], [1400, 1400], [1400, 300], [250, 100], [40, 40], [0, 0]]) {
+    const T = E(n), r = await lit(T, a); assert.deepStrictEqual([r.items.map(l => l.line_id), r.entier, P.desequilibres(r.items).length], [T.map(l => l.line_id), true, 0], n + ' lignes, ' + a + ' annoncées');
+  }
+  console.log('ok   Total annoncé trop bas, exact ou trop haut : toutes les écritures sont lues, dans l’ordre');
+  eq((await P.toutesPages(async p => ({ items: E(300).slice((p - 1) * 100, p * 100 - (p === 2 ? 5 : 0)), total: 300, per: 100 }), 4, 3000)).entier, false, 'Page incomplète au milieu : lecture refusée');
+  eq((await P.toutesPages(async () => ({ items: E(100), total: 100, per: 100 }), 4, 10)).err, 'volume', 'Liste sans fin : arrêt au plafond');
+  const X = E(6); X[3].amount = '-7.00'; eq(P.desequilibres(X).map(x => [x[0], x[1], x[2], x[3]]), [[900001, 20251115, 'OD', 0.35]], 'Écriture déséquilibrée dans Pennylane : désignée');
+  eq([P.tronque({ n: 1400, ctl: 'ok' }, 0), P.tronque({ n: 1397, ctl: 'ok' }, 183.18), P.tronque({ n: 1397, ctl: 'ecart' }, 0), P.tronque({ n: 1397, ctl: 'ok' }, 0), P.tronque({ n: 60, ctl: 'ecart' }, 0), P.tronque({ n: 1400, lu: 2, ctl: 'ecart' }, 5), P.tronque(null, 5)], [true, true, true, false, false, false, false], 'Anciennes récupérations peut-être coupées : signalées, les nouvelles non');
+})().catch(e => { console.error(e); process.exit(1); });
+/* balance : un compte soldé n'est pas renvoyé ; les exercices antérieurs décalent chaque compte d'un montant fixe */
+{ const G = [L('2025-01-01', 'AN', '101', -500), L('2025-01-01', 'AN', '512', 500), L('2025-02-01', 'BQ', '512', -40), L('2025-02-01', 'BQ', '401', 40), L('2025-05-01', 'HA', '401', -40), L('2025-05-01', 'HA', '606', 40)];
+  const B = (a, b, c) => [R('Q1 2025', '101', -500 + a), R('Q1 2025', '512', 460 + b), R('Q1 2025', '401', 40 + c), ...(c ? [R('Q2 2025', '401', c)] : [])];
+  eq(P.rapprocher(G, P.balance(B(0, 0, 0)), 20250101).st, 'ok', 'Compte revenu à zéro, absent de la balance : pas de fausse alerte');
+  eq(P.rapprocher(G, P.balance(B(-500, 480, 20)), 20250101, true).st, 'mouv', 'Balance cumulée avec les exercices antérieurs : mouvements comparés');
+  const k = P.rapprocher(G, P.balance([...B(-500, 480, 20), R('Q3 2025', '512', 900)]), 20250101, true); eq([k.st, k.diffs.map(d => d[0])], ['ecart', ['512']], 'Mouvement absent des écritures : écart signalé'); }

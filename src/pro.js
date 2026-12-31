@@ -97,7 +97,7 @@
     if (todo('depcre') && d.depCreances > 0) out.push({ id: 'depcre', min: -d.depCreances, max: 0 });
     return out;
   }
-  const FIA_OWN = new Set(['unbalanced', 'noan', 'unknown', 'gold', 'goldref', 'goldjust']);
+  const FIA_OWN = new Set(['unbalanced', 'tronque', 'noan', 'unknown', 'gold', 'goldref', 'goldjust']);
   /* décisions qui s'écartent du traitement proposé sans justification écrite */
   const dosSansJust = d => { const u = S.dec[d.id]; if (!u) return false; const base = d.auto ? d.auto.opt : d.def; return (u.opt !== base || u.part != null || u.valeur != null) && !(u.just || '').trim(); };
   const stkSansJust = () => { const k = stkActif(); return !!k && Math.abs(S.res.stockCorr) >= 0.005 && !(k.just || '').trim(); };
@@ -112,7 +112,7 @@
     const f = S.ds, j = S.kind === 'journal', M = RULES.methode(S.meth), et = [...S.ap.etats.values()], px = pxInfo();
     let sD = 0, sC = 0; for (const b of S.bals) { const c = ZAKAT.cents(b.solde); if (c > 0) sD += c; else sC -= c; }
     const hw = M.nisab !== 'fin' ? hawlData() : null;
-    return { vide: !!S.empty, kind: S.kind, ecart: f.ecart, hasAN: f.hasAN, premier: S.firstYear || !!S.p.moisActivite, jours: j && f.dmin ? S.per.m === 'ex' ? ANALYSE.jours(f.joint || f.dmin, f.dmax) + 1 : perJours() : 0, cutoff: S.cutoff, dmax: S.pl && S.pl.fin > f.dmax && !encours() ? S.pl.fin : f.dmax, encours: encours(), closOui: S.clos === 'oui',
+    return { vide: !!S.empty, kind: S.kind, ecart: f.ecart, tronque: PENNYLANE.tronque(S.pl, f.ecart), hasAN: f.hasAN, premier: S.firstYear || !!S.p.moisActivite, jours: j && f.dmin ? S.per.m === 'ex' ? ANALYSE.jours(f.joint || f.dmin, f.dmax) + 1 : perJours() : 0, cutoff: S.cutoff, dmax: S.pl && S.pl.fin > f.dmax && !encours() ? S.pl.fin : f.dmax, encours: encours(), closOui: S.clos === 'oui',
       nClo: S.pr.nClo, detail: S.pr.detail, rapproche: S.rapproche, soldesD: sD / 100, soldesC: sC / 100, inconnus: S.det.inconnus, inconnusMontant: S.det.inconnusMontant, inconnusMateriel: materiel(S.det.inconnusMontant || 0),
       rouges: et.filter(e => e.st === 'todo').length, oranges: et.filter(e => e.st === 'reco').length, points: L.filter(c => c.st === 'todo' && !FIA_OWN.has(c.id)).length,
       anomR: S.anom.filter(a => a.niv === 'R').length, anomO: S.anom.filter(a => a.niv === 'O').length, anomVues: S.anomVues,
